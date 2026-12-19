@@ -177,13 +177,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
   <button id="skip" class="primary" onclick="finishIntro()">Завершить сцену ↗</button>
 </div>
 <script>
-let loadTimer=null,sceneTimer=null,sceneStepTimer=null,progressTimer=null,audioCtx=null,audioNodes=[],musicTimer=null,sceneStartedAt=0;
+let loadTimer=null,sceneTimer=null,sceneStepTimer=null,progressTimer=null,audioCtx=null,audioNodes=[],musicTimer=null,sceneStartedAt=0,masterGain=null;
 function startTheme(){
   stopTheme();
   try{
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
     audioCtx=new AC();audioCtx.resume();
-    const master=audioCtx.createGain();master.gain.value=.16;master.connect(audioCtx.destination);
+    const master=audioCtx.createGain();masterGain=master;master.gain.value=.16;master.connect(audioCtx.destination);
     const low=audioCtx.createOscillator(),lowGain=audioCtx.createGain(),lowFilter=audioCtx.createBiquadFilter();
     low.type='sawtooth';low.frequency.value=43.65;lowFilter.type='lowpass';lowFilter.frequency.value=145;lowGain.gain.value=.10;
     low.connect(lowFilter);lowFilter.connect(lowGain);lowGain.connect(master);low.start();audioNodes.push(low,lowGain,lowFilter,master);
@@ -204,7 +204,7 @@ function startTheme(){
 }
 function playClimax(){
   if(!audioCtx)return;
-  const t=audioCtx.currentTime,master=audioNodes[audioNodes.length-1];
+  const t=audioCtx.currentTime,master=masterGain;if(!master)return;
   const chord=[130.81,164.81,196,261.63];
   chord.forEach((f,i)=>{
     const o=audioCtx.createOscillator(),g=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
@@ -217,7 +217,7 @@ function playClimax(){
 }function stopTheme(){
   if(musicTimer){clearInterval(musicTimer);musicTimer=null}
   if(audioCtx){try{audioNodes.forEach(n=>{if(n.stop)n.stop()});audioCtx.close()}catch(e){}}
-  audioNodes=[];audioCtx=null;
+  audioNodes=[];audioCtx=null;masterGain=null;
 }
 function startIntro(){
   panel.classList.remove('show');document.querySelector('.content').style.display='none';document.querySelector('.footer').style.display='none';document.querySelector('.corner').style.display='none';document.querySelector('.scene').style.display='none';document.querySelector('.noise').style.display='none';
