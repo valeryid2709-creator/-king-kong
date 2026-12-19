@@ -1,4 +1,4 @@
-name: Build Rick and Prime APK
+name: Build Pixel Detective APK
 
 on:
   push:
@@ -32,11 +32,11 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk "Rick and Prime.apk"
+        run: cp app/build/outputs/apk/debug/app-debug.apk "Pixel Detective.apk"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Rick-and-Prime
-          path: "Rick and Prime.apk"
+          name: Pixel-Detective
+          path: "Pixel Detective.apk"
           if-no-files-found: error
           retention-days: 14
