@@ -14,9 +14,9 @@ body{min-height:100dvh;background:radial-gradient(ellipse at 76% 45%,#173b49 0,#
 .scene{position:absolute;inset:0;overflow:hidden}
 .halftone{position:absolute;inset:0 0 0 42%;opacity:.18;background-image:radial-gradient(#9cefe2 1px,transparent 1.7px);background-size:9px 9px;mask-image:linear-gradient(90deg,transparent,#000 38%,#000)}
 .portal{position:absolute;width:min(66vw,76vh);height:min(66vw,76vh);right:5%;top:50%;transform:translateY(-50%) rotate(-12deg);border-radius:50%;border:3px solid #7dffe7;box-shadow:0 0 18px #3cf9dc,0 0 65px #20d7c6, inset 0 0 35px #43ffdc, inset 0 0 100px #1a9dba;opacity:.85}
-.portal:before,.portal:after{content:"";position:absolute;inset:5%;border-radius:50%;border:12px solid transparent;border-left-color:#b7ff54;border-right-color:#a88bff;filter:drop-shadow(0 0 12px #61f5df);transform:rotate(38deg)}
-.portal:after{inset:13%;border-width:3px;border-top-color:#fff;border-bottom-color:#55f8dc;transform:rotate(-25deg);opacity:.7}
-.portal-core{position:absolute;inset:19%;border-radius:50%;background:radial-gradient(ellipse at 40% 42%,#c5fff2 0,#62f5df 9%,#218c9e 28%,#12243a 60%,#090d1a 72%);box-shadow:inset 0 0 55px #4affdf,0 0 50px #44e6d3;opacity:.78}
+.portal:before,.portal:after{content:"";position:absolute;inset:5%;border-radius:50%;border:12px solid transparent;border-left-color:#8dff38;border-right-color:#c5ff76;filter:drop-shadow(0 0 12px #61f5df);transform:rotate(38deg)}
+.portal:after{inset:13%;border-width:3px;border-top-color:#d8ffb4;border-bottom-color:#8dff38;transform:rotate(-25deg);opacity:.7}
+.portal-core{position:absolute;inset:19%;border-radius:50%;background:radial-gradient(ellipse at 40% 42%,#f0ffd9 0,#baff75 9%,#55a91d 28%,#193b20 60%,#090d1a 72%);box-shadow:inset 0 0 55px #aaff55,0 0 50px #8dff38;opacity:.78}
 .orbit{position:absolute;right:1%;top:50%;width:min(79vw,91vh);height:min(79vw,91vh);transform:translateY(-50%) rotate(25deg);border:1px solid #b7ff5444;border-radius:50%}
 .orbit:before{content:"";position:absolute;inset:8%;border:1px dashed #9cf7e866;border-radius:50%}
 .slash{position:absolute;width:58%;height:1px;right:-5%;top:20%;background:linear-gradient(90deg,transparent,#a88bff,transparent);transform:rotate(-29deg);box-shadow:0 0 12px #a88bff}
@@ -64,7 +64,7 @@ button .arrow{margin-left:auto;font-size:18px}
   <div class="rule"></div>
   <p class="subtitle">One mind. Infinite realities.</p>
   <nav class="buttons" aria-label="Главное меню">
-    <button class="primary" onclick="showPanel('new')"><span class="symbol">✦</span><span>Новая игра</span><span class="arrow">↗</span></button>
+    <button class="primary" onclick="startIntro()"><span class="symbol">✦</span><span>Новая игра</span><span class="arrow">↗</span></button>
     <button onclick="showPanel('continue')"><span class="symbol">◷</span><span>Продолжить</span><span class="arrow">↗</span></button>
     <button onclick="showPanel('exit')"><span class="symbol">⏻</span><span>Выход</span><span class="arrow">↗</span></button>
   </nav>
@@ -88,6 +88,45 @@ function showPanel(type){
 function closePanel(){panel.classList.remove('show')}
 panel.addEventListener('click',e=>{if(e.target===panel)closePanel()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
+</script>
+<style>
+#load,#intro{display:none;position:fixed;inset:0;z-index:30;background:#070a14;color:#f3f0e8;align-items:center;justify-content:center;text-align:center}
+#load.on,#intro.on{display:flex}#load{flex-direction:column;background:radial-gradient(ellipse,#1c3d25,#070a14 70%)}
+.lt{font-size:clamp(34px,8vw,72px);font-weight:1000;letter-spacing:-.07em}.lt em{color:#aaff65;font-style:normal}.lsub{color:#aaff65;font-size:10px;letter-spacing:.3em;margin:12px}
+.track{width:75vw;max-width:420px;height:9px;border:1px solid #8dff38;padding:2px;margin:24px auto 0;transform:skewX(-18deg)}#fill{height:100%;width:0;background:#aaff65;box-shadow:0 0 16px #8dff38}#pct{margin-top:12px;color:#caff9b;font-weight:900}
+#intro{padding:18px;background:radial-gradient(ellipse at 70% 20%,#193622,#080b13 70%)}
+.frames{position:relative;width:min(1000px,94vw);height:min(570px,76vh);border:4px solid #eee9dc;box-shadow:9px 9px #8dff38;overflow:hidden;background:#101721}
+.frame{position:absolute;inset:0;opacity:0;display:flex;align-items:center;justify-content:center;animation:showFrame 25s linear forwards}
+.frame:nth-child(1){animation-delay:0s}.frame:nth-child(2){animation-delay:5s}.frame:nth-child(3){animation-delay:10s}.frame:nth-child(4){animation-delay:15s}.frame:nth-child(5){animation-delay:20s}
+@keyframes showFrame{0%,2%{opacity:0}5%,18%{opacity:1}20%,100%{opacity:0}}
+.frame:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#d7e7d4 1px,transparent 1.8px);background-size:8px 8px;opacity:.13}
+.copy{position:absolute;bottom:6%;left:5%;right:5%;z-index:4;padding:14px;text-align:left;background:#080d18ed;border-left:4px solid #aaff65;box-shadow:5px 5px #0008;font-size:clamp(13px,2.4vw,22px);font-weight:900;text-transform:uppercase}
+.copy small{display:block;color:#baff75;font-size:10px;letter-spacing:.2em;margin-bottom:6px}
+.word{position:absolute;top:10%;left:7%;font-size:clamp(35px,9vw,95px);font-weight:1000;letter-spacing:-.07em;color:#eaffdc;text-shadow:5px 5px #1c3b19;transform:rotate(-5deg);z-index:3}
+.ring{position:absolute;right:13%;top:12%;width:min(48vw,43vh);aspect-ratio:1;border-radius:50%;border:10px solid #9dff4e;box-shadow:0 0 15px #8dff38,0 0 50px #70e52d,inset 0 0 28px #8dff38;background:radial-gradient(circle,#17251a 35%,#8dff38 37%,#172b19 54%,transparent 60%);animation:pulse 1.6s infinite alternate}
+@keyframes pulse{to{transform:scale(1.05);filter:brightness(1.4)}}
+.person{position:absolute;bottom:19%;width:16%;height:50%;background:linear-gradient(90deg,#090c12,#303a38 55%,#080b10);clip-path:polygon(35% 0,65% 0,74% 10%,70% 22%,85% 30%,100% 100%,0 100%,15% 30%,30% 22%,26% 10%);filter:drop-shadow(0 0 8px #000)}
+.prime{right:25%;background:linear-gradient(90deg,#070b0c,#3a4938 55%,#080b10)}.diane{left:23%;width:12%;height:42%;background:linear-gradient(90deg,#10121a,#55515b 55%,#0b0d13)}
+.flash{position:absolute;inset:0;background:#eaffd8;opacity:0;animation:flash 25s linear forwards}
+@keyframes flash{0%,19%,20%,39%,40%,59%,60%,79%,80%,100%{opacity:0}19.5%,39.5%,59.5%,79.5%{opacity:.95}}
+.end{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#070b12;opacity:0;animation:end 25s linear forwards;animation-delay:20s}.end b{font-size:clamp(38px,9vw,85px);line-height:.9;color:#baff75;text-transform:uppercase}.end span{margin-top:18px;font-size:10px;letter-spacing:.3em}
+#skip{position:absolute;right:18px;bottom:12px;z-index:9;width:auto;min-height:36px;padding:0 14px;font-size:10px}
+@keyframes end{0%,15%{opacity:0}20%,100%{opacity:1}}
+@media(orientation:portrait){.frames{height:70vh}.ring{right:7%;top:18%;width:58vw}.prime{right:17%}.diane{left:12%}}
+</style>
+<div id="load"><div><div class="lsub">RICK AND PRIME // TIMELINE 001</div><div class="lt">LOADING <em>REALITY</em></div><div class="lsub">PREPARING DIMENSIONAL SEQUENCE</div><div class="track"><div id="fill"></div></div><div id="pct">0%</div></div></div>
+<div id="intro"><div class="frames">
+<div class="frame"><div class="ring"></div><div class="person prime"></div><div class="word">THE PRIME</div><div class="copy"><small>01 // THE BEGINNING</small>Он нашёл путь между бесконечными мирами.</div></div>
+<div class="frame"><div class="ring" style="left:10%;right:auto"></div><div class="person prime"></div><div class="person diane"></div><div class="word">DIANE</div><div class="copy"><small>02 // A FAMILIAR LIFE</small>В каждой вселенной у Риков была своя Диана.</div></div>
+<div class="frame"><div class="ring"></div><div class="person prime"></div><div class="person diane"></div><div class="word">NO EXCEPTIONS</div><div class="flash"></div><div class="copy"><small>03 // THE STRIKE</small>Прайм приходил в каждую реальность. Вспышка — и всё обрывалось.</div></div>
+<div class="frame"><div class="ring" style="left:10%;right:auto"></div><div class="person prime"></div><div class="person diane"></div><div class="word">AGAIN. AGAIN.</div><div class="flash"></div><div class="copy"><small>04 // ACROSS THE MULTIVERSE</small>Мир за миром. Диана за Дианой. Ни одна реальность не стала исключением.</div></div>
+<div class="frame"><div class="ring"></div><div class="word">SILENCE</div><div class="copy"><small>05 // AFTERMATH</small>Бесконечность стала тише. Прайм исчез в зелёном портале.</div></div>
+<div class="end"><b>ONE BY ONE.<br>EVERY WORLD.</b><span>END OF SCENE 01</span></div>
+</div><button id="skip" class="primary" onclick="finishIntro()">Завершить сцену ↗</button></div>
+<script>
+let loadTimer=null,sceneTimer=null;
+function startIntro(){panel.classList.remove('show');document.querySelector('.content').style.display='none';document.querySelector('.footer').style.display='none';document.querySelector('.corner').style.display='none';document.querySelector('.scene').style.display='none';document.querySelector('.noise').style.display='none';document.getElementById('load').classList.add('on');let p=0;loadTimer=setInterval(()=>{p=Math.min(100,p+Math.max(1,Math.ceil((100-p)/12)));document.getElementById('fill').style.width=p+'%';document.getElementById('pct').textContent=p+'%';if(p>=100){clearInterval(loadTimer);setTimeout(()=>{document.getElementById('load').classList.remove('on');document.getElementById('intro').classList.add('on');sceneTimer=setTimeout(finishIntro,25000)},350)}},110)}
+function finishIntro(){clearTimeout(sceneTimer);clearInterval(loadTimer);document.getElementById('load').classList.remove('on');document.getElementById('intro').classList.remove('on');document.querySelector('.content').style.display='';document.querySelector('.footer').style.display='';document.querySelector('.corner').style.display='';document.querySelector('.scene').style.display='';document.querySelector('.noise').style.display=''}
 </script>
 </body>
 </html>
