@@ -91,42 +91,145 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
 </script>
 <style>
 #load,#intro{display:none;position:fixed;inset:0;z-index:30;background:#070a14;color:#f3f0e8;align-items:center;justify-content:center;text-align:center}
-#load.on,#intro.on{display:flex}#load{flex-direction:column;background:radial-gradient(ellipse,#1c3d25,#070a14 70%)}
-.lt{font-size:clamp(34px,8vw,72px);font-weight:1000;letter-spacing:-.07em}.lt em{color:#aaff65;font-style:normal}.lsub{color:#aaff65;font-size:10px;letter-spacing:.3em;margin:12px}
-.track{width:75vw;max-width:420px;height:9px;border:1px solid #8dff38;padding:2px;margin:24px auto 0;transform:skewX(-18deg)}#fill{height:100%;width:0;background:#aaff65;box-shadow:0 0 16px #8dff38}#pct{margin-top:12px;color:#caff9b;font-weight:900}
-#intro{padding:18px;background:radial-gradient(ellipse at 70% 20%,#193622,#080b13 70%)}
-.frames{position:relative;width:min(1000px,94vw);height:min(570px,76vh);border:4px solid #eee9dc;box-shadow:9px 9px #8dff38;overflow:hidden;background:#101721}
-.frame{position:absolute;inset:0;opacity:0;display:flex;align-items:center;justify-content:center;animation:showFrame 25s linear forwards}
-.frame:nth-child(1){animation-delay:0s}.frame:nth-child(2){animation-delay:5s}.frame:nth-child(3){animation-delay:10s}.frame:nth-child(4){animation-delay:15s}.frame:nth-child(5){animation-delay:20s}
-@keyframes showFrame{0%,2%{opacity:0}5%,18%{opacity:1}20%,100%{opacity:0}}
-.frame:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#d7e7d4 1px,transparent 1.8px);background-size:8px 8px;opacity:.13}
-.copy{position:absolute;bottom:6%;left:5%;right:5%;z-index:4;padding:14px;text-align:left;background:#080d18ed;border-left:4px solid #aaff65;box-shadow:5px 5px #0008;font-size:clamp(13px,2.4vw,22px);font-weight:900;text-transform:uppercase}
-.copy small{display:block;color:#baff75;font-size:10px;letter-spacing:.2em;margin-bottom:6px}
-.word{position:absolute;top:10%;left:7%;font-size:clamp(35px,9vw,95px);font-weight:1000;letter-spacing:-.07em;color:#eaffdc;text-shadow:5px 5px #1c3b19;transform:rotate(-5deg);z-index:3}
-.ring{position:absolute;right:13%;top:12%;width:min(48vw,43vh);aspect-ratio:1;border-radius:50%;border:10px solid #9dff4e;box-shadow:0 0 15px #8dff38,0 0 50px #70e52d,inset 0 0 28px #8dff38;background:radial-gradient(circle,#17251a 35%,#8dff38 37%,#172b19 54%,transparent 60%);animation:pulse 1.6s infinite alternate}
-@keyframes pulse{to{transform:scale(1.05);filter:brightness(1.4)}}
-.person{position:absolute;bottom:19%;width:16%;height:50%;background:linear-gradient(90deg,#090c12,#303a38 55%,#080b10);clip-path:polygon(35% 0,65% 0,74% 10%,70% 22%,85% 30%,100% 100%,0 100%,15% 30%,30% 22%,26% 10%);filter:drop-shadow(0 0 8px #000)}
-.prime{right:25%;background:linear-gradient(90deg,#070b0c,#3a4938 55%,#080b10)}.diane{left:23%;width:12%;height:42%;background:linear-gradient(90deg,#10121a,#55515b 55%,#0b0d13)}
-.flash{position:absolute;inset:0;background:#eaffd8;opacity:0;animation:flash 5s linear forwards}
-@keyframes flash{0%,19%,20%,39%,40%,59%,60%,79%,80%,100%{opacity:0}19.5%,39.5%,59.5%,79.5%{opacity:.95}}
-.end{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#070b12;opacity:0;animation:end 5s linear forwards;animation-delay:20s}.end b{font-size:clamp(38px,9vw,85px);line-height:.9;color:#baff75;text-transform:uppercase}.end span{margin-top:18px;font-size:10px;letter-spacing:.3em}
-#skip{position:absolute;right:18px;bottom:12px;z-index:9;width:auto;min-height:36px;padding:0 14px;font-size:10px}
-@keyframes end{0%,15%{opacity:0}20%,100%{opacity:1}}
-@media(orientation:portrait){.frames{height:70vh}.ring{right:7%;top:18%;width:58vw}.prime{right:17%}.diane{left:12%}}
+#load.on,#intro.on{display:flex}
+#load{flex-direction:column;background:radial-gradient(ellipse at 50% 45%,#1d4725,#070a14 72%)}
+.lt{font-size:clamp(34px,8vw,72px);font-weight:1000;letter-spacing:-.07em}.lt em{color:#aaff65;font-style:normal}
+.lsub{color:#aaff65;font-size:10px;letter-spacing:.3em;margin:12px}
+.track{width:75vw;max-width:420px;height:9px;border:1px solid #8dff38;padding:2px;margin:24px auto 0;transform:skewX(-18deg)}
+#fill{height:100%;width:0;background:#aaff65;box-shadow:0 0 16px #8dff38}#pct{margin-top:12px;color:#caff9b;font-weight:900}
+#intro{padding:0;background:#05070d;overflow:hidden}
+.comic-viewport{position:absolute;inset:0;overflow:hidden;background:#080b12}
+.comic-track{height:100%;width:500%;display:flex;transform:translateX(0);transition:transform 1.25s cubic-bezier(.72,0,.18,1);will-change:transform}
+.comic-page{position:relative;flex:0 0 20%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 70% 35%,#1c3b25,#0a1018 65%,#060910);border:clamp(5px,1vw,12px) solid #eee9dc;box-shadow:inset 0 0 0 2px #101722}
+.comic-page:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#d7e7d4 1px,transparent 1.8px);background-size:8px 8px;opacity:.13;pointer-events:none}
+.page-bg{position:absolute;inset:-8%;background:radial-gradient(circle at 75% 42%,#234b25 0 13%,transparent 14%),linear-gradient(125deg,#101c24,#080b12 60%);transform:scale(1.08);transition:transform 6s ease}
+.page-art{position:absolute;inset:0;transform:scale(1.08);transition:transform 6s ease;will-change:transform}
+.comic-page.active .page-art{transform:scale(1)}
+.portal-art{position:absolute;right:9%;top:12%;width:min(56vw,66vh);aspect-ratio:1;border-radius:50%;border:clamp(6px,1.3vw,13px) solid #aaff55;box-shadow:0 0 20px #8dff38,0 0 65px #70e52d,inset 0 0 30px #8dff38;background:radial-gradient(circle,#17251a 35%,#8dff38 37%,#172b19 54%,transparent 61%);animation:portalPulse 2.4s infinite alternate}
+.portal-art:after{content:"";position:absolute;inset:10%;border:2px dashed #e2ffc5;border-radius:50%;transform:rotate(22deg)}
+@keyframes portalPulse{to{filter:brightness(1.45);transform:scale(1.035)}}
+.silhouette{position:absolute;bottom:9%;width:19%;height:58%;background:linear-gradient(90deg,#05090c,#354239 55%,#080b10);clip-path:polygon(35% 0,65% 0,74% 10%,70% 22%,85% 30%,100% 100%,0 100%,15% 30%,30% 22%,26% 10%);filter:drop-shadow(0 0 9px #000)}
+.silhouette.prime{right:25%;background:linear-gradient(90deg,#070b0c,#506247 55%,#080b10)}
+.silhouette.diane{left:24%;width:14%;height:48%;background:linear-gradient(90deg,#10121a,#69616b 55%,#0b0d13)}
+.big-word{position:absolute;top:8%;left:6%;font-size:clamp(36px,9vw,100px);font-weight:1000;letter-spacing:-.075em;color:#eaffdc;text-shadow:5px 5px #1c3b19;transform:rotate(-5deg);z-index:3}
+.caption-box{position:absolute;left:5%;right:5%;bottom:5%;z-index:5;padding:clamp(12px,2.4vw,24px);text-align:left;background:#080d18ed;border:2px solid #eee9dc;border-left:7px solid #aaff65;box-shadow:7px 7px #0009;font-size:clamp(14px,2.5vw,24px);font-weight:900;text-transform:uppercase;line-height:1.2}
+.caption-box small{display:block;color:#baff75;font-size:clamp(9px,1.2vw,12px);letter-spacing:.2em;margin-bottom:8px}
+.sfx{position:absolute;z-index:4;right:8%;top:12%;font-size:clamp(24px,6vw,65px);font-weight:1000;color:#d9ffbd;text-shadow:4px 4px #23451d;transform:rotate(9deg)}
+.flash-overlay{position:absolute;inset:0;background:#eaffd8;opacity:0;pointer-events:none}
+.comic-page.active .flash-overlay{animation:comicFlash .65s ease-out}
+@keyframes comicFlash{0%{opacity:0}18%{opacity:.9}100%{opacity:0}}
+.page-label{position:absolute;left:3%;top:3%;z-index:8;color:#c6e8c1;font-size:10px;letter-spacing:.2em;text-shadow:0 2px #000}
+#skip{position:absolute;right:18px;bottom:14px;z-index:12;width:auto;min-height:38px;padding:0 16px;font-size:10px}
+#scene-progress{position:absolute;left:18px;right:125px;bottom:27px;height:3px;background:#ffffff35;z-index:12}
+#scene-progress-fill{height:100%;width:0;background:#aaff65;box-shadow:0 0 10px #8dff38;transition:width 1s linear}
+#sound-state{position:absolute;right:18px;top:15px;z-index:12;color:#d9ffbd;font-size:9px;letter-spacing:.16em;background:#07110dcc;border:1px solid #aaff5577;padding:8px 10px}
+@media(orientation:portrait){.comic-page{border-width:5px}.portal-art{width:72vw;right:1%;top:18%}.silhouette.prime{right:15%}.silhouette.diane{left:13%}.caption-box{bottom:8%;font-size:clamp(13px,3.8vw,20px)}.big-word{top:12%;font-size:clamp(36px,12vw,70px)}}
+@media(max-height:430px) and (orientation:landscape){.caption-box{bottom:3%;padding:10px 14px}.portal-art{width:48vh}.silhouette{height:52%}}
 </style>
 <div id="load"><div><div class="lsub">RICK AND PRIME // TIMELINE 001</div><div class="lt">LOADING <em>REALITY</em></div><div class="lsub">PREPARING DIMENSIONAL SEQUENCE</div><div class="track"><div id="fill"></div></div><div id="pct">0%</div></div></div>
-<div id="intro"><div class="frames">
-<div class="frame"><div class="ring"></div><div class="person prime"></div><div class="word">THE PRIME</div><div class="copy"><small>01 // THE BEGINNING</small>Он нашёл путь между бесконечными мирами.</div></div>
-<div class="frame"><div class="ring" style="left:10%;right:auto"></div><div class="person prime"></div><div class="person diane"></div><div class="word">DIANE</div><div class="copy"><small>02 // A FAMILIAR LIFE</small>В каждой вселенной у Риков была своя Диана.</div></div>
-<div class="frame"><div class="ring"></div><div class="person prime"></div><div class="person diane"></div><div class="word">NO EXCEPTIONS</div><div class="flash"></div><div class="copy"><small>03 // THE STRIKE</small>Прайм приходил в каждую реальность. Вспышка — и всё обрывалось.</div></div>
-<div class="frame"><div class="ring" style="left:10%;right:auto"></div><div class="person prime"></div><div class="person diane"></div><div class="word">AGAIN. AGAIN.</div><div class="flash"></div><div class="copy"><small>04 // ACROSS THE MULTIVERSE</small>Мир за миром. Диана за Дианой. Ни одна реальность не стала исключением.</div></div>
-<div class="frame"><div class="ring"></div><div class="word">SILENCE</div><div class="copy"><small>05 // AFTERMATH</small>Бесконечность стала тише. Прайм исчез в зелёном портале.</div></div>
-<div class="end"><b>ONE BY ONE.<br>EVERY WORLD.</b><span>END OF SCENE 01</span></div>
-</div><button id="skip" class="primary" onclick="finishIntro()">Завершить сцену ↗</button></div>
+<div id="intro">
+  <div class="comic-viewport">
+    <div class="comic-track" id="comic-track">
+      <section class="comic-page active">
+        <div class="page-bg"></div><div class="page-art">
+          <div class="portal-art"></div><div class="silhouette prime"></div>
+          <div class="big-word">THE PRIME</div>
+          <div class="caption-box"><small>01 // THE BEGINNING</small>Он нашёл путь между бесконечными мирами.</div>
+          <div class="sfx">VWOOM!</div><div class="flash-overlay"></div>
+        </div><div class="page-label">RICK AND PRIME · ISSUE 001</div>
+      </section>
+      <section class="comic-page">
+        <div class="page-bg"></div><div class="page-art">
+          <div class="portal-art" style="left:8%;right:auto;top:8%"></div><div class="silhouette prime"></div><div class="silhouette diane"></div>
+          <div class="big-word">DIANE</div>
+          <div class="caption-box"><small>02 // THE MULTIVERSE</small>В бесконечности существовали бесчисленные версии одной жизни.</div>
+          <div class="flash-overlay"></div>
+        </div><div class="page-label">A LIFE REPEATED</div>
+      </section>
+      <section class="comic-page">
+        <div class="page-bg"></div><div class="page-art">
+          <div class="portal-art"></div><div class="silhouette prime"></div><div class="silhouette diane"></div>
+          <div class="big-word">OMEGA</div>
+          <div class="caption-box"><small>03 // THE DEVICE</small>Прайм создал устройство, способное достать Диану в любой реальности.</div>
+          <div class="sfx">KRA-KOOM!</div><div class="flash-overlay"></div>
+        </div><div class="page-label">NO ESCAPE ACROSS REALITIES</div>
+      </section>
+      <section class="comic-page">
+        <div class="page-bg"></div><div class="page-art">
+          <div class="portal-art" style="right:4%;top:2%"></div><div class="silhouette prime"></div>
+          <div class="big-word">SILENCE</div>
+          <div class="caption-box"><small>04 // AFTERMATH</small>Одна вспышка — и след Диан исчез из бесконечного множества миров.</div>
+          <div class="flash-overlay"></div>
+        </div><div class="page-label">THE MULTIVERSE FALLS QUIET</div>
+      </section>
+      <section class="comic-page">
+        <div class="page-bg"></div><div class="page-art">
+          <div class="portal-art" style="right:28%;top:6%"></div><div class="silhouette prime" style="right:42%"></div>
+          <div class="big-word">NEXT?</div>
+          <div class="caption-box"><small>05 // A NEW REALITY</small>Прайм возвращается в своё убежище. Для него это лишь очередной день.</div>
+          <div class="flash-overlay"></div>
+        </div><div class="page-label">END OF SCENE 01</div>
+      </section>
+    </div>
+  </div>
+  <div id="sound-state">♫ ORIGINAL SCORE · ON</div>
+  <div id="scene-progress"><div id="scene-progress-fill"></div></div>
+  <button id="skip" class="primary" onclick="finishIntro()">Завершить сцену ↗</button>
+</div>
 <script>
-let loadTimer=null,sceneTimer=null;
-function startIntro(){panel.classList.remove('show');document.querySelector('.content').style.display='none';document.querySelector('.footer').style.display='none';document.querySelector('.corner').style.display='none';document.querySelector('.scene').style.display='none';document.querySelector('.noise').style.display='none';document.getElementById('load').classList.add('on');let p=0;loadTimer=setInterval(()=>{p=Math.min(100,p+Math.max(1,Math.ceil((100-p)/12)));document.getElementById('fill').style.width=p+'%';document.getElementById('pct').textContent=p+'%';if(p>=100){clearInterval(loadTimer);setTimeout(()=>{document.getElementById('load').classList.remove('on');document.getElementById('intro').classList.add('on');sceneTimer=setTimeout(finishIntro,25000)},350)}},110)}
-function finishIntro(){clearTimeout(sceneTimer);clearInterval(loadTimer);document.getElementById('load').classList.remove('on');document.getElementById('intro').classList.remove('on');document.querySelector('.content').style.display='';document.querySelector('.footer').style.display='';document.querySelector('.corner').style.display='';document.querySelector('.scene').style.display='';document.querySelector('.noise').style.display=''}
+let loadTimer=null,sceneTimer=null,sceneStepTimer=null,progressTimer=null,audioCtx=null,audioNodes=[],musicTimer=null,sceneStartedAt=0;
+function startTheme(){
+  stopTheme();
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    audioCtx=new AC();audioCtx.resume();
+    const master=audioCtx.createGain();master.gain.value=.19;master.connect(audioCtx.destination);
+    const low=audioCtx.createOscillator(),lowGain=audioCtx.createGain();low.type='sawtooth';low.frequency.value=55;lowGain.gain.value=.12;low.connect(lowGain);lowGain.connect(master);low.start();audioNodes.push(low,lowGain,master);
+    const pad1=audioCtx.createOscillator(),pad2=audioCtx.createOscillator(),padGain=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
+    pad1.type='triangle';pad2.type='sine';pad1.frequency.value=110;pad2.frequency.value=164.81;filter.type='lowpass';filter.frequency.value=620;padGain.gain.value=.045;
+    pad1.connect(filter);pad2.connect(filter);filter.connect(padGain);padGain.connect(master);pad1.start();pad2.start();audioNodes.push(pad1,pad2,padGain,filter);
+    const notes=[220,261.63,329.63,392,329.63,293.66,246.94,196];
+    let n=0;
+    musicTimer=setInterval(()=>{
+      if(!audioCtx)return;
+      const t=audioCtx.currentTime,osc=audioCtx.createOscillator(),g=audioCtx.createGain();
+      osc.type='sine';osc.frequency.setValueAtTime(notes[n%notes.length],t);osc.frequency.exponentialRampToValueAtTime(notes[n%notes.length]*.5,t+.34);
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.085,t+.035);g.gain.exponentialRampToValueAtTime(.0001,t+.48);
+      osc.connect(g);g.connect(master);osc.start(t);osc.stop(t+.5);n++;
+      if(n%4===0){const bass=audioCtx.createOscillator(),bg=audioCtx.createGain();bass.type='sine';bass.frequency.value=55;bg.gain.setValueAtTime(.0001,t);bg.gain.exponentialRampToValueAtTime(.16,t+.025);bg.gain.exponentialRampToValueAtTime(.0001,t+.32);bass.connect(bg);bg.connect(master);bass.start(t);bass.stop(t+.34)}
+    },430);
+  }catch(e){document.getElementById('sound-state').textContent='♫ AUDIO UNAVAILABLE'}
+}
+function stopTheme(){
+  if(musicTimer){clearInterval(musicTimer);musicTimer=null}
+  if(audioCtx){try{audioNodes.forEach(n=>{if(n.stop)n.stop()});audioCtx.close()}catch(e){}}
+  audioNodes=[];audioCtx=null;
+}
+function startIntro(){
+  panel.classList.remove('show');document.querySelector('.content').style.display='none';document.querySelector('.footer').style.display='none';document.querySelector('.corner').style.display='none';document.querySelector('.scene').style.display='none';document.querySelector('.noise').style.display='none';
+  document.getElementById('load').classList.add('on');let p=0;
+  loadTimer=setInterval(()=>{p=Math.min(100,p+Math.max(1,Math.ceil((100-p)/12)));document.getElementById('fill').style.width=p+'%';document.getElementById('pct').textContent=p+'%';
+    if(p>=100){clearInterval(loadTimer);setTimeout(()=>{document.getElementById('load').classList.remove('on');document.getElementById('intro').classList.add('on');startTheme();beginComic()},350)}
+  },110)
+}
+function beginComic(){
+  const pages=[...document.querySelectorAll('.comic-page')];const track=document.getElementById('comic-track');let i=0;sceneStartedAt=Date.now();
+  pages.forEach((p,k)=>p.classList.toggle('active',k===0));track.style.transform='translateX(0)';
+  document.getElementById('scene-progress-fill').style.width='0%';
+  sceneStepTimer=setInterval(()=>{
+    i++;if(i>=pages.length){clearInterval(sceneStepTimer);return}
+    track.style.transform='translateX(-'+(i*20)+'%)';
+    pages.forEach((p,k)=>p.classList.toggle('active',k===i));
+    document.getElementById('scene-progress-fill').style.width=(i/(pages.length-1)*100)+'%';
+  },5600);
+  progressTimer=setInterval(()=>{const elapsed=Date.now()-sceneStartedAt;document.getElementById('scene-progress-fill').style.width=Math.min(100,elapsed/28000*100)+'%'},200);
+  sceneTimer=setTimeout(finishIntro,28500);
+}
+function finishIntro(){
+  clearTimeout(sceneTimer);clearInterval(loadTimer);clearInterval(sceneStepTimer);clearInterval(progressTimer);stopTheme();
+  document.getElementById('load').classList.remove('on');document.getElementById('intro').classList.remove('on');
+  document.querySelector('.content').style.display='';document.querySelector('.footer').style.display='';document.querySelector('.corner').style.display='';document.querySelector('.scene').style.display='';document.querySelector('.noise').style.display='';
+}
 </script>
 </body>
 </html>
