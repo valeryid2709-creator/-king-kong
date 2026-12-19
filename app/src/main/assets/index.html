@@ -90,171 +90,167 @@ panel.addEventListener('click',e=>{if(e.target===panel)closePanel()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
 </script>
 <style>
-#load,#intro{display:none;position:fixed;inset:0;z-index:30;color:#f4f4ed;align-items:center;justify-content:center;text-align:center}
+#load,#intro{display:none;position:fixed;inset:0;z-index:30;background:#070a14;color:#f3f0e8;align-items:center;justify-content:center;text-align:center}
 #load.on,#intro.on{display:flex}
-#load{flex-direction:column;background:radial-gradient(ellipse at 50% 45%,#214d2a,#070a14 74%)}
-.lt{font-size:clamp(34px,8vw,72px);font-weight:1000;letter-spacing:-.07em}.lt em{color:#b7ff68;font-style:normal}
-.lsub{color:#b7ff68;font-size:10px;letter-spacing:.3em;margin:12px}
-.track{width:75vw;max-width:420px;height:9px;border:1px solid #9cff4d;padding:2px;margin:24px auto 0;transform:skewX(-18deg)}
-#fill{height:100%;width:0;background:#b7ff68;box-shadow:0 0 16px #8dff38}#pct{margin-top:12px;color:#d9ffbd;font-weight:900}
-#intro{padding:0;background:#070a10;overflow:hidden}
-.cinema-stage{position:absolute;inset:0;overflow:hidden;background:#101b20}
-.cinema-shot{position:absolute;inset:0;opacity:0;visibility:hidden;transform:scale(1.035);transition:opacity 1.15s ease,transform 8.8s cubic-bezier(.2,.65,.25,1),visibility 1.15s}
-.cinema-shot.active{opacity:1;visibility:visible;transform:scale(1)}
-.cinema-shot svg{width:100%;height:100%;display:block}
-.cinema-shot:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#071019d9 0%,#07101980 17%,transparent 42%);opacity:.85}
-.cinema-shot.active svg{animation:cinemaDrift 9s ease-in-out both}
-@keyframes cinemaDrift{0%{transform:scale(1.02) translate(0,0)}100%{transform:scale(1.09) translate(-1.2%,.5%)}}
-.cinema-shot:nth-child(even).active svg{animation-name:cinemaDriftReverse}
-@keyframes cinemaDriftReverse{0%{transform:scale(1.02) translate(0,0)}100%{transform:scale(1.09) translate(1%, -.5%)}}
-.scene-caption{position:absolute;z-index:5;left:7%;right:7%;bottom:13%;max-width:900px;margin:auto;text-align:left;color:#fff;font-size:clamp(15px,2.25vw,25px);font-weight:700;line-height:1.35;letter-spacing:.005em;text-shadow:0 2px 8px #000c;opacity:0;transform:translateY(12px);transition:opacity .7s ease .3s,transform .7s ease .3s}
-.cinema-shot.active .scene-caption{opacity:1;transform:translateY(0)}
-.scene-caption small{display:block;color:#b9ff76;font-size:clamp(9px,1.15vw,12px);letter-spacing:.24em;font-weight:900;margin-bottom:9px}
-.scene-counter{position:absolute;left:7%;top:5%;z-index:8;color:#e5f4e3;font-size:10px;letter-spacing:.22em;text-shadow:0 1px 5px #000}
-#skip{position:absolute;right:18px;bottom:15px;z-index:12;width:auto;min-height:38px;padding:0 16px;font-size:10px}
-#scene-progress{position:absolute;left:7%;right:7%;bottom:8%;height:3px;background:#ffffff45;z-index:12}
-#scene-progress-fill{height:100%;width:0;background:#b7ff68;box-shadow:0 0 10px #8dff38;transition:width .25s linear}
-#sound-state{position:absolute;right:18px;top:15px;z-index:12;color:#eaffdc;font-size:9px;letter-spacing:.13em;background:#07110dcc;border:1px solid #aaff5577;padding:8px 10px}
-@media(orientation:portrait){.scene-caption{left:6%;right:6%;bottom:15%;font-size:clamp(14px,3.8vw,21px)}.scene-counter{left:6%;top:4%}#scene-progress{left:6%;right:6%;bottom:10%}}
-@media(max-height:430px) and (orientation:landscape){.scene-caption{bottom:15%;font-size:clamp(13px,2.5vh,18px)}}
+#load{flex-direction:column;background:radial-gradient(ellipse at 50% 45%,#1d4725,#070a14 72%)}
+.lt{font-size:clamp(34px,8vw,72px);font-weight:1000;letter-spacing:-.07em}.lt em{color:#aaff65;font-style:normal}
+.lsub{color:#aaff65;font-size:10px;letter-spacing:.3em;margin:12px}
+.track{width:75vw;max-width:420px;height:9px;border:1px solid #8dff38;padding:2px;margin:24px auto 0;transform:skewX(-18deg)}
+#fill{height:100%;width:0;background:#aaff65;box-shadow:0 0 16px #8dff38}#pct{margin-top:12px;color:#caff9b;font-weight:900}
+#intro{padding:0;background:#05070d;overflow:hidden}
+.comic-viewport{position:absolute;inset:0;overflow:hidden;background:#080b12}
+.comic-track{position:absolute;left:0;top:0;width:300vw;height:200vh;display:block;transform:translate(0,0);transition:transform 1.45s cubic-bezier(.72,0,.18,1);will-change:transform}
+.comic-page{position:absolute;width:100vw;height:100vh;overflow:hidden;background:radial-gradient(ellipse at 70% 35%,#1c3b25,#0a1018 65%,#060910);border:0;box-shadow:none;clip-path:polygon(0 1%,99% 0,100% 97%,1% 100%)}
+.comic-page:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(112deg,transparent 0 39.4%,#f3f0e8 39.5% 40.1%,transparent 40.2%),linear-gradient(18deg,transparent 0 67%,#f3f0e8 67.1% 67.8%,transparent 67.9%);opacity:.95}
+.comic-page:nth-child(2){clip-path:polygon(1% 0,100% 2%,98% 100%,0 97%)}
+.comic-page:nth-child(3){clip-path:polygon(0 2%,98% 0,100% 98%,2% 100%)}
+.comic-page:nth-child(4){clip-path:polygon(2% 0,100% 1%,99% 100%,0 98%)}
+.comic-page:nth-child(5){clip-path:polygon(0 0,99% 2%,100% 100%,1% 98%)}
+.comic-page:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#d7e7d4 1px,transparent 1.8px);background-size:8px 8px;opacity:.13;pointer-events:none}
+.page-bg{position:absolute;inset:-8%;background:radial-gradient(circle at 75% 42%,#234b25 0 13%,transparent 14%),linear-gradient(125deg,#101c24,#080b12 60%);transform:scale(1.08);transition:transform 6s ease}
+.page-art{position:absolute;inset:0;transform:scale(1.08);transition:transform 6s ease;will-change:transform}
+.comic-page .balloon{position:absolute;z-index:6;max-width:42%;padding:12px 15px;background:#f3f0e8;color:#101722;border:3px solid #101722;border-radius:48% 44% 42% 46%;font-size:clamp(10px,1.8vw,18px);font-weight:1000;line-height:1.15;box-shadow:4px 5px 0 #0008;transform:rotate(-4deg)}
+.comic-page .balloon:after{content:"";position:absolute;left:18%;bottom:-12px;width:18px;height:18px;background:#f3f0e8;border-right:3px solid #101722;border-bottom:3px solid #101722;transform:rotate(35deg)}
+.comic-page .impact{position:absolute;z-index:7;font-size:clamp(30px,8vw,90px);font-weight:1000;color:#dfffbd;text-shadow:4px 4px #23451d,-2px -2px #101722;letter-spacing:-.08em;transform:rotate(-9deg);font-style:italic}
+.comic-page .caption-box{clip-path:polygon(0 4%,98% 0,100% 92%,3% 100%);border:3px solid #eee9dc;border-left:8px solid #aaff65}
+.comic-page.active .page-art{transform:scale(1)}
+.portal-art{position:absolute;right:9%;top:12%;width:min(56vw,66vh);aspect-ratio:1;border-radius:50%;border:clamp(6px,1.3vw,13px) solid #aaff55;box-shadow:0 0 20px #8dff38,0 0 65px #70e52d,inset 0 0 30px #8dff38;background:radial-gradient(circle,#17251a 35%,#8dff38 37%,#172b19 54%,transparent 61%);animation:portalPulse 2.4s infinite alternate}
+.portal-art:after{content:"";position:absolute;inset:10%;border:2px dashed #e2ffc5;border-radius:50%;transform:rotate(22deg)}
+@keyframes portalPulse{to{filter:brightness(1.45);transform:scale(1.035)}}
+.silhouette{position:absolute;bottom:9%;width:19%;height:58%;background:linear-gradient(90deg,#05090c,#354239 55%,#080b10);clip-path:polygon(35% 0,65% 0,74% 10%,70% 22%,85% 30%,100% 100%,0 100%,15% 30%,30% 22%,26% 10%);filter:drop-shadow(0 0 9px #000)}
+.silhouette.prime{right:25%;background:linear-gradient(90deg,#070b0c,#506247 55%,#080b10)}
+.silhouette.diane{left:24%;width:14%;height:48%;background:linear-gradient(90deg,#10121a,#69616b 55%,#0b0d13)}
+.big-word{position:absolute;top:8%;left:6%;font-size:clamp(36px,9vw,100px);font-weight:1000;letter-spacing:-.075em;color:#eaffdc;text-shadow:5px 5px #1c3b19;transform:rotate(-5deg);z-index:3}
+.caption-box{position:absolute;left:5%;right:5%;bottom:5%;z-index:5;padding:clamp(12px,2.4vw,24px);text-align:left;background:#080d18ed;border:2px solid #eee9dc;border-left:7px solid #aaff65;box-shadow:7px 7px #0009;font-size:clamp(14px,2.5vw,24px);font-weight:900;text-transform:uppercase;line-height:1.2}
+.caption-box small{display:block;color:#baff75;font-size:clamp(9px,1.2vw,12px);letter-spacing:.2em;margin-bottom:8px}
+.sfx{position:absolute;z-index:4;right:8%;top:12%;font-size:clamp(24px,6vw,65px);font-weight:1000;color:#d9ffbd;text-shadow:4px 4px #23451d;transform:rotate(9deg)}
+.flash-overlay{position:absolute;inset:0;background:#eaffd8;opacity:0;pointer-events:none}
+.comic-page.active .flash-overlay{animation:comicFlash .65s ease-out}
+@keyframes comicFlash{0%{opacity:0}18%{opacity:.9}100%{opacity:0}}
+.page-label{position:absolute;left:3%;top:3%;z-index:8;color:#c6e8c1;font-size:10px;letter-spacing:.2em;text-shadow:0 2px #000}
+#skip{position:absolute;right:18px;bottom:14px;z-index:12;width:auto;min-height:38px;padding:0 16px;font-size:10px}
+#scene-progress{position:absolute;left:18px;right:125px;bottom:27px;height:3px;background:#ffffff35;z-index:12}
+#scene-progress-fill{height:100%;width:0;background:#aaff65;box-shadow:0 0 10px #8dff38;transition:width 1s linear}
+#sound-state{position:absolute;right:18px;top:15px;z-index:12;color:#d9ffbd;font-size:9px;letter-spacing:.16em;background:#07110dcc;border:1px solid #aaff5577;padding:8px 10px}
+@media(orientation:portrait){.comic-track{width:300vw;height:200vh}.comic-page{border-width:0}.portal-art{width:72vw;right:1%;top:18%}.silhouette.prime{right:15%}.silhouette.diane{left:13%}.caption-box{bottom:8%;font-size:clamp(13px,3.8vw,20px)}.big-word{top:12%;font-size:clamp(36px,12vw,70px)}}
+@media(max-height:430px) and (orientation:landscape){.caption-box{bottom:3%;padding:10px 14px}.portal-art{width:48vh}.silhouette{height:52%}}
 </style>
 <div id="load"><div><div class="lsub">RICK AND PRIME // TIMELINE 001</div><div class="lt">LOADING <em>REALITY</em></div><div class="lsub">PREPARING DIMENSIONAL SEQUENCE</div><div class="track"><div id="fill"></div></div><div id="pct">0%</div></div></div>
 <div id="intro">
-  <div class="cinema-stage" id="cinema-stage">
-    <section class="cinema-shot active">
-      <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-        <defs><radialGradient id="pbg"><stop stop-color="#285b36"/><stop offset="1" stop-color="#091018"/></radialGradient><linearGradient id="pskin"><stop stop-color="#f5c9a4"/><stop offset="1" stop-color="#b97865"/></linearGradient><radialGradient id="ring"><stop stop-color="#baff70"/><stop offset=".45" stop-color="#285b2b"/><stop offset=".8" stop-color="#8dff38"/><stop offset="1" stop-color="#193522"/></radialGradient></defs>
-        <rect width="1600" height="900" fill="url(#pbg)"/><circle cx="1200" cy="410" r="290" fill="#8dff38" opacity=".18"/><circle cx="1200" cy="410" r="225" fill="url(#ring)" stroke="#baff70" stroke-width="15"/><circle cx="1200" cy="410" r="188" fill="none" stroke="#e1ffc2" stroke-width="5" stroke-dasharray="30 18"/>
-        <path d="M470 900 Q520 650 650 590 L770 550 L900 560 L1030 650 L1100 900Z" fill="#e7eee4" stroke="#647a70" stroke-width="8"/>
-        <path d="M650 420 Q600 345 657 260 L704 300 L704 215 L759 275 L791 188 L823 265 L873 205 L882 282 L945 248 L936 343 Q920 394 884 412 Q838 365 784 375 Q714 378 650 420Z" fill="#d8e4df" stroke="#53656a" stroke-width="12"/>
-        <path d="M690 400 Q700 320 790 310 Q900 300 950 390 L940 540 Q900 650 800 665 Q700 640 675 530Z" fill="url(#pskin)" stroke="#603f3d" stroke-width="8"/>
-        <path d="M700 438 Q745 411 778 438 M827 437 Q866 410 900 433" fill="none" stroke="#493a39" stroke-width="17" stroke-linecap="round"/>
-        <ellipse cx="751" cy="463" rx="18" ry="25" fill="#f7f4e8"/><ellipse cx="866" cy="461" rx="18" ry="25" fill="#f7f4e8"/><circle cx="756" cy="467" r="8" fill="#263c35"/><circle cx="861" cy="466" r="8" fill="#263c35"/>
-        <path d="M806 467 L790 520 L820 527" fill="none" stroke="#8d554d" stroke-width="9"/><path d="M766 567 Q817 589 868 560" fill="none" stroke="#633b3b" stroke-width="10" stroke-linecap="round"/>
-      </svg>
-      <div class="scene-caption"><small>01 // РИК ПРАЙМ</small>Рик Прайм открыл путь к бесконечным измерениям. Он считал, что величайшее открытие должно принадлежать только ему.</div>
-    </section>
-    <section class="cinema-shot">
-      <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-        <defs><linearGradient id="dianeBg" y2="1"><stop stop-color="#667c83"/><stop offset="1" stop-color="#121d25"/></linearGradient><linearGradient id="dianeSkin"><stop stop-color="#f4c8a9"/><stop offset="1" stop-color="#c98e79"/></linearGradient></defs>
-        <rect width="1600" height="900" fill="url(#dianeBg)"/><path d="M0 180H1600M0 580H1600" stroke="#d7e2d5" stroke-width="10" opacity=".2"/><rect x="1050" y="120" width="360" height="420" fill="#9ab3ad" opacity=".35"/>
-        <path d="M170 900Q230 590 400 530Q560 490 710 610L780 900Z" fill="#a9b5b2"/><ellipse cx="470" cy="430" rx="142" ry="176" fill="url(#dianeSkin)" stroke="#6f514d" stroke-width="8"/><path d="M330 405Q295 280 390 230Q540 180 620 310L610 430Q560 340 475 345Q400 345 330 405Z" fill="#b46b52" stroke="#68483f" stroke-width="10"/>
-        <path d="M378 425Q410 404 444 423M500 423Q535 402 565 423" stroke="#604744" stroke-width="12" fill="none" stroke-linecap="round"/><ellipse cx="416" cy="450" rx="15" ry="20" fill="#fff"/><ellipse cx="535" cy="450" rx="15" ry="20" fill="#fff"/><circle cx="420" cy="454" r="7" fill="#324c55"/><circle cx="531" cy="454" r="7" fill="#324c55"/><path d="M470 458L456 500L480 506M432 542Q476 561 518 538" stroke="#754c49" stroke-width="8" fill="none" stroke-linecap="round"/>
-        <path d="M850 900Q885 650 1035 600Q1190 560 1340 680L1430 900Z" fill="#d8ddd1"/><ellipse cx="1120" cy="475" rx="112" ry="145" fill="url(#dianeSkin)" stroke="#6f514d" stroke-width="7"/><path d="M1007 444Q990 325 1080 290Q1215 260 1255 390L1230 470Q1170 392 1110 405Q1055 409 1007 444Z" fill="#d6b36c" stroke="#826c4c" stroke-width="9"/>
-        <path d="M1040 468Q1065 450 1090 466M1150 466Q1177 450 1200 468" stroke="#614d44" stroke-width="9" fill="none" stroke-linecap="round"/><ellipse cx="1067" cy="487" rx="12" ry="17" fill="#fff"/><ellipse cx="1178" cy="487" rx="12" ry="17" fill="#fff"/><circle cx="1069" cy="490" r="6" fill="#354a50"/><circle cx="1175" cy="490" r="6" fill="#354a50"/><path d="M1117 492L1107 525L1127 531M1085 558Q1120 574 1152 555" stroke="#754c49" stroke-width="7" fill="none" stroke-linecap="round"/>
-      </svg>
-      <div class="scene-caption"><small>02 // ПОСЛЕДСТВИЯ ОТКАЗА</small>Когда Рик C-137 отверг предложение Прайма, тот уничтожил его семью — Диану и маленькую Бет.</div>
-    </section>
-    <section class="cinema-shot">
-      <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-        <defs><radialGradient id="omegaBg"><stop stop-color="#3b4e29"/><stop offset="1" stop-color="#080d12"/></radialGradient><linearGradient id="omegaSkin"><stop stop-color="#f4c5a1"/><stop offset="1" stop-color="#bb7d69"/></linearGradient></defs>
-        <rect width="1600" height="900" fill="url(#omegaBg)"/><circle cx="1120" cy="460" r="270" fill="#9dff42" opacity=".18"/><g transform="translate(1100 450)"><circle r="245" fill="#111c19" stroke="#aaff55" stroke-width="28"/><circle r="202" fill="none" stroke="#d8ffae" stroke-width="7" stroke-dasharray="26 15"/><circle r="160" fill="none" stroke="#6acb35" stroke-width="22"/><circle r="90" fill="#8dff38" opacity=".35"/></g>
-        <path d="M170 900Q220 630 370 560L500 550L650 630L750 900Z" fill="#d9e4dc" stroke="#71877a" stroke-width="8"/><ellipse cx="465" cy="395" rx="130" ry="166" fill="url(#omegaSkin)" stroke="#694942" stroke-width="8"/><path d="M342 380Q305 290 366 220L405 270L430 180L474 258L522 190L536 277L594 236L583 347Q540 306 490 308Q408 306 342 380Z" fill="#d8e4df" stroke="#54656a" stroke-width="11"/><path d="M376 405Q408 380 442 403M490 402Q522 380 552 403" stroke="#493a39" stroke-width="14" fill="none" stroke-linecap="round"/><ellipse cx="414" cy="430" rx="16" ry="22" fill="#fff"/><ellipse cx="518" cy="430" rx="16" ry="22" fill="#fff"/><circle cx="419" cy="435" r="8" fill="#293d34"/><circle cx="514" cy="435" r="8" fill="#293d34"/><path d="M465 435L450 482L478 490M425 530Q468 545 510 526" stroke="#623c39" stroke-width="9" fill="none" stroke-linecap="round"/>
-      </svg>
-      <div class="scene-caption"><small>03 // ОМЕГА-УСТРОЙСТВО</small>Позже Прайм использовал Омега-устройство — оно стёрло Диану из всех измерений мультивселенной.</div>
-    </section>
-    <section class="cinema-shot">
-      <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-        <defs><radialGradient id="multiBg"><stop stop-color="#31462d"/><stop offset="1" stop-color="#080d13"/></radialGradient></defs><rect width="1600" height="900" fill="url(#multiBg)"/><g fill="none" stroke="#aaff63" opacity=".65"><circle cx="800" cy="430" r="280" stroke-width="4"/><circle cx="800" cy="430" r="360" stroke-width="2" stroke-dasharray="18 24"/><circle cx="800" cy="430" r="440" stroke-width="2"/></g><g fill="#eac2a4" opacity=".7"><circle cx="410" cy="330" r="65"/><circle cx="1190" cy="320" r="65"/><circle cx="580" cy="650" r="55"/><circle cx="1030" cy="670" r="55"/></g><g fill="#b46b52" opacity=".75"><path d="M345 300Q360 220 420 230Q490 230 475 320Q430 270 390 285Z"/><path d="M1125 290Q1140 210 1200 220Q1270 220 1255 310Q1210 260 1170 275Z"/></g><g fill="#d9ffc0" font-family="Arial" font-weight="bold" font-size="32" opacity=".8"><text x="330" y="520">REALITY 01</text><text x="1110" y="510">REALITY 02</text><text x="480" y="810">REALITY 03</text><text x="930" y="830">REALITY ∞</text></g><path d="M250 150L1350 760M1350 150L250 760" stroke="#baff75" stroke-width="2" opacity=".16"/>
-      </svg>
-      <div class="scene-caption"><small>04 // ЭФФЕКТ ОМЕГИ</small>Это не было охотой на каждую Диану по отдельности. Одно устройство изменило судьбу бесчисленных реальностей.</div>
-    </section>
-    <section class="cinema-shot">
-      <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-        <defs><linearGradient id="huntBg" y2="1"><stop stop-color="#2a4a4b"/><stop offset="1" stop-color="#080d13"/></linearGradient><linearGradient id="huntSkin"><stop stop-color="#f2c6a5"/><stop offset="1" stop-color="#b87968"/></linearGradient></defs><rect width="1600" height="900" fill="url(#huntBg)"/><circle cx="1230" cy="320" r="250" fill="#8dff38" opacity=".18"/><path d="M0 710Q350 620 700 710T1600 680V900H0Z" fill="#101820"/><path d="M250 900Q300 640 450 570L590 570L740 650L810 900Z" fill="#9aabb0"/><ellipse cx="525" cy="410" rx="130" ry="164" fill="url(#huntSkin)" stroke="#664944" stroke-width="8"/><path d="M398 370Q360 280 420 215L462 265L490 180L530 260L580 200L588 285L645 240L634 360Q580 320 520 325Q450 326 398 370Z" fill="#d5e0dc" stroke="#53666b" stroke-width="10"/><path d="M430 410Q460 390 488 410M540 410Q570 390 600 410" stroke="#51413d" stroke-width="13" fill="none" stroke-linecap="round"/><ellipse cx="465" cy="436" rx="15" ry="21" fill="#fff"/><ellipse cx="570" cy="436" rx="15" ry="21" fill="#fff"/><circle cx="468" cy="439" r="7" fill="#344c54"/><circle cx="567" cy="439" r="7" fill="#344c54"/><path d="M520 440L506 486L532 492M480 538Q522 548 565 532" stroke="#68423e" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M790 170L920 260L820 350" fill="none" stroke="#aaff63" stroke-width="18" opacity=".7"/>
-      </svg>
-      <div class="scene-caption"><small>05 // НАЧАЛО ОХОТЫ</small>Для Прайма это было доказательством его власти. Для Рика C-137 — началом долгой охоты, которая однажды приведёт их друг к другу.</div>
-    </section>
+  <div class="comic-viewport">
+    <div class="comic-track" id="comic-track">
+      <section class="comic-page active" style="left:0vw;top:0vh">
+        <div class="page-bg"></div><div class="page-art">
+          <div class="portal-art"></div><div class="silhouette prime"></div>
+          <div class="big-word">THE PRIME</div>
+          <div class="caption-box"><small>01 // THE BEGINNING</small>Он нашёл путь между бесконечными мирами.</div><div class="balloon" style="left:8%;top:38%">Никаких правил. Только возможности.</div><div class="impact" style="right:8%;bottom:34%">VWOOM!</div>
+          <div class="sfx">VWOOM!</div><div class="flash-overlay"></div>
+        </div><div class="page-label">RICK AND PRIME · ISSUE 001</div>
+      </section>
+      <section class="comic-page" style="left:100vw;top:0vh">
+        <div class="page-bg"></div><div class="page-art">
+          <div class="portal-art" style="left:8%;right:auto;top:8%"></div><div class="silhouette prime"></div><div class="silhouette diane"></div>
+          <div class="big-word">DIANE</div>
+          <div class="caption-box"><small>02 // THE MULTIVERSE</small>В бесконечности существовали бесчисленные версии одной жизни.</div><div class="balloon" style="right:7%;top:25%">Одна и та же история. Снова и снова.</div>
+          <div class="flash-overlay"></div>
+        </div><div class="page-label">A LIFE REPEATED</div>
+      </section>
+      <section class="comic-page" style="left:200vw;top:0vh">
+        <div class="page-bg"></div><div class="page-art">
+          <div class="portal-art"></div><div class="silhouette prime"></div><div class="silhouette diane"></div>
+          <div class="big-word">OMEGA</div>
+          <div class="caption-box"><small>03 // THE DEVICE</small>Прайм активировал Омега-устройство. Его эффект распространился по мультивселенной.</div><div class="impact" style="left:7%;top:32%">OMEGA!</div>
+          <div class="sfx">KRA-KOOM!</div><div class="flash-overlay"></div>
+        </div><div class="page-label">NO ESCAPE ACROSS REALITIES</div>
+      </section>
+      <section class="comic-page" style="left:200vw;top:100vh">
+        <div class="page-bg"></div><div class="page-art">
+          <div class="portal-art" style="right:4%;top:2%"></div><div class="silhouette prime"></div>
+          <div class="big-word">SILENCE</div>
+          <div class="caption-box"><small>04 // AFTERMATH</small>Вспышка прокатилась по мультивселенной. Дианы исчезли из всех реальностей.</div><div class="impact" style="right:8%;top:28%">…</div>
+          <div class="flash-overlay"></div>
+        </div><div class="page-label">THE MULTIVERSE FALLS QUIET</div>
+      </section>
+      <section class="comic-page" style="left:100vw;top:100vh">
+        <div class="page-bg"></div><div class="page-art">
+          <div class="portal-art" style="right:28%;top:6%"></div><div class="silhouette prime" style="right:42%"></div>
+          <div class="big-word">NEXT?</div>
+          <div class="caption-box"><small>05 // A NEW REALITY</small>Прайм возвращается в своё убежище. Для него это лишь очередной день.</div><div class="balloon" style="left:9%;top:29%">Что дальше?</div>
+          <div class="flash-overlay"></div>
+        </div><div class="page-label">END OF SCENE 01</div>
+      </section>
+    </div>
   </div>
-  <div class="scene-counter" id="scene-counter">RICK AND PRIME · 01 / 05</div>
-  <div id="sound-state">РАССКАЗЧИК · МУЗЫКА</div>
+  <div id="sound-state">♫ ORIGINAL SCORE · ON</div>
   <div id="scene-progress"><div id="scene-progress-fill"></div></div>
   <button id="skip" class="primary" onclick="finishIntro()">Завершить сцену ↗</button>
 </div>
 <script>
 let loadTimer=null,sceneTimer=null,sceneStepTimer=null,progressTimer=null,audioCtx=null,audioNodes=[],musicTimer=null,sceneStartedAt=0,masterGain=null;
-const sceneLines=[
-"Рик Прайм открыл путь к бесконечным измерениям. Он считал, что величайшее открытие должно принадлежать только ему.",
-"Когда Рик C-137 отверг предложение Прайма, тот уничтожил его семью — Диану и маленькую Бет.",
-"Позже Прайм использовал Омега-устройство — оно стёрло Диану из всех измерений мультивселенной.",
-"Это не было охотой на каждую Диану по отдельности. Одно устройство изменило судьбу бесчисленных реальностей.",
-"Для Прайма это было доказательством его власти. Для Рика C-137 — началом долгой охоты, которая однажды приведёт их друг к другу."
-];
-const sceneDuration=9200;
-let narrationTimers=[];
-function speakLine(index){
-  if(index<0||index>=sceneLines.length)return;
-  if(window.NativeApp&&NativeApp.speakNarration){NativeApp.speakNarration(sceneLines[index]);}
-}
 function startTheme(){
   stopTheme();
   try{
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
     audioCtx=new AC();audioCtx.resume();
-    const master=audioCtx.createGain();masterGain=master;master.gain.value=.42;master.connect(audioCtx.destination);
+    const master=audioCtx.createGain();masterGain=master;master.gain.value=.30;master.connect(audioCtx.destination);
     const low=audioCtx.createOscillator(),lowGain=audioCtx.createGain(),lowFilter=audioCtx.createBiquadFilter();
-    low.type='sawtooth';low.frequency.value=43.65;lowFilter.type='lowpass';lowFilter.frequency.value=145;lowGain.gain.value=.12;
+    low.type='sawtooth';low.frequency.value=43.65;lowFilter.type='lowpass';lowFilter.frequency.value=145;lowGain.gain.value=.10;
     low.connect(lowFilter);lowFilter.connect(lowGain);lowGain.connect(master);low.start();audioNodes.push(low,lowGain,lowFilter,master);
     const padGain=audioCtx.createGain(),padFilter=audioCtx.createBiquadFilter();
-    padFilter.type='lowpass';padFilter.frequency.value=1250;padGain.gain.value=.0001;padGain.gain.setTargetAtTime(.10,audioCtx.currentTime,2.2);padFilter.connect(padGain);padGain.connect(master);
-    [130.81,164.81,196,261.63].forEach((f,i)=>{const o=audioCtx.createOscillator();o.type=i===0?'triangle':'sine';o.frequency.value=f;o.detune.value=(i-1.5)*4;o.connect(padFilter);o.start();audioNodes.push(o)});
-    const pulse=audioCtx.createOscillator(),pulseDepth=audioCtx.createGain();pulse.type='sine';pulse.frequency.value=.095;pulseDepth.gain.value=.024;pulse.connect(pulseDepth);pulseDepth.connect(padGain.gain);pulse.start();audioNodes.push(pulse,pulseDepth);
-    const notes=[196,233.08,261.63,311.13,293.66,261.63,207.65,174.61];let n=0;
+    padFilter.type='lowpass';padFilter.frequency.value=1150;padGain.gain.value=.0001;padGain.gain.setTargetAtTime(.075,audioCtx.currentTime,2.2);padFilter.connect(padGain);padGain.connect(master);
+    [130.81,196,261.63].forEach((f,i)=>{const o=audioCtx.createOscillator();o.type=i===0?'triangle':'sine';o.frequency.value=f;o.detune.value=(i-1)*5;o.connect(padFilter);o.start();audioNodes.push(o)});
+    const pulse=audioCtx.createOscillator(),pulseDepth=audioCtx.createGain();pulse.type='sine';pulse.frequency.value=.11;pulseDepth.gain.value=.018;pulse.connect(pulseDepth);pulseDepth.connect(padGain.gain);pulse.start();audioNodes.push(pulse,pulseDepth);
+    const notes=[196,233.08,261.63,311.13,261.63,233.08,174.61,207.65];let n=0;
     musicTimer=setInterval(()=>{
       if(!audioCtx)return;
       const t=audioCtx.currentTime,f=notes[n%notes.length],o=audioCtx.createOscillator(),g=audioCtx.createGain(),tone=audioCtx.createBiquadFilter();
-      o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.997,t+1.1);tone.type='bandpass';tone.frequency.value=690;tone.Q.value=.55;
-      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.062,t+.22);g.gain.setTargetAtTime(.0001,t+.92,.3);
-      o.connect(tone);tone.connect(g);g.connect(master);o.start(t);o.stop(t+1.7);n++;
-      if(n%4===0){const sub=audioCtx.createOscillator(),sg=audioCtx.createGain();sub.type='sine';sub.frequency.value=65.41;sg.gain.setValueAtTime(.0001,t);sg.gain.exponentialRampToValueAtTime(.16,t+.08);sg.gain.exponentialRampToValueAtTime(.0001,t+1.1);sub.connect(sg);sg.connect(master);sub.start(t);sub.stop(t+1.2)}
-    },720);
-  }catch(e){const el=document.getElementById('sound-state');if(el)el.textContent='АУДИО НЕДОСТУПНО'}
+      o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.997,t+.9);tone.type='bandpass';tone.frequency.value=780;tone.Q.value=.7;
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.05,t+.18);g.gain.setTargetAtTime(.0001,t+.72,.22);
+      o.connect(tone);tone.connect(g);g.connect(master);o.start(t);o.stop(t+1.5);n++;
+      if(n%4===0){const sub=audioCtx.createOscillator(),sg=audioCtx.createGain();sub.type='sine';sub.frequency.value=65.41;sg.gain.setValueAtTime(.0001,t);sg.gain.exponentialRampToValueAtTime(.13,t+.06);sg.gain.exponentialRampToValueAtTime(.0001,t+.9);sub.connect(sg);sg.connect(master);sub.start(t);sub.stop(t+1)}
+    },760);
+  }catch(e){const el=document.getElementById('sound-state');if(el)el.textContent='♫ AUDIO UNAVAILABLE'}
 }
 function playClimax(){
-  if(!audioCtx||!masterGain)return;
-  const t=audioCtx.currentTime,master=masterGain;
-  [130.81,164.81,196,261.63,329.63].forEach((f,i)=>{
+  if(!audioCtx)return;
+  const t=audioCtx.currentTime,master=masterGain;if(!master)return;
+  const chord=[130.81,164.81,196,261.63];
+  chord.forEach((f,i)=>{
     const o=audioCtx.createOscillator(),g=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
-    o.type=i<2?'triangle':'sine';o.frequency.value=f;o.detune.value=(i-2)*5;filter.type='bandpass';filter.frequency.value=430+i*145;filter.Q.value=.45;
-    const peak=[.06,.05,.05,.038,.025][i];g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+1.5);g.gain.setTargetAtTime(.0001,t+5.1,1.0);
+    o.type='sine';o.frequency.value=f;o.detune.value=(i-1.5)*7;filter.type='bandpass';filter.frequency.value=520+i*125;filter.Q.value=.55;
+    const peak=[.045,.032,.038,.025][i];g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+1.15);g.gain.setTargetAtTime(.0001,t+4.4,.85);
     o.connect(filter);filter.connect(g);g.connect(master);o.start(t);o.stop(t+8);
   });
-}
-function stopTheme(){
+  const shimmer=audioCtx.createOscillator(),sg=audioCtx.createGain();shimmer.type='triangle';shimmer.frequency.setValueAtTime(523.25,t+1.1);shimmer.frequency.exponentialRampToValueAtTime(392,t+3.8);
+  sg.gain.setValueAtTime(.0001,t);sg.gain.exponentialRampToValueAtTime(.025,t+1.4);sg.gain.exponentialRampToValueAtTime(.0001,t+5.5);shimmer.connect(sg);sg.connect(master);shimmer.start(t);shimmer.stop(t+6);
+}function stopTheme(){
   if(musicTimer){clearInterval(musicTimer);musicTimer=null}
   if(audioCtx){try{audioNodes.forEach(n=>{if(n.stop)n.stop()});audioCtx.close()}catch(e){}}
   audioNodes=[];audioCtx=null;masterGain=null;
-}
-function stopNarration(){
-  narrationTimers.forEach(clearTimeout);narrationTimers=[];
-  if(window.NativeApp&&NativeApp.stopNarration)NativeApp.stopNarration();
 }
 function startIntro(){
   panel.classList.remove('show');document.querySelector('.content').style.display='none';document.querySelector('.footer').style.display='none';document.querySelector('.corner').style.display='none';document.querySelector('.scene').style.display='none';document.querySelector('.noise').style.display='none';
   document.getElementById('load').classList.add('on');let p=0;
   loadTimer=setInterval(()=>{p=Math.min(100,p+Math.max(1,Math.ceil((100-p)/12)));document.getElementById('fill').style.width=p+'%';document.getElementById('pct').textContent=p+'%';
-    if(p>=100){clearInterval(loadTimer);setTimeout(()=>{document.getElementById('load').classList.remove('on');document.getElementById('intro').classList.add('on');startTheme();beginCinema()},350)}
+    if(p>=100){clearInterval(loadTimer);setTimeout(()=>{document.getElementById('load').classList.remove('on');document.getElementById('intro').classList.add('on');startTheme();beginComic()},350)}
   },110)
 }
-function beginCinema(){
-  const shots=[...document.querySelectorAll('.cinema-shot')];let i=0;sceneStartedAt=Date.now();
-  shots.forEach((s,k)=>s.classList.toggle('active',k===0));
-  document.getElementById('scene-counter').textContent='RICK AND PRIME · 01 / 05';
+function beginComic(){
+  const pages=[...document.querySelectorAll('.comic-page')];const track=document.getElementById('comic-track');let i=0;sceneStartedAt=Date.now();const camera=[[0,0],[1,0],[2,0],[2,1],[1,1]];
+  pages.forEach((p,k)=>p.classList.toggle('active',k===0));track.style.transform='translate(0,0)';
   document.getElementById('scene-progress-fill').style.width='0%';
-  speakLine(0);
   sceneStepTimer=setInterval(()=>{
-    i++;
-    if(i>=shots.length){clearInterval(sceneStepTimer);return}
-    shots.forEach((s,k)=>s.classList.toggle('active',k===i));
-    document.getElementById('scene-counter').textContent='RICK AND PRIME · 0'+(i+1)+' / 05';
-    if(i===2)playClimax();
-    speakLine(i);
-  },sceneDuration);
-  progressTimer=setInterval(()=>{const elapsed=Date.now()-sceneStartedAt;document.getElementById('scene-progress-fill').style.width=Math.min(100,elapsed/(sceneDuration*shots.length)*100)+'%'},150);
-  sceneTimer=setTimeout(finishIntro,sceneDuration*shots.length);
+    i++;if(i>=pages.length){clearInterval(sceneStepTimer);return}
+    track.style.transform='translate(-'+camera[i][0]+'00vw,-'+camera[i][1]+'00vh)';
+    pages.forEach((p,k)=>p.classList.toggle('active',k===i));
+    if(i===3)playClimax();
+    document.getElementById('scene-progress-fill').style.width=(i/(pages.length-1)*100)+'%';
+  },7000);
+  progressTimer=setInterval(()=>{const elapsed=Date.now()-sceneStartedAt;document.getElementById('scene-progress-fill').style.width=Math.min(100,elapsed/35000*100)+'%'},200);
+  sceneTimer=setTimeout(finishIntro,35500);
 }
 function finishIntro(){
-  clearTimeout(sceneTimer);clearInterval(loadTimer);clearInterval(sceneStepTimer);clearInterval(progressTimer);stopNarration();stopTheme();
+  clearTimeout(sceneTimer);clearInterval(loadTimer);clearInterval(sceneStepTimer);clearInterval(progressTimer);stopTheme();
   document.getElementById('load').classList.remove('on');document.getElementById('intro').classList.remove('on');
   document.querySelector('.content').style.display='';document.querySelector('.footer').style.display='';document.querySelector('.corner').style.display='';document.querySelector('.scene').style.display='';document.querySelector('.noise').style.display='';
 }
