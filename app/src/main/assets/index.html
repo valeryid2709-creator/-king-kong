@@ -183,24 +183,38 @@ function startTheme(){
   try{
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
     audioCtx=new AC();audioCtx.resume();
-    const master=audioCtx.createGain();master.gain.value=.19;master.connect(audioCtx.destination);
-    const low=audioCtx.createOscillator(),lowGain=audioCtx.createGain();low.type='sawtooth';low.frequency.value=55;lowGain.gain.value=.12;low.connect(lowGain);lowGain.connect(master);low.start();audioNodes.push(low,lowGain,master);
-    const pad1=audioCtx.createOscillator(),pad2=audioCtx.createOscillator(),padGain=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
-    pad1.type='triangle';pad2.type='sine';pad1.frequency.value=110;pad2.frequency.value=164.81;filter.type='lowpass';filter.frequency.value=620;padGain.gain.value=.045;
-    pad1.connect(filter);pad2.connect(filter);filter.connect(padGain);padGain.connect(master);pad1.start();pad2.start();audioNodes.push(pad1,pad2,padGain,filter);
-    const notes=[220,261.63,329.63,392,329.63,293.66,246.94,196];
-    let n=0;
+    const master=audioCtx.createGain();master.gain.value=.16;master.connect(audioCtx.destination);
+    const low=audioCtx.createOscillator(),lowGain=audioCtx.createGain(),lowFilter=audioCtx.createBiquadFilter();
+    low.type='sawtooth';low.frequency.value=43.65;lowFilter.type='lowpass';lowFilter.frequency.value=145;lowGain.gain.value=.10;
+    low.connect(lowFilter);lowFilter.connect(lowGain);lowGain.connect(master);low.start();audioNodes.push(low,lowGain,lowFilter,master);
+    const padGain=audioCtx.createGain(),padFilter=audioCtx.createBiquadFilter();
+    padFilter.type='lowpass';padFilter.frequency.value=1150;padGain.gain.value=.0001;padGain.gain.setTargetAtTime(.052,audioCtx.currentTime,2.2);padFilter.connect(padGain);padGain.connect(master);
+    [130.81,196,261.63].forEach((f,i)=>{const o=audioCtx.createOscillator();o.type=i===0?'triangle':'sine';o.frequency.value=f;o.detune.value=(i-1)*5;o.connect(padFilter);o.start();audioNodes.push(o)});
+    const pulse=audioCtx.createOscillator(),pulseDepth=audioCtx.createGain();pulse.type='sine';pulse.frequency.value=.11;pulseDepth.gain.value=.018;pulse.connect(pulseDepth);pulseDepth.connect(padGain.gain);pulse.start();audioNodes.push(pulse,pulseDepth);
+    const notes=[196,233.08,261.63,311.13,261.63,233.08,174.61,207.65];let n=0;
     musicTimer=setInterval(()=>{
       if(!audioCtx)return;
-      const t=audioCtx.currentTime,osc=audioCtx.createOscillator(),g=audioCtx.createGain();
-      osc.type='sine';osc.frequency.setValueAtTime(notes[n%notes.length],t);osc.frequency.exponentialRampToValueAtTime(notes[n%notes.length]*.5,t+.34);
-      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.085,t+.035);g.gain.exponentialRampToValueAtTime(.0001,t+.48);
-      osc.connect(g);g.connect(master);osc.start(t);osc.stop(t+.5);n++;
-      if(n%4===0){const bass=audioCtx.createOscillator(),bg=audioCtx.createGain();bass.type='sine';bass.frequency.value=55;bg.gain.setValueAtTime(.0001,t);bg.gain.exponentialRampToValueAtTime(.16,t+.025);bg.gain.exponentialRampToValueAtTime(.0001,t+.32);bass.connect(bg);bg.connect(master);bass.start(t);bass.stop(t+.34)}
-    },430);
-  }catch(e){document.getElementById('sound-state').textContent='♫ AUDIO UNAVAILABLE'}
+      const t=audioCtx.currentTime,f=notes[n%notes.length],o=audioCtx.createOscillator(),g=audioCtx.createGain(),tone=audioCtx.createBiquadFilter();
+      o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.997,t+.9);tone.type='bandpass';tone.frequency.value=780;tone.Q.value=.7;
+      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.035,t+.18);g.gain.setTargetAtTime(.0001,t+.72,.22);
+      o.connect(tone);tone.connect(g);g.connect(master);o.start(t);o.stop(t+1.5);n++;
+      if(n%4===0){const sub=audioCtx.createOscillator(),sg=audioCtx.createGain();sub.type='sine';sub.frequency.value=65.41;sg.gain.setValueAtTime(.0001,t);sg.gain.exponentialRampToValueAtTime(.095,t+.06);sg.gain.exponentialRampToValueAtTime(.0001,t+.9);sub.connect(sg);sg.connect(master);sub.start(t);sub.stop(t+1)}
+    },760);
+  }catch(e){const el=document.getElementById('sound-state');if(el)el.textContent='♫ AUDIO UNAVAILABLE'}
 }
-function stopTheme(){
+function playClimax(){
+  if(!audioCtx)return;
+  const t=audioCtx.currentTime,master=audioNodes[audioNodes.length-1];
+  const chord=[130.81,164.81,196,261.63];
+  chord.forEach((f,i)=>{
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();
+    o.type='sine';o.frequency.value=f;o.detune.value=(i-1.5)*7;filter.type='bandpass';filter.frequency.value=520+i*125;filter.Q.value=.55;
+    const peak=[.045,.032,.038,.025][i];g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+1.15);g.gain.setTargetAtTime(.0001,t+4.4,.85);
+    o.connect(filter);filter.connect(g);g.connect(master);o.start(t);o.stop(t+8);
+  });
+  const shimmer=audioCtx.createOscillator(),sg=audioCtx.createGain();shimmer.type='triangle';shimmer.frequency.setValueAtTime(523.25,t+1.1);shimmer.frequency.exponentialRampToValueAtTime(392,t+3.8);
+  sg.gain.setValueAtTime(.0001,t);sg.gain.exponentialRampToValueAtTime(.025,t+1.4);sg.gain.exponentialRampToValueAtTime(.0001,t+5.5);shimmer.connect(sg);sg.connect(master);shimmer.start(t);shimmer.stop(t+6);
+}function stopTheme(){
   if(musicTimer){clearInterval(musicTimer);musicTimer=null}
   if(audioCtx){try{audioNodes.forEach(n=>{if(n.stop)n.stop()});audioCtx.close()}catch(e){}}
   audioNodes=[];audioCtx=null;
@@ -220,6 +234,7 @@ function beginComic(){
     i++;if(i>=pages.length){clearInterval(sceneStepTimer);return}
     track.style.transform='translateX(-'+(i*20)+'%)';
     pages.forEach((p,k)=>p.classList.toggle('active',k===i));
+    if(i===3)playClimax();
     document.getElementById('scene-progress-fill').style.width=(i/(pages.length-1)*100)+'%';
   },5600);
   progressTimer=setInterval(()=>{const elapsed=Date.now()-sceneStartedAt;document.getElementById('scene-progress-fill').style.width=Math.min(100,elapsed/28000*100)+'%'},200);
