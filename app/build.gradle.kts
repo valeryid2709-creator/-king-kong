@@ -11,8 +11,8 @@ android {
         applicationId = "com.rickandprime"
         minSdk = 23
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.5.2"
+        versionCode = 1
+        versionName = "0.1.0"
     }
 
     compileOptions {
