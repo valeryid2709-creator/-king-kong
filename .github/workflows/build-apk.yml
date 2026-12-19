@@ -31,10 +31,12 @@ jobs:
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk "Rick and Prime.apk"
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Rick-and-Prime-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: Rick-and-Prime
+          path: "Rick and Prime.apk"
           if-no-files-found: error
           retention-days: 14
