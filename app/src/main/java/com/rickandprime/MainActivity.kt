@@ -9,19 +9,18 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 
 class MainActivity : Activity() {
-    private lateinit var webView: WebView
-
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = android.graphics.Color.rgb(7, 10, 20)
         window.navigationBarColor = android.graphics.Color.rgb(7, 10, 20)
 
-        webView = WebView(this).apply {
+        val webView = WebView(this).apply {
             setBackgroundColor(android.graphics.Color.rgb(7, 10, 20))
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            settings.allowFileAccess = false
+            // The only file loaded is the menu packaged in app/src/main/assets.
+            settings.allowFileAccess = true
             settings.allowContentAccess = false
             webChromeClient = WebChromeClient()
             webViewClient = WebViewClient()
