@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#070a14">
+<title>Rick and Prime</title>
+<style>
+:root{--ink:#070a14;--cyan:#62f5df;--lime:#b7ff54;--violet:#a88bff;--paper:#f3f0e8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--ink);font-family:Arial,Helvetica,sans-serif;color:var(--paper)}
+body{min-height:100dvh;background:radial-gradient(ellipse at 76% 45%,#173b49 0,#101d32 30%,#090d1b 66%,#060812 100%)}
+.noise{position:absolute;inset:0;opacity:.11;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E")}
+.scene{position:absolute;inset:0;overflow:hidden}
+.halftone{position:absolute;inset:0 0 0 42%;opacity:.18;background-image:radial-gradient(#9cefe2 1px,transparent 1.7px);background-size:9px 9px;mask-image:linear-gradient(90deg,transparent,#000 38%,#000)}
+.portal{position:absolute;width:min(66vw,76vh);height:min(66vw,76vh);right:5%;top:50%;transform:translateY(-50%) rotate(-12deg);border-radius:50%;border:3px solid #7dffe7;box-shadow:0 0 18px #3cf9dc,0 0 65px #20d7c6, inset 0 0 35px #43ffdc, inset 0 0 100px #1a9dba;opacity:.85}
+.portal:before,.portal:after{content:"";position:absolute;inset:5%;border-radius:50%;border:12px solid transparent;border-left-color:#b7ff54;border-right-color:#a88bff;filter:drop-shadow(0 0 12px #61f5df);transform:rotate(38deg)}
+.portal:after{inset:13%;border-width:3px;border-top-color:#fff;border-bottom-color:#55f8dc;transform:rotate(-25deg);opacity:.7}
+.portal-core{position:absolute;inset:19%;border-radius:50%;background:radial-gradient(ellipse at 40% 42%,#c5fff2 0,#62f5df 9%,#218c9e 28%,#12243a 60%,#090d1a 72%);box-shadow:inset 0 0 55px #4affdf,0 0 50px #44e6d3;opacity:.78}
+.orbit{position:absolute;right:1%;top:50%;width:min(79vw,91vh);height:min(79vw,91vh);transform:translateY(-50%) rotate(25deg);border:1px solid #b7ff5444;border-radius:50%}
+.orbit:before{content:"";position:absolute;inset:8%;border:1px dashed #9cf7e866;border-radius:50%}
+.slash{position:absolute;width:58%;height:1px;right:-5%;top:20%;background:linear-gradient(90deg,transparent,#a88bff,transparent);transform:rotate(-29deg);box-shadow:0 0 12px #a88bff}
+.slash.two{top:78%;right:0;transform:rotate(17deg);background:linear-gradient(90deg,transparent,#b7ff54,transparent)}
+.stars{position:absolute;inset:0;background:radial-gradient(circle at 72% 17%,#fff 0 1px,transparent 2px),radial-gradient(circle at 89% 31%,#b7ff54 0 1px,transparent 2px),radial-gradient(circle at 61% 76%,#fff 0 1px,transparent 2px),radial-gradient(circle at 94% 82%,#62f5df 0 2px,transparent 3px),radial-gradient(circle at 48% 29%,#fff 0 1px,transparent 2px)}
+.vignette{position:absolute;inset:0;background:linear-gradient(90deg,#070a14 0%,#070a14eF 29%,#070a1470 53%,transparent 100%),linear-gradient(0deg,#070a14aa,transparent 30%,transparent 75%,#070a1477)}
+.content{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:center;padding:5.5vw 7vw;max-width:760px}
+.eyebrow{display:flex;align-items:center;gap:12px;color:var(--cyan);font-size:clamp(9px,1.3vw,13px);letter-spacing:.34em;text-transform:uppercase;font-weight:800}
+.eyebrow:before{content:"";width:34px;height:2px;background:var(--lime);box-shadow:0 0 10px var(--lime)}
+h1{font-size:clamp(42px,8.5vw,100px);line-height:.83;letter-spacing:-.075em;margin:23px 0 0;font-weight:1000;text-transform:uppercase;text-shadow:4px 4px 0 #111827,7px 7px 0 #42e6cf}
+h1 span{display:block;color:var(--lime);font-size:.77em;letter-spacing:-.055em;margin:12px 0 0 4px;text-shadow:3px 3px 0 #293a37,0 0 22px #b7ff5440}
+.rule{width:clamp(190px,32vw,350px);height:3px;margin:27px 0 14px;background:linear-gradient(90deg,var(--cyan),var(--violet),transparent);transform:skewX(-25deg)}
+.subtitle{color:#c6d4d7;font-size:clamp(10px,1.55vw,15px);letter-spacing:.16em;text-transform:uppercase;margin:0 0 30px}
+.buttons{display:flex;flex-direction:column;gap:11px;width:clamp(210px,29vw,320px)}
+button{position:relative;display:flex;align-items:center;gap:15px;width:100%;min-height:52px;padding:0 19px;border:1px solid #b8fff055;background:linear-gradient(105deg,#172b3bdf,#101729e8);color:#f5fbf7;font-size:clamp(12px,1.65vw,16px);font-weight:900;letter-spacing:.12em;text-align:left;text-transform:uppercase;clip-path:polygon(0 0,94% 0,100% 25%,100% 100%,6% 100%,0 75%);transition:transform .15s,background .15s,filter .15s}
+button:active{transform:translateX(5px) scale(.98);filter:brightness(1.3)}
+button.primary{background:linear-gradient(100deg,#b7ff54,#6de8b6);color:#07121b;border:0;box-shadow:0 0 22px #aaff5550}
+button .symbol{font-size:20px;line-height:1;width:22px;text-align:center}
+button .arrow{margin-left:auto;font-size:18px}
+.footer{position:absolute;bottom:22px;left:7vw;right:7vw;display:flex;justify-content:space-between;color:#80959d;font-size:9px;letter-spacing:.2em;text-transform:uppercase}
+.footer b{color:#b7ff54;font-weight:800}
+.corner{position:absolute;right:22px;top:20px;color:#b5d8d1;font-size:9px;letter-spacing:.2em;writing-mode:vertical-rl}
+.panel{position:fixed;z-index:5;inset:0;display:none;align-items:center;justify-content:center;padding:22px;background:#030711c9;backdrop-filter:blur(8px)}
+.panel.show{display:flex}
+.dialog{width:min(440px,92vw);padding:27px 25px 22px;background:linear-gradient(145deg,#172b3a,#0b1222);border:1px solid #62f5df88;box-shadow:0 0 45px #42e6cf22;clip-path:polygon(0 0,96% 0,100% 9%,100% 100%,4% 100%,0 91%)}
+.dialog small{color:var(--lime);letter-spacing:.22em;font-weight:900}
+.dialog h2{margin:12px 0;font-size:clamp(22px,5vw,32px);text-transform:uppercase}
+.dialog p{color:#c4d5d9;line-height:1.55;font-size:14px}
+.dialog button{margin-top:20px;min-height:46px;justify-content:center;text-align:center}
+@media (orientation:portrait){.content{padding:10vw 8vw;justify-content:flex-end;padding-bottom:18vh}.portal{width:82vw;height:82vw;right:-12%;top:23%;transform:translateY(-50%)}.orbit{width:98vw;height:98vw;right:-18%;top:23%}.vignette{background:linear-gradient(0deg,#070a14 0%,#070a14f0 38%,#070a1470 67%,transparent 100%)}.halftone{inset:0;mask-image:linear-gradient(180deg,#000,transparent 65%)}h1{font-size:clamp(45px,13vw,78px)}.buttons{width:min(82vw,360px)}.footer{left:8vw;right:8vw;bottom:13px}.corner{right:12px;top:12px}}
+@media (max-height:430px) and (orientation:landscape){.content{padding-top:2vh;padding-bottom:2vh}.eyebrow{font-size:9px}h1{font-size:clamp(38px,9vh,60px);margin-top:10px}.rule{margin:14px 0 8px}.subtitle{margin-bottom:13px}.buttons{gap:7px}.buttons button{min-height:39px}.footer{bottom:9px}}
+</style>
+</head>
+<body>
+<div class="scene">
+  <div class="halftone"></div><div class="stars"></div><div class="orbit"></div>
+  <div class="portal"><div class="portal-core"></div></div>
+  <div class="slash"></div><div class="slash two"></div><div class="vignette"></div>
+</div>
+<div class="noise"></div>
+<div class="corner">MULTIVERSE ACCESS // 001</div>
+<main class="content">
+  <div class="eyebrow">A dimensional story</div>
+  <h1>Rick <span>and Prime</span></h1>
+  <div class="rule"></div>
+  <p class="subtitle">One mind. Infinite realities.</p>
+  <nav class="buttons" aria-label="Главное меню">
+    <button class="primary" onclick="showPanel('new')"><span class="symbol">✦</span><span>Новая игра</span><span class="arrow">↗</span></button>
+    <button onclick="showPanel('continue')"><span class="symbol">◷</span><span>Продолжить</span><span class="arrow">↗</span></button>
+    <button onclick="showPanel('exit')"><span class="symbol">⏻</span><span>Выход</span><span class="arrow">↗</span></button>
+  </nav>
+</main>
+<footer class="footer"><span><b>R&P</b> // EARLY ACCESS BUILD</span><span>DIMENSION 001 · v0.1</span></footer>
+<div class="panel" id="panel" role="dialog" aria-modal="true">
+  <div class="dialog"><small id="tag">SYSTEM MESSAGE</small><h2 id="heading">Coming soon</h2><p id="message"></p><button class="primary" onclick="closePanel()">Понятно</button></div>
+</div>
+<script>
+const panel=document.getElementById('panel');
+function showPanel(type){
+ const data={
+  new:['NEW TIMELINE','Первая глава уже на подходе.','Сейчас это демонстрация главного меню. Игровая часть и сюжет будут добавлены отдельным этапом.'],
+  continue:['NO SAVE DATA','Сохранений пока нет.','Когда появится игровая часть, здесь можно будет продолжить последнее прохождение.'],
+  exit:['LEAVE THIS DIMENSION','Закрыть игру?','Нажми «Выйти», чтобы закрыть приложение.']
+ };
+ const item=data[type];document.getElementById('tag').textContent=item[0];document.getElementById('heading').textContent=item[1];document.getElementById('message').textContent=item[2];
+ const btn=panel.querySelector('button');btn.textContent=type==='exit'?'Выйти':'Понятно';btn.onclick=type==='exit'?()=>{if(window.NativeApp)NativeApp.exitApp();else closePanel()}:closePanel;
+ panel.classList.add('show');
+}
+function closePanel(){panel.classList.remove('show')}
+panel.addEventListener('click',e=>{if(e.target===panel)closePanel()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
+</script>
+</body>
+</html>
