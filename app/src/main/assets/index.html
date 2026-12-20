@@ -90,7 +90,7 @@ function windowFrame(x,y,w,h,style,lit,trim){
  else rect(x-3,y+h,w+6,3,'#725b48');
 }
 function drawHouse(b){
- const x=b.x-cam,y=157-b.h,w=b.w,h=b.h;if(x+w< -5||x>W+5)return;
+ const x=b.x-cam,y=153-b.h,w=b.w,h=b.h;if(x+w< -5||x>W+5)return;
  const top=y+9;
  // shadow behind the building, then facade down to its true pavement line
  rect(x+7,top+7,w-5,h-10,'#202a2d');rect(x+2,top,w-6,h-2,b.wall);rect(x+w-9,top+3,7,h-5,b.shadow);
@@ -138,17 +138,17 @@ function drawStreetFurniture(){
 }
 function drawGround(){
  // Narrower pavement, with a visible top plane and a clean curb.
- rect(0,158,W,5,'#303b3c');poly([[0,162],[W,162],[W,204],[0,201]],'#858477');
+ rect(0,158,W,5,'#303b3c');poly([[0,162],[W,162],[W,188],[0,186]],'#858477');
  poly([[0,162],[W,162],[W,169],[0,167]],'#b7ad94');
- for(let wx=Math.floor(cam/34)*34-34;wx<cam+W+40;wx+=34){let x=wx-cam;line(x,170,x+1,200,'#6b6c63');line(x+2,185,x+32,185,'#969181');line(x+2,197,x+32,197,'#74766d')}
- poly([[0,201],[W,204],[W,210],[0,207]],'#c4b89c');line(0,207,W,210,'#e0d1b3',1);
+ for(let wx=Math.floor(cam/34)*34-34;wx<cam+W+40;wx+=34){let x=wx-cam;line(x,170,x+1,186,'#6b6c63');line(x+2,179,x+32,179,'#969181');line(x+2,185,x+32,185,'#74766d')}
+ poly([[0,186],[W,188],[W,194],[0,192]],'#c4b89c');line(0,192,W,194,'#e0d1b3',1);
  // Road is textured in world coordinates, so the pattern scrolls naturally without changing.
- rect(0,210,W,60,'#303b43');
- for(let wx=Math.floor(cam/71)*71-71;wx<cam+W+80;wx+=71){const x=wx-cam;const yy=221+((wx/71|0)%4)*8;line(x,yy,x+18,yy,'#48555b',1);line(x+6,yy+3,x+14,yy+3,'#3d4b52',1);rect(x+42,235+((wx/71|0)%3)*7,3,1,'#9a896d')}
- for(let wx=20;wx<worldWidth;wx+=173){let x=wx-cam;if(x>-2&&x<W+2)rect(x,215,2,1,'#a78e6a')}
+ rect(0,194,W,76,'#303b43');
+ for(let wx=Math.floor(cam/71)*71-71;wx<cam+W+80;wx+=71){const x=wx-cam;const yy=204+((wx/71|0)%4)*8;line(x,yy,x+18,yy,'#48555b',1);line(x+6,yy+3,x+14,yy+3,'#3d4b52',1);rect(x+42,218+((wx/71|0)%3)*7,3,1,'#9a896d')}
+ for(let wx=20;wx<worldWidth;wx+=173){let x=wx-cam;if(x>-2&&x<W+2)rect(x,198,2,1,'#a78e6a')}
 }
 function drawPlayer(){
- const x=playerX-cam,base=190,phase=Math.sin(walk*11),step=mode==='game'&&Math.abs(targetX-playerX)>1;
+ const x=playerX-cam,base=177,phase=Math.sin(walk*11),step=mode==='game'&&Math.abs(targetX-playerX)>1;
  // shadow, coat, head and hat
  rect(x-8,base+8,17,3,'#59605a');rect(x-5,base-27,10,6,'#202831');rect(x-4,base-34,9,8,'#c49a73');rect(x-7,base-38,15,4,'#242a2e');rect(x-9,base-35,18,3,'#242a2e');
  rect(x-7,base-26,14,22,'#34414a');rect(x-8,base-23,4,15,'#28343b');rect(x+4,base-23,4,15,'#28343b');rect(x-5,base-13,10,7,'#8b654c');
@@ -166,7 +166,7 @@ function showLoading(title,note){mode='loading';document.getElementById('menu').
 document.getElementById('new').addEventListener('click',()=>showLoading('ЗАГРУЗКА ГОРОДА','ПОДГОТОВКА УЛИЦЫ...'));
 document.getElementById('continue').addEventListener('click',()=>showLoading('ЗАГРУЗКА СОХРАНЕНИЯ','ПОИСК ПОСЛЕДНЕГО ДЕЛА...'));
 document.getElementById('exit').addEventListener('click',()=>{if(window.NativeApp&&NativeApp.exitApp)NativeApp.exitApp()});
-canvas.addEventListener('pointerdown',e=>{if(mode!=='game')return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;targetX=Math.max(12,Math.min(worldWidth-12,cam+x))});
+canvas.addEventListener('pointerdown',e=>{if(mode!=='game')return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(y<160||y>193)return;targetX=Math.max(12,Math.min(worldWidth-12,cam+x))});
 addEventListener('resize',resize);resize();requestAnimationFrame(frame);
 })();
 </script></body></html>
