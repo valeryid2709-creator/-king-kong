@@ -8,13 +8,13 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        // Unique ID for this release: install alongside the previous APK.
+        // Keep the established LAST WITNESS 0.3 package ID so Android updates it in place.
         // 0.4.0 includes the refined street, door interaction and character animation.
-        applicationId = "com.rickandprime.lastwitness.v04"
+        applicationId = "com.rickandprime.lastwitness.v03"
         minSdk = 23
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
     }
 
     compileOptions {
