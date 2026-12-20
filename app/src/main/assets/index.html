@@ -115,6 +115,7 @@ function drawHouse(b){
  // a few small curtains and flower boxes
  if(b.seed%2===0){rect(x+18,upperY+6,4,12,'#d9c7a1');rect(x+w-30,upperY+8,4,12,'#d9c7a1')}
  // ground floor windows, never hidden behind the pavement
+ // Ground-floor windows share a stable baseline, aligned to the front-door threshold.
  const gy=119;
  windowFrame(x+10,gy,19,24,1,b.seed%5===0,b.trim);
  if(b.seed%3!==0)windowFrame(x+w-30,gy+1,19,23,2,b.seed%4===0,b.trim);
