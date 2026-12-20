@@ -4,6 +4,7 @@
 <meta name="theme-color" content="#090d16"><title>LAST WITNESS</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#toast{position:fixed;z-index:6;top:14px;right:14px;max-width:48vw;padding:10px 15px;background:rgba(0,0,0,.78);color:#fff;font:12px/1.35 Arial,sans-serif;letter-spacing:.02em;opacity:0;transform:translateY(-5px);pointer-events:none;transition:opacity .12s,transform .12s}#toast.visible{opacity:1;transform:translateY(0)}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090d16;color:#eee8d8;font-family:Georgia,'Times New Roman',serif;touch-action:none}
 #scene{position:fixed;image-rendering:pixelated;display:block}
 .shade{position:fixed;inset:0;background:linear-gradient(90deg,rgba(5,8,14,.12),rgba(5,8,14,.28) 40%,rgba(5,8,14,.92) 72%,rgba(5,8,14,.96));pointer-events:none}
@@ -30,7 +31,7 @@ button .symbol{display:inline-block;width:25px;color:#d8a16c}
 @media(orientation:portrait){.shade{background:linear-gradient(0deg,rgba(5,8,14,.98) 0%,rgba(5,8,14,.92) 40%,rgba(5,8,14,.18) 100%)}.menu{right:5%;left:5%;top:auto;bottom:5%;transform:none;width:auto;padding:17px 18px 14px}h1{font-size:clamp(34px,10vw,50px);margin:7px 0 5px}h1 span{margin-top:7px}.rule{margin:11px 0}.subtitle{margin-bottom:10px;font-size:9px}.buttons{gap:7px}button{min-height:42px;font-size:12px}.foot{margin-top:13px;font-size:8px}}
 @media(orientation:landscape) and (max-height:430px){.menu{right:4%;width:min(350px,43vw);padding:13px 18px}h1{font-size:clamp(30px,8vh,43px);margin:7px 0 4px}h1 span{margin-top:5px}.rule{margin:9px 0}.subtitle{margin-bottom:9px;font-size:9px}.buttons{gap:6px}button{min-height:38px;font-size:11px}.foot{margin-top:11px}}
 </style></head><body>
-<canvas id="scene"></canvas><div class="shade" id="shade"></div><div class="vignette" id="vignette"></div>
+<canvas id="scene"></canvas><div id="toast" role="status">Дверь закрыта</div><div class="shade" id="shade"></div><div class="vignette" id="vignette"></div>
 <main class="menu" id="menu"><div class="kicker">A small town mystery</div><h1>LAST WITNESS<span>PIXEL DETECTIVE</span></h1><div class="rule"></div><p class="subtitle">Дождь не смывает чужие секреты.</p><div class="buttons">
 <button class="primary" id="new"><span class="symbol">▶</span> Новая игра</button>
 <button id="continue"><span class="symbol">↻</span> Продолжить</button>
@@ -39,8 +40,9 @@ button .symbol{display:inline-block;width:25px;color:#d8a16c}
 <script>
 (()=>{'use strict';
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d',{alpha:false}),W=480,H=270;
-canvas.width=W;canvas.height=H;const c=ctx;
-const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))};
+// Render at twice the internal resolution for finer pixel-art detail.
+canvas.width=W*2;canvas.height=H*2;const c=ctx;c.scale(2,2);
+const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))};
 const poly=(pts,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();c.fill()};
 const line=(x,y,X,Y,col,width=1)=>{c.strokeStyle=col;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()};
 let mode='menu',cam=0,playerX=240,targetX=240,last=0,walk=0,loadStart=0;
@@ -96,7 +98,10 @@ function drawHouse(b){
  rect(x+7,top+7,w-5,h-10,'#202a2d');rect(x+2,top,w-6,h-2,b.wall);rect(x+w-9,top+3,7,h-5,b.shadow);
  // masonry bands and subtle brick joints
  rect(x+2,top+5,w-7,4,b.trim);rect(x+2,top+31,w-7,2,b.shadow);
- for(let yy=top+42;yy<154;yy+=13){line(x+6,yy,x+w-10,yy,b.shadow);for(let xx=x+9+((yy/13|0)%2)*12;xx<x+w-12;xx+=25)rect(xx,yy-3,2,2,b.trim)}
+ for(let yy=top+40;yy<153;yy+=11){line(x+5,yy,x+w-10,yy,b.shadow);for(let xx=x+8+((yy/11|0)%2)*13;xx<x+w-12;xx+=24){rect(xx,yy-3,3,2,b.trim);rect(xx+7,yy-2,2,1,'#d7c6a4')}}
+ // stone quoins, foundation course and rainwater stains add depth to the masonry
+ for(let yy=top+10;yy<151;yy+=17){rect(x+3,yy,4,8,b.trim);rect(x+w-12,yy,4,8,b.trim)}
+ rect(x+3,148,w-12,5,b.shadow);rect(x+4,149,w-14,2,b.trim);
  // distinct roof silhouettes
  if(b.t===0){poly([[x-5,top+4],[x+13,top-9],[x+w-15,top-9],[x+w+5,top+4]],b.roof);rect(x-3,top+3,w+6,5,b.trim);rect(x+w-26,top-24,9,19,'#76564a');rect(x+w-29,top-26,15,4,'#5b5148')}
  if(b.t===1){poly([[x-4,top+7],[x+14,top-7],[x+w-12,top-7],[x+w+4,top+7]],b.roof);rect(x-2,top+6,w+4,5,b.trim);rect(x+9,top-2,w-18,3,'#776b5a')}
@@ -110,13 +115,14 @@ function drawHouse(b){
  // a few small curtains and flower boxes
  if(b.seed%2===0){rect(x+18,upperY+6,4,12,'#d9c7a1');rect(x+w-30,upperY+8,4,12,'#d9c7a1')}
  // ground floor windows, never hidden behind the pavement
- const gy=top+68;
- windowFrame(x+10,gy,19,25,1,b.seed%5===0,b.trim);
- if(b.seed%3!==0)windowFrame(x+w-30,gy+2,19,23,2,b.seed%4===0,b.trim);
- // clearly visible front door, frame, step and brass handle
- const dw=b.seed%3===0?19:22,dx=x+w/2-dw/2,dy=top+61;
- rect(dx-4,dy-4,dw+8,dy+0<157?42:42,'#51483e');rect(dx,dy,dw,38,b.door);rect(dx+3,dy+3,dw-6,32,b.seed%2?'#785743':'#8c684e');
- rect(dx+dw-6,dy+18,2,2,'#e1bd79');rect(dx+4,dy+5,dw-8,2,'#b28b66');rect(dx-5,dy+37,dw+10,4,'#d1b995');rect(dx-8,dy+41,dw+16,3,'#746555');
+ const gy=top+67;
+ windowFrame(x+10,gy,19,24,1,b.seed%5===0,b.trim);
+ if(b.seed%3!==0)windowFrame(x+w-30,gy+1,19,23,2,b.seed%4===0,b.trim);
+ // Every front door sits on the same ground line, never floating on an upper floor.
+ const dw=b.seed%3===0?20:23,dx=x+w/2-dw/2,dy=115;
+ rect(dx-5,dy-5,dw+10,43,'#51483e');rect(dx-2,dy-2,dw+4,39,'#c1aa84');rect(dx,dy,dw,35,b.door);rect(dx+3,dy+3,dw-6,29,b.seed%2?'#785743':'#8c684e');
+ rect(dx+4,dy+5,dw-8,2,'#b28b66');rect(dx+4,dy+8,2,22,'#60483b');rect(dx+dw-6,dy+8,2,22,'#a57d5a');
+ rect(dx+dw-6,dy+18,2,2,'#e1bd79');rect(dx-6,dy+35,dw+12,4,'#d1b995');rect(dx-9,dy+39,dw+18,3,'#746555');
  if(b.seed%4===1){rect(dx+dw+9,dy+7,3,26,'#d3c09c');rect(dx+dw+5,dy+6,11,3,'#e0cda9')}
  // porch lamps and flower pots give the street a lived-in British terrace feel
  rect(x+6,top+61,4,8,'#333b3a');rect(x+5,top+60,6,3,'#d5a96f');
@@ -148,11 +154,29 @@ function drawGround(){
  for(let wx=20;wx<worldWidth;wx+=173){let x=wx-cam;if(x>-2&&x<W+2)rect(x,198,2,1,'#a78e6a')}
 }
 function drawPlayer(){
- const x=playerX-cam,base=177,phase=Math.sin(walk*11),step=mode==='game'&&Math.abs(targetX-playerX)>1;
- // shadow, coat, head and hat
- rect(x-8,base+8,17,3,'#59605a');rect(x-5,base-27,10,6,'#202831');rect(x-4,base-34,9,8,'#c49a73');rect(x-7,base-38,15,4,'#242a2e');rect(x-9,base-35,18,3,'#242a2e');
- rect(x-7,base-26,14,22,'#34414a');rect(x-8,base-23,4,15,'#28343b');rect(x+4,base-23,4,15,'#28343b');rect(x-5,base-13,10,7,'#8b654c');
- const leg=Math.round(phase*2)*(step?1:0);rect(x-5+leg,base-5,5,12,'#252d34');rect(x+1-leg,base-5,5,12,'#252d34');rect(x-7+leg,base+6,7,3,'#171e25');rect(x-1-leg,base+6,8,3,'#171e25');
+ const x=Math.round(playerX-cam),base=177,phase=Math.sin(walk*10),step=mode==='game'&&Math.abs(targetX-playerX)>1;
+ const swing=step?Math.round(phase*3):0,legA=step?Math.round(phase*3):0,legB=-legA;
+ // soft contact shadow and a layered detective silhouette
+ rect(x-10,base+8,21,3,'#555b54');rect(x-7,base+7,15,2,'#727467');
+ // legs and polished shoes, animated independently
+ rect(x-5+legA,base-7,5,13,'#27313a');rect(x+1+legB,base-7,5,13,'#27313a');
+ rect(x-7+legA,base+5,8,3,'#171d23');rect(x+legB,base+5,9,3,'#171d23');
+ rect(x-4+legA,base-6,2,9,'#48515a');rect(x+2+legB,base-6,2,9,'#48515a');
+ // long charcoal overcoat, shoulders, lapels and hem
+ rect(x-8,base-29,16,23,'#293640');rect(x-10,base-27,20,5,'#35434b');rect(x-9,base-23,18,15,'#34434b');
+ rect(x-7,base-20,5,13,'#45545a');rect(x+2,base-20,5,13,'#45545a');rect(x-8,base-8,16,3,'#202a31');
+ // coat opening, shirt, tie and brass buttons
+ rect(x-3,base-26,6,16,'#b6a58a');rect(x-2,base-24,4,8,'#d2c4a8');rect(x-1,base-20,2,8,'#784c3d');
+ rect(x-1,base-9,2,2,'#c3a16e');rect(x-1,base-15,2,2,'#c3a16e');rect(x-1,base-4,2,2,'#c3a16e');
+ // arms swing gently while walking; hands remain visible
+ rect(x-12-swing,base-24,4,14,'#29343d');rect(x+8+swing,base-24,4,14,'#29343d');
+ rect(x-12-swing,base-12,4,4,'#bd916d');rect(x+8+swing,base-12,4,4,'#bd916d');
+ // neck, face, hair and brimmed detective hat
+ rect(x-3,base-34,7,7,'#bd916d');rect(x-5,base-32,2,5,'#a8785e');rect(x+3,base-32,2,5,'#a8785e');
+ rect(x-5,base-42,11,10,'#c79a75');rect(x-5,base-36,11,3,'#a9765b');rect(x-3,base-39,2,2,'#24282a');rect(x+2,base-39,2,2,'#24282a');rect(x+5,base-35,2,2,'#e1b77e');
+ rect(x-7,base-44,15,4,'#252b30');rect(x-5,base-47,11,4,'#333b40');rect(x-8,base-44,17,2,'#b18a60');
+ // coat collar and scarf finish
+ rect(x-6,base-29,4,4,'#bca98b');rect(x+3,base-29,4,4,'#bca98b');rect(x-2,base-28,4,5,'#7c4c3e');
 }
 function gameScene(){
  drawSky();houses.forEach(drawHouse);drawStreetFurniture();drawGround();drawPlayer();
@@ -161,12 +185,17 @@ function gameScene(){
 let rain=Array.from({length:58},(_,i)=>({x:(i*83)%W,y:(i*47)%H,s:2+i%4}));
 function drawMenu(){menuBackground();for(const d of rain){rect(d.x,d.y,1,d.s,'#71818d');d.x-=.45;d.y+=2.2;if(d.y>H){d.y=-4;d.x=Math.random()*W}if(d.x<0)d.x=W}}
 function resize(){const s=Math.min(innerWidth/W,innerHeight/H);canvas.style.width=W*s+'px';canvas.style.height=H*s+'px';canvas.style.left=(innerWidth-W*s)/2+'px';canvas.style.top=(innerHeight-H*s)/2+'px'}
-function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;if(mode==='game'){const diff=targetX-playerX;if(Math.abs(diff)>1){playerX+=Math.sign(diff)*Math.min(Math.abs(diff),112*dt);walk+=dt*8}else{playerX=targetX;walk=0}cam=Math.max(0,Math.min(worldWidth-W,playerX-240));gameScene()}else drawMenu();requestAnimationFrame(frame)}
+function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;if(mode==='game'){const diff=targetX-playerX;if(Math.abs(diff)>1){playerX+=Math.sign(diff)*Math.min(Math.abs(diff),112*dt);walk+=dt*8}else{playerX=targetX;walk=0}cam=Math.round(Math.max(0,Math.min(worldWidth-W,playerX-240)));gameScene()}else drawMenu();requestAnimationFrame(frame)}
 function showLoading(title,note){mode='loading';document.getElementById('menu').style.display='none';document.getElementById('shade').style.display='none';document.getElementById('vignette').style.display='none';const box=document.getElementById('loading');box.style.display='flex';document.getElementById('loadname').textContent=title;document.getElementById('loadnote').textContent=note;document.getElementById('fill').style.width='0%';loadStart=performance.now();function tick(now){let p=Math.min(1,(now-loadStart)/1350);document.getElementById('fill').style.width=(p*100)+'%';if(p<1)requestAnimationFrame(tick);else{box.style.display='none';mode='game';playerX=225;targetX=225;cam=0}}requestAnimationFrame(tick)}
 document.getElementById('new').addEventListener('click',()=>showLoading('ЗАГРУЗКА ГОРОДА','ПОДГОТОВКА УЛИЦЫ...'));
 document.getElementById('continue').addEventListener('click',()=>showLoading('ЗАГРУЗКА СОХРАНЕНИЯ','ПОИСК ПОСЛЕДНЕГО ДЕЛА...'));
 document.getElementById('exit').addEventListener('click',()=>{if(window.NativeApp&&NativeApp.exitApp)NativeApp.exitApp()});
-canvas.addEventListener('pointerdown',e=>{if(mode!=='game')return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;if(y<160||y>193)return;targetX=Math.max(12,Math.min(worldWidth-12,cam+x))});
+let toastTimer=null;
+function showDoorClosed(){const toast=document.getElementById('toast');toast.classList.add('visible');if(toastTimer)clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('visible'),1900)}
+canvas.addEventListener('pointerdown',e=>{if(mode!=='game')return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height,worldX=cam+x;
+ // Door hitboxes are attached to the exact same world-space coordinates as their artwork.
+ if(y>=108&&y<=157){for(const b of houses){const dw=b.seed%3===0?20:23,dx=b.x+b.w/2-dw/2;if(worldX>=dx-9&&worldX<=dx+dw+9){showDoorClosed();return}}}
+ if(y<160||y>194)return;targetX=Math.max(12,Math.min(worldWidth-12,worldX))});
 addEventListener('resize',resize);resize();requestAnimationFrame(frame);
 })();
 </script></body></html>
