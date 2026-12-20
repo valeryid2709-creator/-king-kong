@@ -34,6 +34,18 @@ jobs:
           packages: platform-tools
       - name: Install Android platform
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Validate embedded game JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("app/src/main/assets/index.html").read_text()
+          scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+          if not scripts:
+              raise SystemExit("No game script found")
+          Path("/tmp/last-witness-game.js").write_text("\n".join(scripts))
+          PY
+          node --check /tmp/last-witness-game.js
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Rename APK
