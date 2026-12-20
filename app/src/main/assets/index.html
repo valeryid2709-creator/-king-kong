@@ -41,95 +41,103 @@ button .symbol{display:inline-block;width:25px;color:#d8a16c}
 (()=>{'use strict';
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d',{alpha:false}),W=480,H=270;
 // Render at twice the internal resolution for finer pixel-art detail.
-canvas.width=W*2;canvas.height=H*2;const c=ctx;c.scale(2,2);
+canvas.width=W*2;canvas.height=H*2;const c=ctx;c.imageSmoothingEnabled=false;c.scale(2,2);
 const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))};
 const poly=(pts,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();c.fill()};
 const line=(x,y,X,Y,col,width=1)=>{c.strokeStyle=col;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()};
 let mode='menu',cam=0,playerX=240,targetX=240,last=0,walk=0,loadStart=0;
 const worldWidth=2020;
 const palette=[
-{w:116,h:108,t:0,wall:'#b9a17e',shadow:'#776957',roof:'#4b4540',trim:'#e0cba5',door:'#34413d'},
-{w:108,h:96,t:1,wall:'#a66f5c',shadow:'#714d43',roof:'#48423d',trim:'#d8ad8d',door:'#34414a'},
-{w:132,h:119,t:2,wall:'#929b8d',shadow:'#5e6a62',roof:'#4a4b46',trim:'#d0c7a8',door:'#39464a'},
-{w:111,h:103,t:3,wall:'#c09a75',shadow:'#80644f',roof:'#51473e',trim:'#e5c69c',door:'#3b4543'},
-{w:124,h:111,t:1,wall:'#8e9b9b',shadow:'#596c70',roof:'#454a4a',trim:'#d4d0b8',door:'#37434a'},
-{w:115,h:99,t:0,wall:'#b17b62',shadow:'#755344',roof:'#4b403c',trim:'#e0b58f',door:'#394344'},
-{w:139,h:123,t:2,wall:'#c2ad8d',shadow:'#80745f',roof:'#4b4842',trim:'#e5d4b5',door:'#46504a'},
-{w:108,h:101,t:3,wall:'#9b7868',shadow:'#70564d',roof:'#46413d',trim:'#d2b195',door:'#344148'},
-{w:128,h:115,t:1,wall:'#a6a18b',shadow:'#6e7062',roof:'#494640',trim:'#ded0ae',door:'#384347'},
-{w:118,h:105,t:0,wall:'#a96d58',shadow:'#744c40',roof:'#4b413c',trim:'#d8a989',door:'#344047'},
-{w:134,h:118,t:2,wall:'#89988f',shadow:'#596960',roof:'#444a45',trim:'#d0c6a9',door:'#39464a'},
-{w:112,h:102,t:3,wall:'#c2a17d',shadow:'#83705b',roof:'#50463e',trim:'#e6cba8',door:'#3d4744'}
+{w:151,h:133,t:0,wall:'#b9a17e',shadow:'#776957',roof:'#4b4540',trim:'#e0cba5',door:'#34413d'},
+{w:142,h:124,t:1,wall:'#a66f5c',shadow:'#714d43',roof:'#48423d',trim:'#d8ad8d',door:'#34414a'},
+{w:169,h:145,t:2,wall:'#929b8d',shadow:'#5e6a62',roof:'#4a4b46',trim:'#d0c7a8',door:'#39464a'},
+{w:146,h:129,t:3,wall:'#c09a75',shadow:'#80644f',roof:'#51473e',trim:'#e5c69c',door:'#3b4543'},
+{w:160,h:137,t:1,wall:'#8e9b9b',shadow:'#596c70',roof:'#454a4a',trim:'#d4d0b8',door:'#37434a'},
+{w:149,h:127,t:0,wall:'#b17b62',shadow:'#755344',roof:'#4b403c',trim:'#e0b58f',door:'#394344'},
+{w:172,h:148,t:2,wall:'#c2ad8d',shadow:'#80745f',roof:'#4b4842',trim:'#e5d4b5',door:'#46504a'},
+{w:143,h:130,t:3,wall:'#9b7868',shadow:'#70564d',roof:'#46413d',trim:'#d2b195',door:'#344148'},
+{w:164,h:140,t:1,wall:'#a6a18b',shadow:'#6e7062',roof:'#494640',trim:'#ded0ae',door:'#384347'},
+{w:151,h:132,t:0,wall:'#a96d58',shadow:'#744c40',roof:'#4b413c',trim:'#d8a989',door:'#344047'},
+{w:170,h:146,t:2,wall:'#89988f',shadow:'#596960',roof:'#444a45',trim:'#d0c6a9',door:'#39464a'},
+{w:145,h:128,t:3,wall:'#c2a17d',shadow:'#83705b',roof:'#50463e',trim:'#e6cba8',door:'#3d4744'},
+{w:158,h:135,t:0,wall:'#8e9a91',shadow:'#5f6b62',roof:'#47443f',trim:'#d9c9a8',door:'#39443f'},
+{w:174,h:147,t:2,wall:'#b18a70',shadow:'#765c4d',roof:'#51473f',trim:'#e0c19a',door:'#394348'},
+{w:148,h:130,t:3,wall:'#a5a08c',shadow:'#6d6c5e',roof:'#4b4841',trim:'#ddd0b0',door:'#384347'}
 ];
-const houses=[];let hx=-18;for(let i=0;i<palette.length;i++){const p=palette[i];houses.push({...p,x:hx,seed:i});hx+=p.w+25}
-for(let i=0;i<3;i++){const p=palette[(i+2)%palette.length];houses.push({...p,x:hx,seed:i+12});hx+=p.w+25}
-function menuBackground(){
- rect(0,0,W,H,'#101b28');
- for(let i=0;i<14;i++){let x=i*38-8,h=45+(i*29%67);rect(x,116-h,31,h,'#172535');rect(x+4,120-h,23,5,'#253446');for(let yy=128-h;yy<112;yy+=12)for(let xx=x+5;xx<x+27;xx+=9)rect(xx,yy,4,5,(i+yy)%3?'#8a775b':'#35495a')}
- rect(0,0,W,90,'#121d2b');rect(0,88,W,4,'#1c2936');
- rect(0,70,176,139,'#27313a');rect(0,70,176,8,'#46505a');rect(8,82,160,5,'#171f29');
- for(let row=0;row<3;row++)for(let col=0;col<4;col++){let x=14+col*38,y=94+row*32;rect(x,y,24,20,'#101b27');rect(x+2,y+2,20,16,(row+col)%3===0?'#c08b58':'#42515b');rect(x+10,y+2,3,16,'#202d38');rect(x+2,y+8,20,2,'#202d38')}
- rect(0,194,176,15,'#151e28');rect(21,174,42,35,'#171d25');rect(26,179,32,25,'#4d3b31');rect(30,183,24,17,'#bd8753');
- rect(177,96,145,113,'#1a2631');rect(190,107,116,102,'#111a25');rect(204,119,83,90,'#202b34');
- rect(0,209,W,61,'#171e27');rect(0,209,W,5,'#59606a');rect(0,217,W,2,'#29333e');
- for(let i=0;i<12;i++){let x=(i*47+13)%470,y=224+(i*17%37);rect(x,y,20+(i%3)*8,2,'#45505a');rect(x+5,y+3,10,1,'#76808a')}
- rect(322,81,158,128,'#30363a');rect(322,81,158,8,'#62605a');rect(333,94,135,6,'#1c252d');rect(330,103,143,3,'#9b7958');
- rect(342,112,49,65,'#111b24');rect(346,116,41,57,'#b17b4d');rect(350,120,33,49,'#273744');rect(365,120,3,49,'#c38b57');
- rect(402,111,58,66,'#101b25');rect(406,115,50,58,'#b18a5d');rect(410,119,42,50,'#34414a');rect(429,119,3,50,'#d0a16a');
- rect(333,181,137,28,'#171f28');rect(345,185,113,19,'#9a6243');rect(349,188,105,12,'#d1a16e');
- for(let i=0;i<8;i++)rect(331+i*18,103,9,7,i%2?'#9b6b4d':'#d0a06d');
- rect(298,53,4,157,'#68717a');rect(286,55,18,4,'#68717a');rect(283,55,9,5,'#e0b87d');
- rect(366,69,3,30,'#8a8b83');rect(351,76,34,22,'#1a2028');rect(354,79,28,16,'#b17a50');rect(357,82,22,10,'#202b36');
- rect(102,74,3,100,'#69717a');rect(102,93,61,3,'#69717a');rect(102,124,61,3,'#69717a');rect(102,155,61,3,'#69717a');for(let i=0;i<6;i++)rect(105+i*10,93,2,65,'#59646e');
- for(let i=0;i<18;i++){let x=(i*31+12)%470,y=212+(i*11%54);rect(x,y,2+(i%3),1,'#b18b67')}
+const houses=[];let hx=-22;
+for(let i=0;i<palette.length;i++){
+ const p=palette[i],gap=22+(i%3)*3;
+ houses.push({...p,x:hx,seed:i});
+ hx+=p.w+gap;
+}
+const worldWidth=hx+24;
+function doorSpec(b){
+ const widths=[23,27,25,29,24,26,22,28,25,30,24,27,23,29,26];
+ const heights=[39,43,41,38,44,40,42,39,45,41,38,43,40,44,42];
+ const pos=[.31,.68,.49,.28,.72,.39,.61,.52,.33,.69,.43,.58,.36,.66,.47];
+ const dw=widths[b.seed%widths.length],dh=heights[b.seed%heights.length];
+ return {dw,dh,dx:b.x+b.w*pos[b.seed%pos.length]-dw/2,dy:153-dh,style:b.seed%5};
 }
 function windowFrame(x,y,w,h,style,lit,trim){
- rect(x-3,y-3,w+6,h+6,'#403d37');rect(x,y,w,h,'#182633');rect(x+2,y+2,w-4,h-4,lit?'#c49a68':'#53636a');
- if(style===0){rect(x+w/2-2,y+1,3,h-2,trim);rect(x+1,y+h*.52,w-2,3,trim)}
+ const frame=['#403d37','#51473d','#394247','#65513f','#414747'][style%5];
+ rect(x-4,y-4,w+8,h+8,frame);rect(x-2,y-2,w+4,h+4,trim);
+ rect(x,y,w,h,'#182633');rect(x+2,y+2,w-4,h-4,lit?'#c49a68':'#53636a');
+ if(style===0){rect(x+w/2-2,y+1,4,h-2,trim);rect(x+1,y+h*.52,w-2,3,trim)}
  else if(style===1){rect(x+2,y+2,w-4,3,trim);rect(x+2,y+h-5,w-4,3,trim);rect(x+w/2-1,y+2,2,h-4,trim)}
- else {rect(x+2,y+2,w-4,h-4,'#243541');rect(x+4,y+4,w-8,h-8,lit?'#bd986c':'#56666a');rect(x+w/2-1,y+2,2,h-4,trim);rect(x+2,y+h/2,w-4,2,trim)}
- if(style===1){rect(x-4,y+h+1,w+8,4,'#715b49');for(let i=0;i<w;i+=5)rect(x+i,y+h+1,2,3,'#9a7658')}
- else rect(x-3,y+h,w+6,3,'#725b48');
+ else if(style===2){rect(x+3,y+3,w-6,h-6,'#243541');rect(x+5,y+5,w-10,h-10,lit?'#bd986c':'#56666a');rect(x+w/2-1,y+2,2,h-4,trim);rect(x+2,y+h/2,w-4,2,trim)}
+ else if(style===3){rect(x+2,y+2,w-4,3,trim);rect(x+2,y+5,3,h-8,trim);rect(x+w-5,y+5,3,h-8,trim);rect(x+5,y+h-5,w-10,3,trim)}
+ else {rect(x+2,y+2,w-4,h-4,'#293943');rect(x+4,y+4,w-8,h-8,lit?'#c49a69':'#5c6b6b');rect(x+4,y+h/2-1,w-8,2,trim)}
+ if(style===1||style===3){rect(x-5,y+h+1,w+10,5,'#715b49');for(let i=0;i<w;i+=5)rect(x+i,y+h+1,2,4,'#9a7658')}
+ else rect(x-4,y+h,w+8,4,'#725b48');
+ if(lit){rect(x+3,y+4,2,Math.max(3,h-8),'#e1c28e');rect(x+w-5,y+4,2,Math.max(3,h-8),'#9e7a54')}
 }
 function drawHouse(b){
- const x=b.x-cam,y=153-b.h,w=b.w,h=b.h;if(x+w< -5||x>W+5)return;
- const top=y+9;
- // shadow behind the building, then facade down to its true pavement line
- rect(x+7,top+7,w-5,h-10,'#202a2d');rect(x+2,top,w-6,h-2,b.wall);rect(x+w-9,top+3,7,h-5,b.shadow);
- // masonry bands and subtle brick joints
- rect(x+2,top+5,w-7,4,b.trim);rect(x+2,top+31,w-7,2,b.shadow);
- for(let yy=top+40;yy<153;yy+=11){line(x+5,yy,x+w-10,yy,b.shadow);for(let xx=x+8+((yy/11|0)%2)*13;xx<x+w-12;xx+=24){rect(xx,yy-3,3,2,b.trim);rect(xx+7,yy-2,2,1,'#d7c6a4')}}
- // stone quoins, foundation course and rainwater stains add depth to the masonry
- for(let yy=top+10;yy<151;yy+=17){rect(x+3,yy,4,8,b.trim);rect(x+w-12,yy,4,8,b.trim)}
- rect(x+3,148,w-12,5,b.shadow);rect(x+4,149,w-14,2,b.trim);
- // distinct roof silhouettes
- if(b.t===0){poly([[x-5,top+4],[x+13,top-9],[x+w-15,top-9],[x+w+5,top+4]],b.roof);rect(x-3,top+3,w+6,5,b.trim);rect(x+w-26,top-24,9,19,'#76564a');rect(x+w-29,top-26,15,4,'#5b5148')}
- if(b.t===1){poly([[x-4,top+7],[x+14,top-7],[x+w-12,top-7],[x+w+4,top+7]],b.roof);rect(x-2,top+6,w+4,5,b.trim);rect(x+9,top-2,w-18,3,'#776b5a')}
- if(b.t===2){rect(x-4,top-8,w+8,12,b.roof);rect(x+7,top-13,w-14,6,'#62594e');rect(x-2,top+3,w+4,5,b.trim);rect(x+w-30,top-26,10,20,'#786054')}
- if(b.t===3){poly([[x-4,top+6],[x+18,top-11],[x+w-17,top-11],[x+w+4,top+6]],b.roof);rect(x-2,top+5,w+4,5,b.trim);rect(x+7,top+1,w-14,3,'#776554')}
- // upper windows: styles, sizes and spacing intentionally vary by building
- const upperY=top+23;
- if(b.seed%3===0){windowFrame(x+13,upperY,18,25,0,b.seed%4===0,b.trim);windowFrame(x+w-35,upperY+3,22,28,2,b.seed%2===0,b.trim)}
- else if(b.seed%3===1){windowFrame(x+16,upperY,25,27,1,b.seed%4===1,b.trim);windowFrame(x+w-43,upperY,25,27,0,b.seed%3===1,b.trim)}
- else {windowFrame(x+12,upperY+3,18,24,2,false,b.trim);windowFrame(x+w/2-10,upperY-1,20,28,0,true,b.trim);windowFrame(x+w-31,upperY+3,18,24,1,false,b.trim)}
- // a few small curtains and flower boxes
- if(b.seed%2===0){rect(x+18,upperY+6,4,12,'#d9c7a1');rect(x+w-30,upperY+8,4,12,'#d9c7a1')}
- // ground floor windows, never hidden behind the pavement
- // Ground-floor windows share a stable baseline, aligned to the front-door threshold.
- const gy=119;
- windowFrame(x+10,gy,19,24,1,b.seed%5===0,b.trim);
- if(b.seed%3!==0)windowFrame(x+w-30,gy+1,19,23,2,b.seed%4===0,b.trim);
- // Every front door sits on the same ground line, never floating on an upper floor.
- const dw=b.seed%3===0?20:23,dx=x+w/2-dw/2,dy=115;
- rect(dx-5,dy-5,dw+10,43,'#51483e');rect(dx-2,dy-2,dw+4,39,'#c1aa84');rect(dx,dy,dw,35,b.door);rect(dx+3,dy+3,dw-6,29,b.seed%2?'#785743':'#8c684e');
- rect(dx+4,dy+5,dw-8,2,'#b28b66');rect(dx+4,dy+8,2,22,'#60483b');rect(dx+dw-6,dy+8,2,22,'#a57d5a');
- rect(dx+dw-6,dy+18,2,2,'#e1bd79');rect(dx-6,dy+35,dw+12,4,'#d1b995');rect(dx-9,dy+39,dw+18,3,'#746555');
- if(b.seed%4===1){rect(dx+dw+9,dy+7,3,26,'#d3c09c');rect(dx+dw+5,dy+6,11,3,'#e0cda9')}
- // porch lamps and flower pots give the street a lived-in British terrace feel
- rect(x+6,top+61,4,8,'#333b3a');rect(x+5,top+60,6,3,'#d5a96f');
- if(b.seed%2===0){rect(x+8,top+97,13,5,'#765646');rect(x+10,top+93,9,5,'#50694e');rect(x+13,top+90,5,4,'#71875b')}
- // downpipe and drain
- rect(x+w-7,top+8,3,Math.max(1,145-top),'#64594c');rect(x+w-9,151,7,3,'#514a42');
+ const x=b.x-cam,y=153-b.h,w=b.w,h=b.h;
+ if(x+w+7<0||x-7>W)return;
+ const top=y+10;
+ // Side wall and recessed facade create a deeper terraced-house silhouette.
+ rect(x+8,top+8,w-5,h-7,'#202a2d');rect(x+4,top+3,w-10,h-3,b.shadow);
+ rect(x+2,top,w-10,h-3,b.wall);rect(x+w-12,top+4,7,h-8,b.shadow);
+ // Roof profiles are deliberately different, with visible eaves and guttering.
+ if(b.t===0){poly([[x-6,top+8],[x+17,top-10],[x+w-19,top-10],[x+w+5,top+8]],b.roof);rect(x-4,top+7,w+7,5,b.trim);rect(x+w-30,top-27,10,22,'#76564a');rect(x+w-33,top-29,16,4,'#5b5148')}
+ else if(b.t===1){poly([[x-5,top+10],[x+15,top-8],[x+w-15,top-8],[x+w+5,top+10]],b.roof);rect(x-3,top+8,w+6,5,b.trim);rect(x+10,top-2,w-20,3,'#776b5a')}
+ else if(b.t===2){rect(x-5,top-9,w+8,14,b.roof);rect(x+10,top-15,w-20,7,'#62594e');rect(x-3,top+4,w+5,5,b.trim);rect(x+w-35,top-30,11,24,'#786054')}
+ else {poly([[x-5,top+9],[x+20,top-12],[x+w-20,top-12],[x+w+5,top+9]],b.roof);rect(x-3,top+8,w+6,5,b.trim);rect(x+8,top+2,w-16,3,'#776554')}
+ // Cornice, gutter, stone quoins and varied brick courses.
+ rect(x+2,top+16,w-12,3,b.trim);rect(x+2,top+19,w-12,2,b.shadow);
+ for(let yy=top+9;yy<151;yy+=19){rect(x+3,yy,5,9,b.trim);rect(x+w-16,yy,5,9,b.trim)}
+ for(let yy=top+48;yy<150;yy+=12){line(x+8,yy,x+w-18,yy,b.shadow);for(let xx=x+10+((yy/12|0)%2)*15;xx<x+w-20;xx+=27){rect(xx,yy-3,3,2,b.trim);rect(xx+7,yy-2,2,1,'#d7c6a4')}}
+ // Upper storey: window arrangement and sizes vary per building.
+ const uy=top+32,variant=b.seed%4;
+ if(variant===0){windowFrame(x+17,uy,22,31,0,b.seed%3===0,b.trim);windowFrame(x+w-47,uy+2,27,29,2,b.seed%2===0,b.trim)}
+ else if(variant===1){windowFrame(x+18,uy,29,32,1,b.seed%4===1,b.trim);windowFrame(x+w-51,uy,29,32,3,b.seed%3===1,b.trim)}
+ else if(variant===2){windowFrame(x+14,uy+3,21,28,2,false,b.trim);windowFrame(x+w/2-13,uy-2,26,34,4,true,b.trim);windowFrame(x+w-36,uy+3,21,28,1,false,b.trim)}
+ else {windowFrame(x+20,uy+1,25,30,3,b.seed%2===1,b.trim);windowFrame(x+w-46,uy+1,25,30,0,b.seed%3===0,b.trim)}
+ // A few facades have a small attic sash or a projecting bay detail.
+ if(b.seed%4===2){windowFrame(x+w/2-10,top+1,20,20,4,false,b.trim);rect(x+w/2-14,top+20,28,3,b.trim)}
+ // Ground-floor windows sit at a consistent human-scale level.
+ const gy=109+(b.seed%3===0?2:0);
+ const d=doorSpec(b);
+ const leftWindowX=x+12,rightWindowX=x+w-39;
+ if(d.dx-x>58)windowFrame(leftWindowX,gy,22,29,1,b.seed%5===0,b.trim);
+ if(x+w-(d.dx+d.dw)>54)windowFrame(rightWindowX,gy+1,22,28,2,b.seed%4===0,b.trim);
+ // Door frame, panels, transom and threshold are unique per building.
+ const {dx,dy,dw,dh,style}=d;
+ const frames=['#51483e','#493f39','#655342','#3d4542','#5a493e'];
+ rect(dx-6,dy-6,dw+12,dh+12,frames[style]);
+ if(style===0){rect(dx-3,dy-3,dw+6,dh+6,b.trim);rect(dx,dy,dw,dh,'#34413d');rect(dx+3,dy+4,dw-6,dh-8,'#785743');rect(dx+5,dy+7,dw-10,4,'#b28b66');rect(dx+5,dy+15,3,dh-20,'#60483b');rect(dx+dw-8,dy+15,3,dh-20,'#a57d5a')}
+ else if(style===1){rect(dx-2,dy-3,dw+4,dh+6,'#b9a17e');rect(dx,dy,dw,dh,'#3b4542');rect(dx+4,dy+4,dw-8,Math.round(dh*.37),'#a17a57');rect(dx+4,dy+dh*.53,dw-8,2,'#d0ad82');rect(dx+4,dy+dh*.61,dw-8,dh*.28,'#72513f')}
+ else if(style===2){rect(dx-3,dy-3,dw+6,dh+6,'#4b4039');rect(dx,dy,dw,dh,'#39454a');rect(dx+3,dy+4,dw-6,dh-8,'#61706d');rect(dx+dw/2-1,dy+4,2,dh-8,'#c4a47b');rect(dx+4,dy+5,dw/2-6,dh-10,'#8e6d50');rect(dx+dw/2+3,dy+5,dw/2-7,dh-10,'#9b795a')}
+ else if(style===3){rect(dx-2,dy-3,dw+4,dh+6,'#d0b995');rect(dx,dy,dw,dh,'#39423e');rect(dx+3,dy+4,dw-6,dh-8,'#8a6549');rect(dx+5,dy+6,dw-10,3,'#d1ae80');rect(dx+5,dy+12,3,dh-18,'#5b473b');rect(dx+dw-8,dy+12,3,dh-18,'#5b473b')}
+ else {rect(dx-4,dy-4,dw+8,dh+8,'#41494a');rect(dx,dy,dw,dh,'#5d4a3e');rect(dx+3,dy+4,dw-6,dh-8,'#b18b65');rect(dx+dw/2-1,dy+4,2,dh-8,'#56463b');rect(dx+4,dy+dh/2,dw-8,2,'#59463b')}
+ rect(dx+dw-7,dy+Math.round(dh*.55),3,3,'#e1bd79');
+ if(style===1||style===4){rect(dx-1,dy-10,dw+2,6,'#403d37');rect(dx+2,dy-9,dw-4,4,'#c49a68');for(let k=1;k<4;k++)line(dx+k*dw/4,dy-9,dx+k*dw/4,dy-5,'#584b3d')}
+ rect(dx-7,153,dw+14,4,'#d1b995');rect(dx-10,157,dw+20,3,'#746555');
+ // Individual porch lights, drainpipes and plants, kept clear of doors/windows.
+ rect(x+7,top+68,4,9,'#333b3a');rect(x+6,top+67,6,3,'#d5a96f');
+ if(b.seed%2===0){rect(x+10,top+102,15,5,'#765646');rect(x+12,top+98,11,5,'#50694e');rect(x+15,top+94,6,5,'#71875b')}
+ rect(x+w-10,top+8,3,Math.max(1,145-top),'#64594c');rect(x+w-12,151,8,3,'#514a42');
+ rect(x+8,151,w-21,3,b.shadow);
 }
 function drawSky(){
  rect(0,0,W,H,'#1b2a38');rect(0,0,W,64,'#1b2a38');rect(0,64,W,30,'#233441');
@@ -155,29 +163,39 @@ function drawGround(){
  for(let wx=20;wx<worldWidth;wx+=173){let x=wx-cam;if(x>-2&&x<W+2)rect(x,198,2,1,'#a78e6a')}
 }
 function drawPlayer(){
- const x=Math.round(playerX-cam),base=177,phase=Math.sin(walk*10),step=mode==='game'&&Math.abs(targetX-playerX)>1;
- const swing=step?Math.round(phase*3):0,legA=step?Math.round(phase*3):0,legB=-legA;
- // soft contact shadow and a layered detective silhouette
- rect(x-10,base+8,21,3,'#555b54');rect(x-7,base+7,15,2,'#727467');
- // legs and polished shoes, animated independently
- rect(x-5+legA,base-7,5,13,'#27313a');rect(x+1+legB,base-7,5,13,'#27313a');
- rect(x-7+legA,base+5,8,3,'#171d23');rect(x+legB,base+5,9,3,'#171d23');
- rect(x-4+legA,base-6,2,9,'#48515a');rect(x+2+legB,base-6,2,9,'#48515a');
- // long charcoal overcoat, shoulders, lapels and hem
- rect(x-8,base-29,16,23,'#293640');rect(x-10,base-27,20,5,'#35434b');rect(x-9,base-23,18,15,'#34434b');
- rect(x-7,base-20,5,13,'#45545a');rect(x+2,base-20,5,13,'#45545a');rect(x-8,base-8,16,3,'#202a31');
- // coat opening, shirt, tie and brass buttons
- rect(x-3,base-26,6,16,'#b6a58a');rect(x-2,base-24,4,8,'#d2c4a8');rect(x-1,base-20,2,8,'#784c3d');
- rect(x-1,base-9,2,2,'#c3a16e');rect(x-1,base-15,2,2,'#c3a16e');rect(x-1,base-4,2,2,'#c3a16e');
- // arms swing gently while walking; hands remain visible
- rect(x-12-swing,base-24,4,14,'#29343d');rect(x+8+swing,base-24,4,14,'#29343d');
- rect(x-12-swing,base-12,4,4,'#bd916d');rect(x+8+swing,base-12,4,4,'#bd916d');
- // neck, face, hair and brimmed detective hat
- rect(x-3,base-34,7,7,'#bd916d');rect(x-5,base-32,2,5,'#a8785e');rect(x+3,base-32,2,5,'#a8785e');
- rect(x-5,base-42,11,10,'#c79a75');rect(x-5,base-36,11,3,'#a9765b');rect(x-3,base-39,2,2,'#24282a');rect(x+2,base-39,2,2,'#24282a');rect(x+5,base-35,2,2,'#e1b77e');
- rect(x-7,base-44,15,4,'#252b30');rect(x-5,base-47,11,4,'#333b40');rect(x-8,base-44,17,2,'#b18a60');
- // coat collar and scarf finish
- rect(x-6,base-29,4,4,'#bca98b');rect(x+3,base-29,4,4,'#bca98b');rect(x-2,base-28,4,5,'#7c4c3e');
+ const x=Math.round(playerX-cam),base=177,step=mode==='game'&&Math.abs(targetX-playerX)>1;
+ const phase=Math.sin(walk*9),swing=step?Math.round(phase*3):0,leg=step?Math.round(phase*3):0;
+ c.save();c.translate(x,base);
+ // Contact shadow
+ rect(-11,8,22,3,'#555b54');rect(-8,7,16,2,'#727467');
+ // Legs and shoes keep the original character height.
+ rect(-5+leg,-7,5,13,'#27313a');rect(1-leg,-7,5,13,'#27313a');
+ rect(-7+leg,5,8,3,'#171d23');rect(-leg,5,9,3,'#171d23');
+ rect(-4+leg,-6,2,9,'#48515a');rect(2-leg,-6,2,9,'#48515a');
+ // Coat silhouette, moving arms and tailored details.
+ rect(-8,-29,16,23,'#293640');rect(-10,-27,20,5,'#35434b');rect(-9,-23,18,15,'#34434b');
+ rect(-7,-20,5,13,'#45545a');rect(2,-20,5,13,'#45545a');rect(-8,-8,16,3,'#202a31');
+ rect(-3,-26,6,16,'#b6a58a');rect(-2,-24,4,8,'#d2c4a8');rect(-1,-20,2,8,'#784c3d');
+ rect(-1,-9,2,2,'#c3a16e');rect(-1,-15,2,2,'#c3a16e');rect(-1,-4,2,2,'#c3a16e');
+ rect(-12-swing,-24,4,14,'#29343d');rect(8+swing,-24,4,14,'#29343d');
+ rect(-12-swing,-12,4,4,'#bd916d');rect(8+swing,-12,4,4,'#bd916d');
+ rect(-3,-34,7,7,'#bd916d');
+ if(step){
+   // Side profile points in the direction of travel.
+   const dir=targetX>=playerX?1:-1;c.save();c.scale(dir,1);
+   rect(-4,-42,10,10,'#c79a75');rect(-4,-36,10,3,'#a9765b');
+   rect(3,-39,2,2,'#24282a');rect(6,-35,3,2,'#e1b77e');
+   rect(-6,-44,14,4,'#252b30');rect(-4,-47,11,4,'#333b40');rect(-7,-44,17,2,'#b18a60');
+   c.restore();
+   rect(-6,-29,4,4,'#bca98b');rect(3,-29,4,4,'#bca98b');rect(-2,-28,4,5,'#7c4c3e');
+ }else{
+   // Standing pose looks directly toward the player/camera.
+   rect(-5,-42,11,10,'#c79a75');rect(-5,-36,11,3,'#a9765b');
+   rect(-3,-39,2,2,'#24282a');rect(2,-39,2,2,'#24282a');rect(5,-35,2,2,'#e1b77e');
+   rect(-7,-44,15,4,'#252b30');rect(-5,-47,11,4,'#333b40');rect(-8,-44,17,2,'#b18a60');
+   rect(-6,-29,4,4,'#bca98b');rect(3,-29,4,4,'#bca98b');rect(-2,-28,4,5,'#7c4c3e');
+ }
+ c.restore();
 }
 function gameScene(){
  drawSky();houses.forEach(drawHouse);drawStreetFurniture();drawGround();drawPlayer();
@@ -195,7 +213,7 @@ let toastTimer=null;
 function showDoorClosed(){const toast=document.getElementById('toast');toast.classList.add('visible');if(toastTimer)clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('visible'),1900)}
 canvas.addEventListener('pointerdown',e=>{if(mode!=='game')return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height,worldX=cam+x;
  // Door hitboxes are attached to the exact same world-space coordinates as their artwork.
- if(y>=108&&y<=157){for(const b of houses){const dw=b.seed%3===0?20:23,dx=b.x+b.w/2-dw/2;if(worldX>=dx-9&&worldX<=dx+dw+9){showDoorClosed();return}}}
+ if(y>=100&&y<=157){for(const b of houses){const d=doorSpec(b);if(worldX>=d.dx-10&&worldX<=d.dx+d.dw+10&&y>=d.dy-8){showDoorClosed();return}}}
  if(y<160||y>194)return;targetX=Math.max(12,Math.min(worldWidth-12,worldX))});
 addEventListener('resize',resize);resize();requestAnimationFrame(frame);
 })();
