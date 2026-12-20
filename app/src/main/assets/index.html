@@ -46,7 +46,6 @@ const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y
 const poly=(pts,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();c.fill()};
 const line=(x,y,X,Y,col,width=1)=>{c.strokeStyle=col;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()};
 let mode='menu',cam=0,playerX=240,targetX=240,last=0,walk=0,loadStart=0;
-const worldWidth=2020;
 const palette=[
 {w:151,h:133,t:0,wall:'#b9a17e',shadow:'#776957',roof:'#4b4540',trim:'#e0cba5',door:'#34413d'},
 {w:142,h:124,t:1,wall:'#a66f5c',shadow:'#714d43',roof:'#48423d',trim:'#d8ad8d',door:'#34414a'},
