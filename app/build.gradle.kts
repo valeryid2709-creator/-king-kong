@@ -9,6 +9,7 @@ android {
 
     defaultConfig {
         // Unique ID for this release: install alongside the previous APK.
+        // 0.4.0 includes the refined street, door interaction and character animation.
         applicationId = "com.rickandprime.lastwitness.v04"
         minSdk = 23
         targetSdk = 35
