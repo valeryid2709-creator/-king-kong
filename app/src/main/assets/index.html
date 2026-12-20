@@ -1,50 +1,172 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#111923"><title>LAST WITNESS</title>
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090d16"><title>LAST WITNESS</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101821;touch-action:none}canvas{position:fixed;image-rendering:pixelated;display:block}
-.menu{position:fixed;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(390px,88vw);padding:24px;background:#0d1520f5;border:2px solid #82847d;box-shadow:7px 7px 0 #070b10,inset 0 0 0 3px #29343c;text-align:center;color:#eee5d3}
-.kicker{font:10px monospace;letter-spacing:.3em;color:#d4a36f;text-transform:uppercase}h1{font: bold clamp(38px,8vw,60px)/.9 Georgia,serif;letter-spacing:.08em;margin:15px 0 10px;text-shadow:3px 3px #614a39}.sub{font:11px/1.6 monospace;color:#aab3b8;letter-spacing:.12em;margin:0 0 20px}
-button{border:2px solid #81847d;background:#182532;color:#f0e7d6;font:bold 13px monospace;letter-spacing:.1em;padding:13px 18px;min-height:46px;cursor:pointer}.primary{background:#9c6545!important;border-color:#e0ad7b!important;color:#fff0d9!important}.menu button{width:100%;margin-top:9px}
-#hud{display:none;position:fixed;inset:0;z-index:2;pointer-events:none}.hudtitle{position:absolute;top:13px;left:15px;font:10px monospace;letter-spacing:.2em;color:#f0dfc5;text-shadow:2px 2px #10151b;background:#101923c9;padding:8px 10px;border-left:3px solid #c38d5f}
-.controls{position:absolute;bottom:15px;left:15px;display:flex;gap:12px;pointer-events:auto}.controls button{width:62px;height:54px;padding:0;font:24px monospace;background:#121d29e8;border-color:#9c8b73;touch-action:none}.hint{position:absolute;right:15px;bottom:20px;font:9px monospace;letter-spacing:.12em;color:#e3d6c1;background:#101923c9;padding:8px}
-@media(orientation:portrait){.controls{bottom:9px;left:9px}.controls button{width:58px;height:52px}.hint{right:8px;bottom:14px;max-width:42%;font-size:8px;text-align:right}.hudtitle{top:8px;left:8px}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090d16;color:#eee8d8;font-family:Georgia,'Times New Roman',serif;touch-action:none}
+#scene{position:fixed;image-rendering:pixelated;display:block}
+.shade{position:fixed;inset:0;background:linear-gradient(90deg,rgba(5,8,14,.12),rgba(5,8,14,.28) 40%,rgba(5,8,14,.92) 72%,rgba(5,8,14,.96));pointer-events:none}
+.vignette{position:fixed;inset:0;box-shadow:inset 0 0 100px 25px #03050bd9;pointer-events:none}
+.menu{position:fixed;right:7%;top:50%;transform:translateY(-50%);width:min(390px,42vw);padding:26px 26px 22px;background:linear-gradient(145deg,rgba(13,20,31,.94),rgba(8,13,22,.88));border:2px solid #6f7781;box-shadow:8px 8px 0 #05070c,inset 0 0 0 3px #202a35;z-index:3}
+.kicker{font:bold 10px/1.5 monospace;letter-spacing:.28em;color:#d4a56b;text-transform:uppercase}
+h1{font-size:clamp(34px,5vw,58px);line-height:.88;letter-spacing:.025em;margin:12px 0 8px;text-transform:uppercase;color:#f1e7d0;text-shadow:3px 3px #654c3c,5px 5px #090b12}
+h1 span{display:block;color:#c98c5d;font-size:.57em;letter-spacing:.18em;margin-top:12px}
+.rule{height:3px;background:repeating-linear-gradient(90deg,#c58b5c 0 12px,transparent 12px 17px);margin:18px 0 20px;opacity:.8}
+.subtitle{font:11px/1.6 monospace;letter-spacing:.1em;color:#aab2b8;margin:0 0 18px;text-transform:uppercase}
+.buttons{display:grid;gap:10px}
+button{width:100%;min-height:48px;text-align:left;padding:0 16px;border:2px solid #68717b;background:#141e2a;color:#e8e1d1;font:bold 14px monospace;letter-spacing:.08em;text-transform:uppercase;box-shadow:4px 4px 0 #05070b;cursor:pointer}
+button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #05070b}
+button.primary{background:#9c6545;color:#fff0d6;border-color:#e0aa78}
+button .symbol{display:inline-block;width:25px;color:#d8a16c}
+.foot{display:flex;justify-content:space-between;gap:10px;margin-top:22px;color:#89929a;font:9px monospace;letter-spacing:.12em;text-transform:uppercase}
+.loading{display:none;position:fixed;z-index:5;inset:0;background:rgba(7,12,19,.96);align-items:center;justify-content:center;text-align:center;color:#eee8d8}
+.loadingbox{width:min(340px,78vw);padding:24px;border:2px solid #69737d;background:#101a27;box-shadow:7px 7px #05080d}
+.loadingtitle{font:bold 11px monospace;letter-spacing:.25em;color:#d4a56b}
+.loadingname{font:26px Georgia,serif;letter-spacing:.1em;margin:18px 0 8px}
+.loadingnote{font:10px monospace;color:#9da8ae;letter-spacing:.12em}
+.track{height:8px;margin-top:22px;border:1px solid #75808a;padding:1px}
+.fill{height:100%;width:0;background:#c58b5c}
+@media(orientation:portrait){.shade{background:linear-gradient(0deg,rgba(5,8,14,.98) 0%,rgba(5,8,14,.92) 40%,rgba(5,8,14,.18) 100%)}.menu{right:5%;left:5%;top:auto;bottom:5%;transform:none;width:auto;padding:17px 18px 14px}h1{font-size:clamp(34px,10vw,50px);margin:7px 0 5px}h1 span{margin-top:7px}.rule{margin:11px 0}.subtitle{margin-bottom:10px;font-size:9px}.buttons{gap:7px}button{min-height:42px;font-size:12px}.foot{margin-top:13px;font-size:8px}}
+@media(orientation:landscape) and (max-height:430px){.menu{right:4%;width:min(350px,43vw);padding:13px 18px}h1{font-size:clamp(30px,8vh,43px);margin:7px 0 4px}h1 span{margin-top:5px}.rule{margin:9px 0}.subtitle{margin-bottom:9px;font-size:9px}.buttons{gap:6px}button{min-height:38px;font-size:11px}.foot{margin-top:11px}}
 </style></head><body>
-<canvas id="scene"></canvas><section class="menu" id="menu"><div class="kicker">A small town mystery</div><h1>LAST<br>WITNESS</h1><p class="sub">ОДИН ГОРОД. МНОГО СЕКРЕТОВ.</p><button class="primary" id="start">▶ &nbsp; НОВАЯ ИГРА</button><button id="resume">↻ &nbsp; ПРОДОЛЖИТЬ</button></section>
-<div id="hud"><div class="hudtitle">LAST WITNESS / GREYBRIDGE</div><div class="controls"><button id="left">◀</button><button id="right">▶</button></div><div class="hint">ПЕРЕМЕЩЕНИЕ ПО УЛИЦЕ</div></div>
+<canvas id="scene"></canvas><div class="shade" id="shade"></div><div class="vignette" id="vignette"></div>
+<main class="menu" id="menu"><div class="kicker">A small town mystery</div><h1>LAST WITNESS<span>PIXEL DETECTIVE</span></h1><div class="rule"></div><p class="subtitle">Дождь не смывает чужие секреты.</p><div class="buttons">
+<button class="primary" id="new"><span class="symbol">▶</span> Новая игра</button>
+<button id="continue"><span class="symbol">↻</span> Продолжить</button>
+<button id="exit"><span class="symbol">×</span> Выход</button></div><div class="foot"><span>CASE FILE 001</span><span>GREYBRIDGE</span></div></main>
+<div class="loading" id="loading"><div class="loadingbox"><div class="loadingtitle">LAST WITNESS / GREYBRIDGE</div><div class="loadingname" id="loadname">ЗАГРУЗКА ГОРОДА</div><div class="loadingnote" id="loadnote">ПОДГОТОВКА УЛИЦЫ...</div><div class="track"><div class="fill" id="fill"></div></div></div></div>
 <script>
-(()=>{'use strict';const c=document.getElementById('scene'),g=c.getContext('2d'),W=480,H=270;c.width=W;c.height=H;
-const R=(x,y,w,h,k)=>{g.fillStyle=k;g.fillRect(x|0,y|0,Math.max(1,w|0),Math.max(1,h|0))},P=(a,k)=>{g.fillStyle=k;g.beginPath();g.moveTo(...a[0]);a.slice(1).forEach(p=>g.lineTo(...p));g.closePath();g.fill()},L=(x,y,X,Y,k)=>{g.strokeStyle=k;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()};
-let mode='menu',px=225,cam=0,keys={left:false,right:false},last=0;
-const houses=[
-[0,116,102,0,'#a16d56','#394047'],[121,108,95,1,'#b58d6d','#48433e'],[234,132,110,2,'#858d83','#374148'],[371,111,97,3,'#9b7058','#41464a'],[487,124,105,1,'#b7a181','#45413b'],[616,115,98,0,'#925d4c','#343d43'],[737,139,113,2,'#92998e','#3b4448'],[882,108,98,3,'#b58b69','#4a413b'],[996,128,107,0,'#a36e56','#384148'],[1130,117,101,1,'#829087','#3a4248'],[1254,139,114,2,'#b39a7b','#4a443d'],[1400,113,98,3,'#965f4e','#353e43'],[1519,130,108,1,'#a18c76','#3b4247'],[1655,115,96,0,'#7c8980','#374047'],[1775,135,110,2,'#a8785b','#41454a']];
-function win(x,y,w,h,lit){R(x-2,y-2,w+4,h+4,'#423d37');R(x,y,w,h,'#172631');R(x+2,y+2,w-4,h-4,lit?'#c29a68':'#59666a');R(x+w/2-1,y,2,h,'#d0b38c');R(x,y+h/2-1,w,2,'#d0b38c');R(x-3,y+h,w+6,3,'#665342')}
-function house(b){let [wx,w,h,t,col,roof]=b,x=wx-cam,y=163-h;if(x+w<0||x>W)return;
-R(x+3,y+10,w-5,h-10,col);R(x+w-7,y+10,7,h-10,'#343c3d');
-for(let yy=y+25;yy<160;yy+=9){L(x+5,yy,x+w-9,yy,'#634f43');for(let xx=x+8+((yy/9|0)%2)*8;xx<x+w-10;xx+=18)R(xx,yy-3,1,1,'#d1a68a')}
-if(t===0)P([[x-4,y+12],[x+w/2,y-12],[x+w+4,y+12]],roof);else if(t===1){P([[x-3,y+9],[x+10,y-4],[x+w-8,y-4],[x+w+3,y+9]],roof);R(x+8,y+5,w-16,5,'#62554a')}else if(t===2){R(x-3,y+1,w+6,9,roof);R(x+7,y-4,w-14,6,'#666057')}else{P([[x-3,y+9],[x+15,y-7],[x+w-12,y-7],[x+w+3,y+9]],roof);R(x+10,y+8,w-20,4,'#5b5148')}
-R(x-2,y+10,w+4,4,'#d0b18a');R(x,y+15,w,2,'#594a40');
-let n=w>125?3:2,ww=15,sp=(w-n*ww)/(n+1);for(let i=0;i<n;i++)win(x+sp+(ww+sp)*i,y+29,ww,23,((wx/100|0)+i)%4===0);
-if(t===2){R(x+12,y+80,w-24,34,'#51483e');R(x+16,y+83,w-32,26,'#1d2b34');R(x+20,y+86,w-40,20,'#6e7775');R(x+w/2-2,y+83,4,26,'#c7a77e')}else{win(x+12,y+79,18,26,(wx/130|0)%3===0);win(x+w-31,y+79,18,26,(wx/90|0)%4===0)}
-let dx=x+w/2-8;R(dx-2,145,20,19,'#443a32');R(dx,147,16,17,'#28323a');R(dx+3,150,10,14,t===0?'#875e48':'#927252');R(dx+11,155,2,2,'#e1bd7c');R(dx-4,164,24,3,'#d2b18a');
-if(t===0||t===1){R(x+w-22,y-18,12,23,'#754e40');R(x+w-24,y-20,16,4,'#51463f')}
+(()=>{'use strict';
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d',{alpha:false}),W=480,H=270;
+canvas.width=W;canvas.height=H;const c=ctx;
+const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.floor(x),Math.floor(y),Math.ceil(w),Math.ceil(h))};
+const poly=(pts,col)=>{c.fillStyle=col;c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();c.fill()};
+const line=(x,y,X,Y,col,width=1)=>{c.strokeStyle=col;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()};
+let mode='menu',cam=0,playerX=240,targetX=240,last=0,walk=0,loadStart=0;
+const worldWidth=2020;
+const palette=[
+{w:116,h:108,t:0,wall:'#b9a17e',shadow:'#776957',roof:'#4b4540',trim:'#e0cba5',door:'#34413d'},
+{w:108,h:96,t:1,wall:'#a66f5c',shadow:'#714d43',roof:'#48423d',trim:'#d8ad8d',door:'#34414a'},
+{w:132,h:119,t:2,wall:'#929b8d',shadow:'#5e6a62',roof:'#4a4b46',trim:'#d0c7a8',door:'#39464a'},
+{w:111,h:103,t:3,wall:'#c09a75',shadow:'#80644f',roof:'#51473e',trim:'#e5c69c',door:'#3b4543'},
+{w:124,h:111,t:1,wall:'#8e9b9b',shadow:'#596c70',roof:'#454a4a',trim:'#d4d0b8',door:'#37434a'},
+{w:115,h:99,t:0,wall:'#b17b62',shadow:'#755344',roof:'#4b403c',trim:'#e0b58f',door:'#394344'},
+{w:139,h:123,t:2,wall:'#c2ad8d',shadow:'#80745f',roof:'#4b4842',trim:'#e5d4b5',door:'#46504a'},
+{w:108,h:101,t:3,wall:'#9b7868',shadow:'#70564d',roof:'#46413d',trim:'#d2b195',door:'#344148'},
+{w:128,h:115,t:1,wall:'#a6a18b',shadow:'#6e7062',roof:'#494640',trim:'#ded0ae',door:'#384347'},
+{w:118,h:105,t:0,wall:'#a96d58',shadow:'#744c40',roof:'#4b413c',trim:'#d8a989',door:'#344047'},
+{w:134,h:118,t:2,wall:'#89988f',shadow:'#596960',roof:'#444a45',trim:'#d0c6a9',door:'#39464a'},
+{w:112,h:102,t:3,wall:'#c2a17d',shadow:'#83705b',roof:'#50463e',trim:'#e6cba8',door:'#3d4744'}
+];
+const houses=[];let hx=-18;for(let i=0;i<palette.length;i++){const p=palette[i];houses.push({...p,x:hx,seed:i});hx+=p.w+25}
+for(let i=0;i<3;i++){const p=palette[(i+2)%palette.length];houses.push({...p,x:hx,seed:i+12});hx+=p.w+25}
+function menuBackground(){
+ rect(0,0,W,H,'#101b28');
+ for(let i=0;i<14;i++){let x=i*38-8,h=45+(i*29%67);rect(x,116-h,31,h,'#172535');rect(x+4,120-h,23,5,'#253446');for(let yy=128-h;yy<112;yy+=12)for(let xx=x+5;xx<x+27;xx+=9)rect(xx,yy,4,5,(i+yy)%3?'#8a775b':'#35495a')}
+ rect(0,0,W,90,'#121d2b');rect(0,88,W,4,'#1c2936');
+ rect(0,70,176,139,'#27313a');rect(0,70,176,8,'#46505a');rect(8,82,160,5,'#171f29');
+ for(let row=0;row<3;row++)for(let col=0;col<4;col++){let x=14+col*38,y=94+row*32;rect(x,y,24,20,'#101b27');rect(x+2,y+2,20,16,(row+col)%3===0?'#c08b58':'#42515b');rect(x+10,y+2,3,16,'#202d38');rect(x+2,y+8,20,2,'#202d38')}
+ rect(0,194,176,15,'#151e28');rect(21,174,42,35,'#171d25');rect(26,179,32,25,'#4d3b31');rect(30,183,24,17,'#bd8753');
+ rect(177,96,145,113,'#1a2631');rect(190,107,116,102,'#111a25');rect(204,119,83,90,'#202b34');
+ rect(0,209,W,61,'#171e27');rect(0,209,W,5,'#59606a');rect(0,217,W,2,'#29333e');
+ for(let i=0;i<12;i++){let x=(i*47+13)%470,y=224+(i*17%37);rect(x,y,20+(i%3)*8,2,'#45505a');rect(x+5,y+3,10,1,'#76808a')}
+ rect(322,81,158,128,'#30363a');rect(322,81,158,8,'#62605a');rect(333,94,135,6,'#1c252d');rect(330,103,143,3,'#9b7958');
+ rect(342,112,49,65,'#111b24');rect(346,116,41,57,'#b17b4d');rect(350,120,33,49,'#273744');rect(365,120,3,49,'#c38b57');
+ rect(402,111,58,66,'#101b25');rect(406,115,50,58,'#b18a5d');rect(410,119,42,50,'#34414a');rect(429,119,3,50,'#d0a16a');
+ rect(333,181,137,28,'#171f28');rect(345,185,113,19,'#9a6243');rect(349,188,105,12,'#d1a16e');
+ for(let i=0;i<8;i++)rect(331+i*18,103,9,7,i%2?'#9b6b4d':'#d0a06d');
+ rect(298,53,4,157,'#68717a');rect(286,55,18,4,'#68717a');rect(283,55,9,5,'#e0b87d');
+ rect(366,69,3,30,'#8a8b83');rect(351,76,34,22,'#1a2028');rect(354,79,28,16,'#b17a50');rect(357,82,22,10,'#202b36');
+ rect(102,74,3,100,'#69717a');rect(102,93,61,3,'#69717a');rect(102,124,61,3,'#69717a');rect(102,155,61,3,'#69717a');for(let i=0;i<6;i++)rect(105+i*10,93,2,65,'#59646e');
+ for(let i=0;i<18;i++){let x=(i*31+12)%470,y=212+(i*11%54);rect(x,y,2+(i%3),1,'#b18b67')}
 }
-function sky(){R(0,0,W,H,'#192634');R(0,0,W,55,'#1d2c3a');R(0,30,W,28,'#243340');R(0,57,W,22,'#202e39');
-for(let i=0;i<20;i++){let x=i*29-cam*.15%29,h=23+i*17%28;R(x,116-h,24,h,'#2b3a43');R(x+4,111-h,4,9,'#35454b');for(let y=91-h;y<109-h;y+=10)R(x+7,y,4,5,'#59645f')}
-R(0,115,W,46,'#35443d');for(let i=0;i<23;i++){let x=i*25-cam*.2%25;R(x,130+i%3*2,18,26,'#3e5245');R(x+3,125+i%3*2,12,6,'#56654f')}}
-function props(){for(let x=90;x<1900;x+=250){let s=x-cam;if(s< -15||s>W+15)continue;R(s,78,2,85,'#343d42');R(s-5,76,12,3,'#4b5557');R(s-5,69,12,8,'#d0ad78');R(s-3,71,8,3,'#f1d39a');R(s-2,164,7,3,'#353a3b')}
-for(let x=175;x<1850;x+=365){let s=x-cam;if(s< -30||s>W+30)continue;R(s,139,18,23,'#42504c');R(s-2,136,22,5,'#58635a');R(s+2,143,14,16,'#303b3d')}
-for(let x=330;x<1800;x+=420){let s=x-cam;if(s< -25||s>W+25)continue;R(s,121,4,42,'#51483b');for(let i=0;i<7;i++)R(s+(i*13%25)-12,104+i*3,12,10,['#3d5147','#465a4b','#52624d'][i%3])}}
-function ground(){R(0,158,W,12,'#29323a');P([[0,164],[W,164],[W,219],[0,212]],'#77766c');P([[0,164],[W,164],[W,171],[0,169]],'#aaa18c');
-for(let x=-(cam%34);x<W+40;x+=34){L(x,171,x+2,211,'#5d625f');L(x+2,187,x+33,187,'#858276');L(x+2,205,x+33,205,'#62645f')}
-P([[0,211],[W,219],[W,225],[0,217]],'#b4aa91');L(0,217,W,225,'#e0d1b3');P([[0,217],[W,225],[W,270],[0,270]],'#303941');
-for(let i=0;i<30;i++){let x=i*67-cam*.65%67,y=230+i*13%34;R(x,y,13+i%4*4,1,'#566068');R(x+4,y+3,7,1,'#414d56')}
-for(let i=0;i<16;i++)R(i*41-cam*.8%41,225+i%4*9,2,1,'#c2a47e')}
-function player(){let x=px-cam,y=177;R(x-4,y-15,9,5,'#252d33');R(x-3,y-20,8,6,'#bd956c');R(x-5,y-23,12,3,'#242a2f');R(x-7,y-18,15,3,'#242a2f');R(x-6,y-11,13,16,'#34404a');R(x-9,y-9,4,12,'#29343d');R(x+6,y-9,4,12,'#29343d');R(x-4,y-5,9,11,'#8a654b');R(x-6,y+4,5,8,'#252d34');R(x+2,y+4,5,8,'#252d34');R(x-7,y+11,7,3,'#171e25');R(x+1,y+11,8,3,'#171e25');}
-function render(){sky();houses.forEach(house);props();ground();player();let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'rgba(5,9,14,.02)');gr.addColorStop(1,'rgba(5,9,14,.24)');g.fillStyle=gr;g.fillRect(0,0,W,H)}
-function resize(){let s=Math.min(innerWidth/W,innerHeight/H);c.style.width=W*s+'px';c.style.height=H*s+'px';c.style.left=(innerWidth-W*s)/2+'px';c.style.top=(innerHeight-H*s)/2+'px'}
-function frame(t){let dt=Math.min(.04,(t-last)/1000||0);last=t;if(mode==='game'){if(keys.left)px-=90*dt;if(keys.right)px+=90*dt;px=Math.max(15,Math.min(1860,px));cam=Math.max(0,Math.min(1400,px-240))}render();requestAnimationFrame(frame)}
-function start(){mode='game';document.getElementById('menu').style.display='none';document.getElementById('hud').style.display='block';px=225;cam=0}
-document.getElementById('start').onclick=start;document.getElementById('resume').onclick=start;
-for(let d of ['left','right']){let b=document.getElementById(d);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[d]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[d]=false))}
-addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;if(e.key==='ArrowRight'||e.key==='d')keys.right=true});addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;if(e.key==='ArrowRight'||e.key==='d')keys.right=false});addEventListener('resize',resize);resize();requestAnimationFrame(frame);
+function windowFrame(x,y,w,h,style,lit,trim){
+ rect(x-3,y-3,w+6,h+6,'#403d37');rect(x,y,w,h,'#182633');rect(x+2,y+2,w-4,h-4,lit?'#c49a68':'#53636a');
+ if(style===0){rect(x+w/2-2,y+1,3,h-2,trim);rect(x+1,y+h*.52,w-2,3,trim)}
+ else if(style===1){rect(x+2,y+2,w-4,3,trim);rect(x+2,y+h-5,w-4,3,trim);rect(x+w/2-1,y+2,2,h-4,trim)}
+ else {rect(x+2,y+2,w-4,h-4,'#243541');rect(x+4,y+4,w-8,h-8,lit?'#bd986c':'#56666a');rect(x+w/2-1,y+2,2,h-4,trim);rect(x+2,y+h/2,w-4,2,trim)}
+ if(style===1){rect(x-4,y+h+1,w+8,4,'#715b49');for(let i=0;i<w;i+=5)rect(x+i,y+h+1,2,3,'#9a7658')}
+ else rect(x-3,y+h,w+6,3,'#725b48');
+}
+function drawHouse(b){
+ const x=b.x-cam,y=157-b.h,w=b.w,h=b.h;if(x+w< -5||x>W+5)return;
+ const top=y+9;
+ // shadow behind the building, then facade down to its true pavement line
+ rect(x+7,top+7,w-5,h-10,'#202a2d');rect(x+2,top,w-6,h-2,b.wall);rect(x+w-9,top+3,7,h-5,b.shadow);
+ // masonry bands and subtle brick joints
+ rect(x+2,top+5,w-7,4,b.trim);rect(x+2,top+31,w-7,2,b.shadow);
+ for(let yy=top+42;yy<154;yy+=13){line(x+6,yy,x+w-10,yy,b.shadow);for(let xx=x+9+((yy/13|0)%2)*12;xx<x+w-12;xx+=25)rect(xx,yy-3,2,2,b.trim)}
+ // distinct roof silhouettes
+ if(b.t===0){poly([[x-5,top+4],[x+13,top-9],[x+w-15,top-9],[x+w+5,top+4]],b.roof);rect(x-3,top+3,w+6,5,b.trim);rect(x+w-26,top-24,9,19,'#76564a');rect(x+w-29,top-26,15,4,'#5b5148')}
+ if(b.t===1){poly([[x-4,top+7],[x+14,top-7],[x+w-12,top-7],[x+w+4,top+7]],b.roof);rect(x-2,top+6,w+4,5,b.trim);rect(x+9,top-2,w-18,3,'#776b5a')}
+ if(b.t===2){rect(x-4,top-8,w+8,12,b.roof);rect(x+7,top-13,w-14,6,'#62594e');rect(x-2,top+3,w+4,5,b.trim);rect(x+w-30,top-26,10,20,'#786054')}
+ if(b.t===3){poly([[x-4,top+6],[x+18,top-11],[x+w-17,top-11],[x+w+4,top+6]],b.roof);rect(x-2,top+5,w+4,5,b.trim);rect(x+7,top+1,w-14,3,'#776554')}
+ // upper windows: styles, sizes and spacing intentionally vary by building
+ const upperY=top+23;
+ if(b.seed%3===0){windowFrame(x+13,upperY,18,25,0,b.seed%4===0,b.trim);windowFrame(x+w-35,upperY+3,22,28,2,b.seed%2===0,b.trim)}
+ else if(b.seed%3===1){windowFrame(x+16,upperY,25,27,1,b.seed%4===1,b.trim);windowFrame(x+w-43,upperY,25,27,0,b.seed%3===1,b.trim)}
+ else {windowFrame(x+12,upperY+3,18,24,2,false,b.trim);windowFrame(x+w/2-10,upperY-1,20,28,0,true,b.trim);windowFrame(x+w-31,upperY+3,18,24,1,false,b.trim)}
+ // a few small curtains and flower boxes
+ if(b.seed%2===0){rect(x+18,upperY+6,4,12,'#d9c7a1');rect(x+w-30,upperY+8,4,12,'#d9c7a1')}
+ // ground floor windows, never hidden behind the pavement
+ const gy=top+68;
+ windowFrame(x+10,gy,19,25,1,b.seed%5===0,b.trim);
+ if(b.seed%3!==0)windowFrame(x+w-30,gy+2,19,23,2,b.seed%4===0,b.trim);
+ // clearly visible front door, frame, step and brass handle
+ const dw=b.seed%3===0?19:22,dx=x+w/2-dw/2,dy=top+61;
+ rect(dx-4,dy-4,dw+8,dy+0<157?42:42,'#51483e');rect(dx,dy,dw,38,b.door);rect(dx+3,dy+3,dw-6,32,b.seed%2?'#785743':'#8c684e');
+ rect(dx+dw-6,dy+18,2,2,'#e1bd79');rect(dx+4,dy+5,dw-8,2,'#b28b66');rect(dx-5,dy+37,dw+10,4,'#d1b995');rect(dx-8,dy+41,dw+16,3,'#746555');
+ if(b.seed%4===1){rect(dx+dw+9,dy+7,3,26,'#d3c09c');rect(dx+dw+5,dy+6,11,3,'#e0cda9')}
+ // porch lamps and flower pots give the street a lived-in British terrace feel
+ rect(x+6,top+61,4,8,'#333b3a');rect(x+5,top+60,6,3,'#d5a96f');
+ if(b.seed%2===0){rect(x+8,top+97,13,5,'#765646');rect(x+10,top+93,9,5,'#50694e');rect(x+13,top+90,5,4,'#71875b')}
+ // downpipe and drain
+ rect(x+w-7,top+8,3,Math.max(1,145-top),'#64594c');rect(x+w-9,151,7,3,'#514a42');
+}
+function drawSky(){
+ rect(0,0,W,H,'#1b2a38');rect(0,0,W,64,'#1b2a38');rect(0,64,W,30,'#233441');
+ for(let i=0;i<18;i++){const x=((i*43-cam*.12)%W+W)%W,h=20+(i*19%35);rect(x,111-h,33,h,'#2b3b44');rect(x+5,108-h,5,7,'#3b4b50');for(let yy=91-h;yy<107-h;yy+=11)rect(x+9,yy,4,5,'#59665e')}
+ rect(0,116,W,43,'#35463d');
+ for(let i=0;i<24;i++){let x=((i*23-cam*.18)%W+W)%W;rect(x,131+i%3*2,18,25,'#3c5143');rect(x+3,126+i%3*2,12,7,'#52634d')}
+}
+function drawStreetFurniture(){
+ for(let wx=95;wx<worldWidth;wx+=260){let x=wx-cam;if(x< -20||x>W+20)continue;
+ // Victorian lamp post
+ rect(x,80,3,78,'#3c4444');rect(x-5,77,13,4,'#59615d');rect(x-4,69,11,9,'#c7a16d');rect(x-2,71,7,4,'#f1d4a0');rect(x-5,66,13,3,'#514c43');rect(x-1,158,6,3,'#353c3a')}
+ for(let wx=205;wx<worldWidth;wx+=395){let x=wx-cam;if(x< -20||x>W+20)continue;rect(x,145,18,15,'#46564a');rect(x-2,142,22,4,'#596958');rect(x+2,148,14,10,'#303c37')}
+}
+function drawGround(){
+ // Narrower pavement, with a visible top plane and a clean curb.
+ rect(0,158,W,5,'#303b3c');poly([[0,162],[W,162],[W,204],[0,201]],'#858477');
+ poly([[0,162],[W,162],[W,169],[0,167]],'#b7ad94');
+ for(let wx=Math.floor(cam/34)*34-34;wx<cam+W+40;wx+=34){let x=wx-cam;line(x,170,x+1,200,'#6b6c63');line(x+2,185,x+32,185,'#969181');line(x+2,197,x+32,197,'#74766d')}
+ poly([[0,201],[W,204],[W,210],[0,207]],'#c4b89c');line(0,207,W,210,'#e0d1b3',1);
+ // Road is textured in world coordinates, so the pattern scrolls naturally without changing.
+ rect(0,210,W,60,'#303b43');
+ for(let wx=Math.floor(cam/71)*71-71;wx<cam+W+80;wx+=71){const x=wx-cam;const yy=221+((wx/71|0)%4)*8;line(x,yy,x+18,yy,'#48555b',1);line(x+6,yy+3,x+14,yy+3,'#3d4b52',1);rect(x+42,235+((wx/71|0)%3)*7,3,1,'#9a896d')}
+ for(let wx=20;wx<worldWidth;wx+=173){let x=wx-cam;if(x>-2&&x<W+2)rect(x,215,2,1,'#a78e6a')}
+}
+function drawPlayer(){
+ const x=playerX-cam,base=190,phase=Math.sin(walk*11),step=mode==='game'&&Math.abs(targetX-playerX)>1;
+ // shadow, coat, head and hat
+ rect(x-8,base+8,17,3,'#59605a');rect(x-5,base-27,10,6,'#202831');rect(x-4,base-34,9,8,'#c49a73');rect(x-7,base-38,15,4,'#242a2e');rect(x-9,base-35,18,3,'#242a2e');
+ rect(x-7,base-26,14,22,'#34414a');rect(x-8,base-23,4,15,'#28343b');rect(x+4,base-23,4,15,'#28343b');rect(x-5,base-13,10,7,'#8b654c');
+ const leg=Math.round(phase*2)*(step?1:0);rect(x-5+leg,base-5,5,12,'#252d34');rect(x+1-leg,base-5,5,12,'#252d34');rect(x-7+leg,base+6,7,3,'#171e25');rect(x-1-leg,base+6,8,3,'#171e25');
+}
+function gameScene(){
+ drawSky();houses.forEach(drawHouse);drawStreetFurniture();drawGround();drawPlayer();
+ const shade=c.createLinearGradient(0,0,0,H);shade.addColorStop(0,'rgba(4,8,13,.02)');shade.addColorStop(1,'rgba(4,8,13,.18)');c.fillStyle=shade;c.fillRect(0,0,W,H);
+}
+let rain=Array.from({length:58},(_,i)=>({x:(i*83)%W,y:(i*47)%H,s:2+i%4}));
+function drawMenu(){menuBackground();for(const d of rain){rect(d.x,d.y,1,d.s,'#71818d');d.x-=.45;d.y+=2.2;if(d.y>H){d.y=-4;d.x=Math.random()*W}if(d.x<0)d.x=W}}
+function resize(){const s=Math.min(innerWidth/W,innerHeight/H);canvas.style.width=W*s+'px';canvas.style.height=H*s+'px';canvas.style.left=(innerWidth-W*s)/2+'px';canvas.style.top=(innerHeight-H*s)/2+'px'}
+function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;if(mode==='game'){const diff=targetX-playerX;if(Math.abs(diff)>1){playerX+=Math.sign(diff)*Math.min(Math.abs(diff),112*dt);walk+=dt*8}else{playerX=targetX;walk=0}cam=Math.max(0,Math.min(worldWidth-W,playerX-240));gameScene()}else drawMenu();requestAnimationFrame(frame)}
+function showLoading(title,note){mode='loading';document.getElementById('menu').style.display='none';document.getElementById('shade').style.display='none';document.getElementById('vignette').style.display='none';const box=document.getElementById('loading');box.style.display='flex';document.getElementById('loadname').textContent=title;document.getElementById('loadnote').textContent=note;document.getElementById('fill').style.width='0%';loadStart=performance.now();function tick(now){let p=Math.min(1,(now-loadStart)/1350);document.getElementById('fill').style.width=(p*100)+'%';if(p<1)requestAnimationFrame(tick);else{box.style.display='none';mode='game';playerX=225;targetX=225;cam=0}}requestAnimationFrame(tick)}
+document.getElementById('new').addEventListener('click',()=>showLoading('ЗАГРУЗКА ГОРОДА','ПОДГОТОВКА УЛИЦЫ...'));
+document.getElementById('continue').addEventListener('click',()=>showLoading('ЗАГРУЗКА СОХРАНЕНИЯ','ПОИСК ПОСЛЕДНЕГО ДЕЛА...'));
+document.getElementById('exit').addEventListener('click',()=>{if(window.NativeApp&&NativeApp.exitApp)NativeApp.exitApp()});
+canvas.addEventListener('pointerdown',e=>{if(mode!=='game')return;const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;targetX=Math.max(12,Math.min(worldWidth-12,cam+x))});
+addEventListener('resize',resize);resize();requestAnimationFrame(frame);
 })();
 </script></body></html>
