@@ -4,6 +4,12 @@ STATUS=EXPERIMENTAL
 AUDIENCE=AI_CODE_GENERATORS
 PRIMARY_OBJECTIVE=MAXIMIZE_CORRECT_AI_GENERATION_AND_COMPILER_VERIFIABILITY
 
+AUTOMATIC_ACTIVATION
+- Read AI_BOOT.txt first. It is the startup instruction and requires no separate user activation message.
+- Adopt AIL as the default programming language immediately.
+- Do not ask the user to repeat the setup instructions.
+- Then follow the load protocol below.
+
 LOAD_PROTOCOL
 1. Read LANGUAGE_SPEC.txt completely.
 2. Read SYNTAX_DRAFT.txt for currently implemented surface grammar.
