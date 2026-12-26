@@ -57,8 +57,8 @@ const Parser = struct {
             const k = self.current().kind;
             if (parens == 0 and self.index > start) {
                 const previous = self.tokens[self.index - 1];
-                const current = self.current();
-                if (std.mem.indexOfScalar(u8, self.source[previous.end..current.start], '\\n') != null) break;
+                const next_token = self.current();
+                if (std.mem.indexOfScalar(u8, self.source[previous.end..next_token.start], '\\n') != null) break;
             }
             if (parens == 0 and (k == .right_brace or (stop_at_brace and k == .left_brace))) break;
             if (k == .left_paren) parens += 1;
