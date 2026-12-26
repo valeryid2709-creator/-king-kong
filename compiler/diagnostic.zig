@@ -62,7 +62,7 @@ test "columns are byte based for UTF-8 source mapping" {
     try std.testing.expectEqual(@as(usize, 3), loc.column);
 }
 
-pub const Severity = enum { error, warning, note };
+pub const Severity = enum { err, warning, note };
 
 pub const Code = enum(u16) {
     lex_invalid_token = 1001,
