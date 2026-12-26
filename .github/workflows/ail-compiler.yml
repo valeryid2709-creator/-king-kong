@@ -19,4 +19,4 @@ jobs:
         with:
           version: 0.14.1
       - name: Test lexer
-        run: zig test compiler/lexer.zig
+        run: zig test compiler/parser.zig
