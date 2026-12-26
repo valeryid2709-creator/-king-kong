@@ -13,7 +13,7 @@ pub const ParseError = enum {
 
 pub const Result = struct {
     function_count: usize,
-    error: ?ParseError,
+    parse_error: ?ParseError,
     error_offset: usize,
 };
 
@@ -59,7 +59,7 @@ pub fn parse(tokens: []const lexer.Token) Result {
         functions += 1;
     }
 
-    return .{ .function_count = functions, .error = null, .error_offset = 0 };
+    return .{ .function_count = functions, .parse_error = null, .error_offset = 0 };
 }
 
 fn offset(tokens: []const lexer.Token, index: usize) usize {
@@ -68,7 +68,7 @@ fn offset(tokens: []const lexer.Token, index: usize) usize {
 }
 
 fn fail(count: usize, err: ParseError, at: usize) Result {
-    return .{ .function_count = count, .error = err, .error_offset = at };
+    return .{ .function_count = count, .parse_error = err, .error_offset = at };
 }
 
 test "parses multiple function shells" {
@@ -76,7 +76,7 @@ test "parses multiple function shells" {
     const lexed = try lexer.tokenize(std.testing.allocator, source);
     defer std.testing.allocator.free(lexed.tokens);
     const result = parse(lexed.tokens);
-    try std.testing.expectEqual(@as(?ParseError, null), result.error);
+    try std.testing.expectEqual(@as(?ParseError, null), result.parse_error);
     try std.testing.expectEqual(@as(usize, 2), result.function_count);
 }
 
@@ -85,8 +85,8 @@ test "reports missing function name at exact byte" {
     const lexed = try lexer.tokenize(std.testing.allocator, source);
     defer std.testing.allocator.free(lexed.tokens);
     const result = parse(lexed.tokens);
-    try std.testing.expectEqual(ParseError.expected_name, result.error.?);
-    try std.testing.expectEqual(@as(usize, 3), result.error_offset);
+    try std.testing.expectEqual(ParseError.expected_name, result.parse_error.?);
+    try std.testing.expectEqual(@as(usize, 3), result.parse_error_offset);
 }
 
 test "reports unclosed function body" {
@@ -94,5 +94,5 @@ test "reports unclosed function body" {
     const lexed = try lexer.tokenize(std.testing.allocator, source);
     defer std.testing.allocator.free(lexed.tokens);
     const result = parse(lexed.tokens);
-    try std.testing.expectEqual(ParseError.expected_right_brace, result.error.?);
+    try std.testing.expectEqual(ParseError.expected_right_brace, result.parse_error.?);
 }
