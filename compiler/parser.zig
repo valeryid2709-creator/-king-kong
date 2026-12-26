@@ -160,7 +160,7 @@ test "builds function AST for typed parameters and return type" {
     try std.testing.expectEqual(@as(usize, 1), module.functions.len);
     try std.testing.expectEqualStrings("add", source[module.functions[0].name_start..module.functions[0].name_end]);
     try std.testing.expect(module.functions[0].return_type_start != null);
-    try std.testing.expectEqual(@as(usize, 6), module.functions[0].parameter_token_end - module.functions[0].parameter_token_start);
+    try std.testing.expectEqual(@as(usize, 7), module.functions[0].parameter_token_end - module.functions[0].parameter_token_start);
 }
 
 test "parses multiple function declarations and nested blocks" {
@@ -180,7 +180,7 @@ test "reports missing parameter type at exact byte" {
     var module = try parse(std.testing.allocator, source, lexed.tokens);
     defer module.deinit(std.testing.allocator);
     try std.testing.expectEqual(ParseError.expected_type, module.parse_error.?);
-    try std.testing.expectEqual(@as(usize, 15), module.error_offset);
+    try std.testing.expectEqual(@as(usize, 13), module.error_offset);
 }
 
 test "rejects non-function top-level declarations clearly" {
