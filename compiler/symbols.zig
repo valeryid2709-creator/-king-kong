@@ -28,8 +28,8 @@ pub const Result = struct {
 /// Names remain source ranges so the compiler does not allocate copied strings.
 pub fn analyze(allocator: std.mem.Allocator, source: []const u8, tokens: []const lexer.Token, tree: statements.Tree) !Result {
     _ = tokens;
-    var symbols: std.ArrayList(Symbol).init(allocator);
-    errdefer symbols.deinit();
+    var symbols: std.ArrayList(Symbol) = .empty;
+    errdefer symbols.deinit(allocator);
 
     const root = tree.root orelse return .{
         .symbols = try allocator.alloc(Symbol, 0),
@@ -40,7 +40,7 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8, tokens: []const
     var next_scope_id: usize = 0;
     const duplicate = try walkBlock(allocator, &symbols, source, tree, root, 0, &next_scope_id);
     return .{
-        .symbols = try symbols.toOwnedSlice(),
+        .symbols = try symbols.toOwnedSlice(allocator),
         .error_kind = if (duplicate) |_| .duplicate_declaration else null,
         .error_offset = duplicate orelse 0,
     };
@@ -73,7 +73,7 @@ fn walkBlock(
                 for (symbols.items) |existing| {
                     if (existing.scope_id == scope_id and sameName(source, existing, ns, ne)) return ns;
                 }
-                try symbols.append(.{
+                try symbols.append(allocator, .{
                     .name_start = ns,
                     .name_end = ne,
                     .kind = if (node.is_const) .constant else .variable,
