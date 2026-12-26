@@ -1,0 +1,5 @@
+project "HelloAIL"
+
+fn main() {
+    print("Hello, AIL!")
+}
