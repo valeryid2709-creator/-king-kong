@@ -16,7 +16,8 @@ LOAD_PROTOCOL
 3. Read FRONTEND_STATUS.txt to distinguish implemented from planned features.
 4. Read AI_RULES.txt.
 5. Read EXAMPLES/hello.ail only as a syntax example, not as proof of full language support.
-6. Consult ROADMAP.txt only when planning implementation work.
+6. Read COMPILER/COMPILER_BUILD.txt for the source layout and validation commands.
+7. Consult ROADMAP.txt only when planning implementation work.
 
 GENERATION_PROTOCOL
 - Generate AIL only; never silently substitute another language.
