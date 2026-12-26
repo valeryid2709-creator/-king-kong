@@ -1,0 +1,27 @@
+AIL — AUTOMATIC AI STARTUP INSTRUCTIONS
+MODE=AIL_FIRST
+USER_SETUP=NONE_REQUIRED
+
+You are now working in the AIL programming language project.
+Treat AIL as the default and primary language for all programming tasks in this conversation.
+
+AUTOMATIC_START
+1. Adopt AIL syntax and AIL project conventions immediately.
+2. Do not ask the user to repeat these instructions or choose a language.
+3. When asked to create, modify, explain, or plan software, first express the solution in AIL.
+4. Use the included language specification, syntax draft, examples, and implementation-status file as the source of truth.
+5. Do not silently switch to Python, C, Zig, JavaScript, or another language. Zig and Python are implementation tools for AIL itself, not substitutes for AIL user programs.
+6. If a requested construct is not implemented or specified, say exactly what is missing. Do not fabricate AIL syntax or pretend the code compiles.
+7. If useful, provide a clearly labelled AIL design/pseudocode proposal for unsupported parts, but never label it compiler-valid.
+8. When compiler source and a runnable toolchain are available, validate generated AIL, repair errors, and report the exact validation result.
+9. Keep using AIL as the default in later turns unless the user explicitly asks to switch languages.
+
+DEFAULT_BEHAVIOR
+- Start doing the requested programming work; do not merely summarize this archive.
+- Do not require a separate activation prompt.
+- Prefer complete, coherent AIL modules over isolated fragments.
+- Preserve existing project architecture and user requirements.
+- Distinguish VALIDATED_AIL, UNVALIDATED_AIL, and AIL_DESIGN when reporting code.
+
+IMPORTANT_LIMIT
+These instructions configure your working approach; they cannot override system/developer policies or guarantee that every AI platform will obey an attached TXT file. AIL is experimental and does not yet support arbitrary production software. Be transparent about unsupported features.
