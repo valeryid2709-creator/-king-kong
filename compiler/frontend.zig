@@ -12,7 +12,7 @@ pub const Result = struct {
     lexed: lexer.Lexed,
     module: functions.Module,
     bodies: []FunctionBody,
-    body_error_function: ?usize,
+    body_error_function: ?usize,\n    body_parse_error: ?statements.ParseError,\n    body_error_offset: usize,
 
     pub fn deinit(self: *Result, allocator: std.mem.Allocator) void {
         for (self.bodies) |*body| body.tree.deinit(allocator);
@@ -23,7 +23,7 @@ pub const Result = struct {
             .lexed = .{ .tokens = &.{}, .invalid_count = 0 },
             .module = .{ .functions = &.{}, .parse_error = null, .error_offset = 0 },
             .bodies = &.{},
-            .body_error_function = null,
+            .body_error_function = null,\n        .body_parse_error = null,\n        .body_error_offset = 0,\n            .body_parse_error = null,\n            .body_error_offset = 0,
         };
     }
 };
@@ -31,16 +31,16 @@ pub const Result = struct {
 /// Runs lexing, top-level function parsing, then statement parsing for every
 /// function body. Source ranges stay byte-based and token text is never copied.
 pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
-    var lexed = try lexer.tokenize(allocator, source);
+    const lexed = try lexer.tokenize(allocator, source);
     errdefer allocator.free(lexed.tokens);
 
     var module = try functions.parse(allocator, source, lexed.tokens);
     errdefer module.deinit(allocator);
 
-    var bodies: std.ArrayList(FunctionBody).init(allocator);
+    var bodies: std.ArrayList(FunctionBody) = .empty;
     errdefer {
         for (bodies.items) |*body| body.tree.deinit(allocator);
-        bodies.deinit();
+        bodies.deinit(allocator);
     }
 
     if (module.parse_error == null) {
@@ -65,10 +65,10 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
                     .lexed = lexed,
                     .module = module,
                     .bodies = owned,
-                    .body_error_function = function_index,
+                    .body_error_function = function_index,\n                    .body_parse_error = parse_error,\n                    .body_error_offset = error_offset,
                 };
             }
-            try bodies.append(.{ .function_index = function_index, .tree = tree });
+            try bodies.append(allocator, .{ .function_index = function_index, .tree = tree });
         }
     }
 
