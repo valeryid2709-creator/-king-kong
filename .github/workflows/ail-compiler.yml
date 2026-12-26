@@ -18,5 +18,9 @@ jobs:
       - uses: mlugg/setup-zig@v2
         with:
           version: 0.14.1
-      - name: Test lexer
-        run: zig test compiler/lexer.zig\n          zig test compiler/parser.zig\n          zig test compiler/expression.zig\n          zig test compiler/diagnostic.zig
+      - name: Test compiler front end
+        run: |
+          zig test compiler/lexer.zig
+          zig test compiler/parser.zig
+          zig test compiler/expression.zig
+          zig test compiler/diagnostic.zig
