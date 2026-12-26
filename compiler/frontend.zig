@@ -37,7 +37,7 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
     var module = try functions.parse(allocator, source, lexed.tokens);
     errdefer module.deinit(allocator);
 
-    var bodies: std.ArrayList(FunctionBody) = .init(allocator);
+    var bodies: std.ArrayList(FunctionBody).init(allocator);
     errdefer {
         for (bodies.items) |*body| body.tree.deinit(allocator);
         bodies.deinit();
