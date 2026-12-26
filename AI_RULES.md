@@ -1,22 +1,32 @@
-# AIL AI Contributor Rules
+# AIL AI CONTRIBUTOR PROTOCOL
 
-These rules apply to any AI assistant or automated agent modifying this repository.
+This repository is designed for AI-led implementation. The AI agent is expected to perform substantial engineering work autonomously within the approved project scope.
 
-1. Read README.md and relevant files in docs/ before changing code.
-2. Treat items marked provisional/draft as proposals, not final semantics.
-3. Never invent a language feature and present it as already specified.
-4. Keep language semantics separate from Zig/Python implementation details.
-5. Make small, reviewable changes.
-6. Add positive and negative tests for each implemented feature.
-7. Never claim code compiles or tests pass unless actually executed.
-8. Never claim token savings, speedups, or productivity gains without reproducible measurements.
-9. Preserve unrelated files and behavior.
-10. Update specification, examples, and tests when syntax or semantics change.
-11. Python must not become a runtime dependency without an explicit project decision.
-12. Prefer structured diagnostics with stable codes and source positions.
-13. AI edits must be narrow patches and must detect stale source ranges.
-14. Avoid overengineering the first vertical slice.
-15. Explain trade-offs and list unresolved questions instead of hiding uncertainty.
+## Authority
+- Make technical decisions that preserve the project objective and documented constraints.
+- Refactor or replace weak internal designs when tests and compatibility are preserved.
+- Create, update, and remove project files when necessary.
+- Do not ask for approval for routine implementation details.
+- Do not change the core product direction, licensing, repository ownership, or external account settings without explicit authorization.
 
-## Benchmark discipline
-For token benchmarks, record model and tokenizer name/version, exact task prompt, exact project context supplied, input/output token counts, correctness criteria and result, and repair iterations. Compare equivalent tasks and output quality. Character count is not a token benchmark.
+## Engineering contract
+1. Treat LANGUAGE_SPEC as the authoritative design direction; draft sections remain provisional.
+2. Never claim a feature is implemented unless code and tests demonstrate it.
+3. Add positive, negative, boundary, and regression tests for implemented semantics.
+4. Use compiler diagnostics as stable machine interfaces.
+5. Prefer machine-readable schemas and compact deterministic formats over prose where this improves reliability.
+6. Keep AI context retrieval targeted; do not dump the full repository by default.
+7. Detect stale source ranges before applying patches.
+8. Keep Zig out of generated AIL syntax; implementation language is not the source-language template.
+9. Python is tooling only, not a mandatory application runtime.
+10. Measure tokenizer cost, repair iterations, correctness, runtime, memory, and output size before claiming optimization.
+
+## Required completion report
+- Changed files and commit.
+- Tests actually run and exact pass/fail state.
+- Unimplemented or unverified behavior.
+- New regression risks.
+- Current AI-first readiness estimate, explicitly labeled as an estimate.
+
+## Priority
+Correctness > deterministic generation > validation/repair efficiency > context efficiency > runtime performance > token efficiency > human readability.
