@@ -218,7 +218,7 @@ test "parses if else and while blocks" {
 }
 
 test "direct children remain linked across nested blocks" {
-    const source = "{ let a = 1 { let b = 2 } let c = 3 }";
+    const source = "{\n let a = 1\n { let b = 2 }\n let c = 3\n}";
     const l = try lexer.tokenize(std.testing.allocator, source);
     defer std.testing.allocator.free(l.tokens);
     var tree = try parse(std.testing.allocator, source, l.tokens);
