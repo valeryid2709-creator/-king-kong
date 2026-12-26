@@ -37,10 +37,10 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
     var module = try functions.parse(allocator, source, lexed.tokens);
     errdefer module.deinit(allocator);
 
-    var bodies: std.ArrayList(FunctionBody) = .empty;
+    var bodies = std.ArrayList(FunctionBody).init(allocator);
     errdefer {
         for (bodies.items) |*body| body.tree.deinit(allocator);
-        bodies.deinit(allocator);
+        bodies.deinit();
     }
 
     if (module.parse_error == null) {
@@ -68,14 +68,14 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
                     .body_error_function = function_index,\n                    .body_parse_error = parse_error,\n                    .body_error_offset = error_offset,
                 };
             }
-            try bodies.append(allocator, .{ .function_index = function_index, .tree = tree });
+            try bodies.append(.{ .function_index = function_index, .tree = tree });
         }
     }
 
     return .{
         .lexed = lexed,
         .module = module,
-        .bodies = try bodies.toOwnedSlice(allocator),
+        .bodies = try bodies.toOwnedSlice(),
         .body_error_function = null,
     };
 }
