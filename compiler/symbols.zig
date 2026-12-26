@@ -37,6 +37,8 @@ const Analyzer = struct {
     order: usize = 0,
     error_kind: ?ErrorKind = null,
     error_offset: usize = 0,
+    parameter_start: ?usize = null,
+    parameter_end: ?usize = null,
 
     fn sameName(self: *Analyzer, symbol: Symbol, start: usize, end: usize) bool {
         return std.mem.eql(u8, self.source[symbol.name_start..symbol.name_end], self.source[start..end]);
@@ -94,6 +96,14 @@ const Analyzer = struct {
         const scope_id = self.next_scope_id;
         self.next_scope_id += 1;
         try self.scope_parents.append(parent);
+        if (parent == null and self.parameter_start != null and self.parameter_end != null) {
+            var p = self.parameter_start.?;
+            while (p < self.parameter_end.?) : (p += 3) {
+                if (p + 1 >= self.parameter_end.? or self.tokens[p].kind != .identifier) break;
+                try self.declare(self.tokens[p].start, self.tokens[p].end, .parameter, depth, scope_id, parent);
+                if (self.error_kind != null) return;
+            }
+        }
         var child = self.tree.nodes[block_id].first_child;
         while (child) |id| {
             const node = self.tree.nodes[id];
@@ -127,10 +137,16 @@ const Analyzer = struct {
 /// Resolves local variable references in source order and checks lexical scopes.
 /// Function calls are left for the separate function-signature pass.
 pub fn analyze(allocator: std.mem.Allocator, source: []const u8, tokens: []const lexer.Token, tree: statements.Tree) !Result {
+    return analyzeWithParameters(allocator, source, tokens, tree, null, null);
+}
+
+pub fn analyzeWithParameters(allocator: std.mem.Allocator, source: []const u8, tokens: []const lexer.Token, tree: statements.Tree, parameter_start: ?usize, parameter_end: ?usize) !Result {
     var a = Analyzer{
         .allocator = allocator, .source = source, .tokens = tokens, .tree = tree,
         .symbols = std.ArrayList(Symbol).init(allocator),
         .scope_parents = std.ArrayList(?usize).init(allocator),
+        .parameter_start = parameter_start,
+        .parameter_end = parameter_end,
     };
     errdefer a.symbols.deinit();
     defer a.scope_parents.deinit();
@@ -219,4 +235,24 @@ test "rejects use before declaration" {
     var result = try analyze(std.testing.allocator, source, l.tokens, tree);
     defer result.deinit(std.testing.allocator);
     try std.testing.expectEqual(ErrorKind.unknown_identifier, result.error_kind.?);
+}
+
+test "function parameters are visible in body and conflict with local declarations" {
+    const source = "fn sum(a: number, b: number) { let total = a + b return total }";
+    const l = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(l.tokens);
+    var module = try @import("parser.zig").parse(std.testing.allocator, source, l.tokens);
+    defer module.deinit(std.testing.allocator);
+    const fn_decl = module.functions[0];
+    const open = fn_decl.body_token_start - 1;
+    const close = fn_decl.body_token_end;
+    const body = try std.testing.allocator.alloc(lexer.Token, close - open + 2);
+    defer std.testing.allocator.free(body);
+    @memcpy(body[0 .. close - open + 1], l.tokens[open .. close + 1]);
+    body[close - open + 1] = .{ .kind = .eof, .start = l.tokens[close].end, .end = l.tokens[close].end };
+    var tree = try statements.parse(std.testing.allocator, source, body);
+    defer tree.deinit(std.testing.allocator);
+    var good = try analyzeWithParameters(std.testing.allocator, source, l.tokens, tree, fn_decl.parameter_token_start, fn_decl.parameter_token_end);
+    defer good.deinit(std.testing.allocator);
+    try std.testing.expect(good.error_kind == null);
 }
