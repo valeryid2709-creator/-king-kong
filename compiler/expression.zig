@@ -25,13 +25,15 @@ pub const ParseError = enum {
 
 pub const Expression = struct {
     nodes: []Node,
+    arguments: []usize,
     root: ?usize,
     parse_error: ?ParseError,
     error_offset: usize,
 
     pub fn deinit(self: *Expression, allocator: std.mem.Allocator) void {
         allocator.free(self.nodes);
-        self.* = .{ .nodes = &.{}, .root = null, .parse_error = null, .error_offset = 0 };
+        allocator.free(self.arguments);
+        self.* = .{ .nodes = &.{}, .arguments = &.{}, .root = null, .parse_error = null, .error_offset = 0 };
     }
 };
 
@@ -40,6 +42,8 @@ const Parser = struct {
     source: []const u8,
     tokens: []const lexer.Token,
     nodes: []Node,
+    argument_roots: []usize,
+    argument_count: usize = 0,
     count: usize = 0,
     index: usize = 0,
 
@@ -111,11 +115,13 @@ const Parser = struct {
 
         while (self.current().kind == .left_paren) {
             self.index += 1;
-            const first = self.count;
+            const first = self.argument_count;
             var argc: usize = 0;
             if (self.current().kind != .right_paren) {
                 while (true) {
-                    _ = try self.expression(1);
+                    const argument_root = try self.expression(1);
+                    self.argument_roots[self.argument_count] = argument_root;
+                    self.argument_count += 1;
                     argc += 1;
                     if (self.current().kind == .comma) {
                         self.index += 1;
@@ -149,11 +155,13 @@ fn precedence(kind: lexer.Kind) u8 {
 /// Parses one expression. Node children and call arguments refer to indices
 /// in the returned node array. The source must outlive the returned AST.
 pub fn parse(allocator: std.mem.Allocator, source: []const u8, tokens: []const lexer.Token) !Expression {
-    if (tokens.len == 0) return .{ .nodes = try allocator.alloc(Node, 0), .root = null, .parse_error = .expected_expression, .error_offset = 0 };
-    var p = Parser{ .allocator = allocator, .source = source, .tokens = tokens, .nodes = try allocator.alloc(Node, tokens.len) };
+    if (tokens.len == 0) return .{ .nodes = try allocator.alloc(Node, 0), .arguments = try allocator.alloc(usize, 0), .root = null, .parse_error = .expected_expression, .error_offset = 0 };
+    var p = Parser{ .allocator = allocator, .source = source, .tokens = tokens, .nodes = try allocator.alloc(Node, tokens.len), .argument_roots = try allocator.alloc(usize, tokens.len) };
     errdefer allocator.free(p.nodes);
+    errdefer allocator.free(p.argument_roots);
     const root = p.expression(1) catch |err| {
         const compact = try allocator.realloc(p.nodes, p.count);
+        const compact_arguments = try allocator.realloc(p.argument_roots, p.argument_count);
         const parse_error: ParseError = switch (err) {
             error.InvalidToken => .invalid_token,
             error.ExpectedRightParen => .expected_right_paren,
@@ -161,7 +169,7 @@ pub fn parse(allocator: std.mem.Allocator, source: []const u8, tokens: []const l
             error.ExpectedCommaOrCallEnd => .expected_comma_or_call_end,
             else => .expected_expression,
         };
-        return .{ .nodes = compact, .root = null, .parse_error = parse_error, .error_offset = p.current().start };
+        return .{ .nodes = compact, .arguments = compact_arguments, .root = null, .parse_error = parse_error, .error_offset = p.current().start };
     };
     var parse_error: ?ParseError = null;
     var error_offset: usize = 0;
@@ -170,7 +178,8 @@ pub fn parse(allocator: std.mem.Allocator, source: []const u8, tokens: []const l
         error_offset = p.current().start;
     }
     const compact = try allocator.realloc(p.nodes, p.count);
-    return .{ .nodes = compact, .root = root, .parse_error = parse_error, .error_offset = error_offset };
+    const compact_arguments = try allocator.realloc(p.argument_roots, p.argument_count);
+    return .{ .nodes = compact, .arguments = compact_arguments, .root = root, .parse_error = parse_error, .error_offset = error_offset };
 }
 
 test "operator precedence builds multiplication below addition" {
@@ -215,4 +224,24 @@ test "reports trailing tokens" {
     var expr = try parse(std.testing.allocator, source, lexed.tokens);
     defer expr.deinit(std.testing.allocator);
     try std.testing.expectEqual(ParseError.trailing_tokens, expr.parse_error.?);
+}
+
+test "call argument roots remain correct with nested expressions" {
+    const source = "sum(1 + 2, max(3, 4), 5)";
+    const lexed = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(lexed.tokens);
+    var expr = try parse(std.testing.allocator, source, lexed.tokens);
+    defer expr.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(?ParseError, null), expr.parse_error);
+    const outer = expr.nodes[expr.root.?];
+    try std.testing.expectEqual(@as(usize, 3), outer.argument_count);
+    const first = outer.first_argument.?;
+    try std.testing.expectEqual(NodeKind.binary, expr.nodes[expr.arguments[first]].kind);
+    try std.testing.expectEqual(NodeKind.call, expr.nodes[expr.arguments[first + 1]].kind);
+    try std.testing.expectEqual(NodeKind.number, expr.nodes[expr.arguments[first + 2]].kind);
+    const inner = expr.nodes[expr.arguments[first + 1]];
+    try std.testing.expectEqual(@as(usize, 2), inner.argument_count);
+    const inner_first = inner.first_argument.?;
+    try std.testing.expectEqual(NodeKind.number, expr.nodes[expr.arguments[inner_first]].kind);
+    try std.testing.expectEqual(NodeKind.number, expr.nodes[expr.arguments[inner_first + 1]].kind);
 }
