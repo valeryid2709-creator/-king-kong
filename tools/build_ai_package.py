@@ -5,6 +5,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist" / "AIL_AI_PACKAGE.zip"
 FILES = [
+    ("AI_BOOT.txt", "package/AI_BOOT.txt"),
     ("START_HERE.txt", "package/START_HERE.txt"),
     ("LANGUAGE_SPEC.txt", "docs/CORE_SPEC.md"),
     ("SYNTAX_DRAFT.txt", "docs/SYNTAX_DRAFT.md"),
