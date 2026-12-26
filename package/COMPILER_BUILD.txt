@@ -1,0 +1,40 @@
+AIL COMPILER SOURCE AND VALIDATION GUIDE
+PACKAGE_PATH=COMPILER/
+
+This archive includes the current experimental Zig front-end source files.
+The source is included so an AI can inspect actual implementation details instead of relying only on prose documentation.
+
+TOOLCHAIN
+- Compiler implementation language: Zig.
+- CI currently targets Zig 0.14.1.
+- Python is used only for package construction and test orchestration; it is not required by ordinary AIL programs.
+- The archive does not bundle the Zig compiler executable or standard library.
+
+SOURCE_DEPENDENCIES
+- lexer.zig: tokenization and source spans.
+- parser.zig: top-level function declarations.
+- expression.zig: Pratt expression parser.
+- statements.zig: function-body statement parser.
+- symbols.zig: lexical scopes and local name resolution.
+- typecheck.zig: standalone expression type checker; not yet integrated with symbol types.
+- diagnostic.zig: source locations and stable diagnostic data types.
+- frontend.zig: integrated lexer, function parser, statement parser, and parameter-aware name analysis.
+
+VALIDATION
+From a directory containing the extracted COMPILER folder, run each module test with Zig 0.14.1:
+zig test COMPILER/lexer.zig
+zig test COMPILER/parser.zig
+zig test COMPILER/expression.zig
+zig test COMPILER/statements.zig
+zig test COMPILER/symbols.zig
+zig test COMPILER/typecheck.zig
+zig test COMPILER/diagnostic.zig
+zig test COMPILER/frontend.zig
+
+For a complete repository checkout, the GitHub Actions workflow is the authoritative integration check.
+Do not claim the compiler passed unless the commands were actually executed and their results are available.
+
+LIMITS
+- These files implement an experimental front end, not a complete compiler.
+- There is no executable AIL backend, optimizer, linker, or production runtime yet.
+- Do not infer support for a feature merely because its syntax appears in a draft.
