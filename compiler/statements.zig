@@ -1,0 +1,205 @@
+const std = @import("std");
+const lexer = @import("lexer.zig");
+
+pub const Kind = enum { block, variable, return_stmt, expression_stmt, if_stmt, while_stmt };
+pub const ParseError = enum { expected_statement, expected_name, expected_equal, expected_expression, expected_block, expected_right_brace, expected_condition, invalid_token };
+
+pub const Node = struct {
+    kind: Kind,
+    start: usize,
+    end: usize,
+    name_start: ?usize = null,
+    name_end: ?usize = null,
+    type_start: ?usize = null,
+    type_end: ?usize = null,
+    expression_start: ?usize = null,
+    expression_end: ?usize = null,
+    first_child: ?usize = null,
+    child_count: usize = 0,
+    is_const: bool = false,
+};
+
+pub const Tree = struct {
+    nodes: []Node,
+    root: ?usize,
+    parse_error: ?ParseError,
+    error_offset: usize,
+    pub fn deinit(self: *Tree, allocator: std.mem.Allocator) void {
+        allocator.free(self.nodes);
+        self.* = .{ .nodes = &.{}, .root = null, .parse_error = null, .error_offset = 0 };
+    }
+};
+
+const Parser = struct {
+    source: []const u8,
+    tokens: []const lexer.Token,
+    nodes: []Node,
+    count: usize = 0,
+    index: usize = 0,
+
+    fn current(self: *Parser) lexer.Token {
+        return self.tokens[@min(self.index, self.tokens.len - 1)];
+    }
+    fn word(self: *Parser, value: []const u8) bool {
+        const t = self.current();
+        return t.kind == .keyword and std.mem.eql(u8, self.source[t.start..t.end], value);
+    }
+    fn add(self: *Parser, node: Node) usize {
+        const id = self.count;
+        self.nodes[id] = node;
+        self.count += 1;
+        return id;
+    }
+    fn expressionEnd(self: *Parser, stop_at_brace: bool) usize {
+        const start = self.index;
+        var parens: usize = 0;
+        while (self.current().kind != .eof) {
+            const k = self.current().kind;
+            if (parens == 0 and (k == .right_brace or (stop_at_brace and k == .left_brace))) break;
+            if (k == .left_paren) parens += 1;
+            if (k == .right_paren) {
+                if (parens == 0) break;
+                parens -= 1;
+            }
+            self.index += 1;
+        }
+        return if (self.index == start) start else self.index;
+    }
+    fn block(self: *Parser) anyerror!usize {
+        if (self.current().kind != .left_brace) return error.ExpectedBlock;
+        const start = self.current().start;
+        self.index += 1;
+        const id = self.add(.{ .kind = .block, .start = start, .end = start });
+        const first = self.count;
+        var children: usize = 0;
+        while (self.current().kind != .right_brace and self.current().kind != .eof) {
+            _ = try self.statement();
+            children += 1;
+        }
+        if (self.current().kind != .right_brace) return error.ExpectedRightBrace;
+        const end = self.current().end;
+        self.index += 1;
+        self.nodes[id].first_child = if (children == 0) null else first;
+        self.nodes[id].child_count = children;
+        self.nodes[id].end = end;
+        return id;
+    }
+    fn statement(self: *Parser) anyerror!usize {
+        const t = self.current();
+        if (t.kind == .invalid) return error.InvalidToken;
+        if (wordAt(self.source, t, "let") or wordAt(self.source, t, "const") or wordAt(self.source, t, "var")) {
+            const immutable = wordAt(self.source, t, "const");
+            const start = t.start;
+            self.index += 1;
+            if (self.current().kind != .identifier) return error.ExpectedName;
+            const name = self.current();
+            self.index += 1;
+            var ts: ?usize = null;
+            var te: ?usize = null;
+            if (self.current().kind == .colon) {
+                self.index += 1;
+                if (self.current().kind != .identifier) return error.ExpectedName;
+                ts = self.current().start;
+                te = self.current().end;
+                self.index += 1;
+            }
+            if (self.current().kind != .equal) return error.ExpectedEqual;
+            self.index += 1;
+            const es = self.index;
+            const ee = self.expressionEnd(false);
+            if (ee == es) return error.ExpectedExpression;
+            return self.add(.{ .kind = .variable, .start = start, .end = self.tokens[ee - 1].end, .name_start = name.start, .name_end = name.end, .type_start = ts, .type_end = te, .expression_start = es, .expression_end = ee, .is_const = immutable });
+        }
+        if (wordAt(self.source, t, "return")) {
+            const start = t.start;
+            self.index += 1;
+            const es = self.index;
+            const ee = self.expressionEnd(false);
+            return self.add(.{ .kind = .return_stmt, .start = start, .end = if (ee > es) self.tokens[ee - 1].end else t.end, .expression_start = if (ee > es) es else null, .expression_end = if (ee > es) ee else null });
+        }
+        if (wordAt(self.source, t, "if") or wordAt(self.source, t, "while")) {
+            const is_if = wordAt(self.source, t, "if");
+            const start = t.start;
+            self.index += 1;
+            const es = self.index;
+            const ee = self.expressionEnd(true);
+            if (ee == es) return error.ExpectedCondition;
+            const condition_end = self.tokens[ee - 1].end;
+            const id = self.add(.{ .kind = if (is_if) .if_stmt else .while_stmt, .start = start, .end = condition_end, .expression_start = es, .expression_end = ee });
+            self.index = ee;
+            const first = self.count;
+            _ = try self.block();
+            var children: usize = 1;
+            if (is_if and wordAt(self.source, self.current(), "else")) {
+                self.index += 1;
+                if (wordAt(self.source, self.current(), "if")) {
+                    _ = try self.statement();
+                } else {
+                    _ = try self.block();
+                }
+                children += 1;
+            }
+            self.nodes[id].first_child = first;
+            self.nodes[id].child_count = children;
+            self.nodes[id].end = self.nodes[self.count - 1].end;
+            return id;
+        }
+        if (t.kind == .left_brace) return self.block();
+        const es = self.index;
+        const ee = self.expressionEnd(false);
+        if (ee == es) return error.ExpectedStatement;
+        return self.add(.{ .kind = .expression_stmt, .start = t.start, .end = self.tokens[ee - 1].end, .expression_start = es, .expression_end = ee });
+    }
+};
+
+fn wordAt(source: []const u8, token: lexer.Token, value: []const u8) bool {
+    return token.kind == .keyword and std.mem.eql(u8, source[token.start..token.end], value);
+}
+
+pub fn parse(allocator: std.mem.Allocator, source: []const u8, tokens: []const lexer.Token) !Tree {
+    if (tokens.len == 0) return .{ .nodes = try allocator.alloc(Node, 0), .root = null, .parse_error = .expected_statement, .error_offset = 0 };
+    var p = Parser{ .source = source, .tokens = tokens, .nodes = try allocator.alloc(Node, tokens.len) };
+    errdefer allocator.free(p.nodes);
+    const root = p.block() catch |err| {
+        const compact = try allocator.realloc(p.nodes, p.count);
+        const pe: ParseError = switch (err) {
+            error.ExpectedName => .expected_name,
+            error.ExpectedEqual => .expected_equal,
+            error.ExpectedExpression => .expected_expression,
+            error.ExpectedBlock => .expected_block,
+            error.ExpectedRightBrace => .expected_right_brace,
+            error.ExpectedCondition => .expected_condition,
+            error.InvalidToken => .invalid_token,
+            else => .expected_statement,
+        };
+        return .{ .nodes = compact, .root = null, .parse_error = pe, .error_offset = p.current().start };
+    };
+    var pe: ?ParseError = null;
+    var offset: usize = 0;
+    if (p.current().kind != .eof) { pe = .expected_statement; offset = p.current().start; }
+    const compact = try allocator.realloc(p.nodes, p.count);
+    return .{ .nodes = compact, .root = root, .parse_error = pe, .error_offset = offset };
+}
+
+test "parses declarations and return inside a block" {
+    const source = "{ let speed: number = 4 return speed }";
+    const l = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(l.tokens);
+    var tree = try parse(std.testing.allocator, source, l.tokens);
+    defer tree.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(?ParseError, null), tree.parse_error);
+    const root = tree.nodes[tree.root.?];
+    try std.testing.expectEqual(@as(usize, 2), root.child_count);
+    try std.testing.expectEqual(Kind.variable, tree.nodes[root.first_child.?].kind);
+    try std.testing.expectEqual(Kind.return_stmt, tree.nodes[root.first_child.? + 1].kind);
+}
+
+test "parses if else and while blocks" {
+    const source = "{ if true { work() } else { stop() } while false { wait() } }";
+    const l = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(l.tokens);
+    var tree = try parse(std.testing.allocator, source, l.tokens);
+    defer tree.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(?ParseError, null), tree.parse_error);
+    try std.testing.expectEqual(@as(usize, 2), tree.nodes[tree.root.?].child_count);
+}
