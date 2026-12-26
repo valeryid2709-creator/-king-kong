@@ -27,7 +27,7 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8, tokens: []const
     var symbols = std.ArrayList(Symbol).empty;
     errdefer symbols.deinit(allocator);
     const root = tree.root orelse return .{ .symbols = try allocator.alloc(Symbol, 0), .error_kind = null, .error_offset = 0 };
-    try walkBlock(allocator, &symbols, source, tokens, tree, root, 0);
+    try walkBlock(allocator, &symbols, source, tree, root, 0);
     return .{ .symbols = try symbols.toOwnedSlice(allocator), .error_kind = null, .error_offset = 0 };
 }
 
@@ -35,7 +35,7 @@ fn sameName(source: []const u8, a: Symbol, start: usize, end: usize) bool {
     return std.mem.eql(u8, source[a.name_start..a.name_end], source[start..end]);
 }
 
-fn walkBlock(allocator: std.mem.Allocator, symbols: *std.ArrayList(Symbol), source: []const u8, tokens: []const lexer.Token, tree: statements.Tree, block_id: usize, depth: usize) anyerror!void {
+fn walkBlock(allocator: std.mem.Allocator, symbols: *std.ArrayList(Symbol), source: []const u8, tree: statements.Tree, block_id: usize, depth: usize) anyerror!void {
     const block = tree.nodes[block_id];
     const first = block.first_child orelse return;
     for (first..first + block.child_count) |id| {
@@ -53,12 +53,12 @@ fn walkBlock(allocator: std.mem.Allocator, symbols: *std.ArrayList(Symbol), sour
                     .scope_depth = depth,
                 });
             },
-            .block => try walkBlock(allocator, symbols, source, tokens, tree, id, depth + 1),
+            .block => try walkBlock(allocator, symbols, source, tree, id, depth + 1),
             .if_stmt, .while_stmt => {
                 const child_first = node.first_child orelse continue;
                 for (child_first..child_first + node.child_count) |child|
                     if (tree.nodes[child].kind == .block) {
-                        try walkBlock(allocator, symbols, source, tokens, tree, child, depth + 1);
+                        try walkBlock(allocator, symbols, source, tree, child, depth + 1);
                     };
             },
             else => {},
@@ -67,7 +67,7 @@ fn walkBlock(allocator: std.mem.Allocator, symbols: *std.ArrayList(Symbol), sour
 }
 
 test "records declarations with scope depth" {
-    const source = "{\\n let outer = 1\\n {\\n const inner = 2\\n }\\n}";
+    const source = "{\n let outer = 1\n {\n const inner = 2\n }\n}";
     const l = try lexer.tokenize(std.testing.allocator, source);
     defer std.testing.allocator.free(l.tokens);
     var tree = try statements.parse(std.testing.allocator, source, l.tokens);
@@ -81,7 +81,7 @@ test "records declarations with scope depth" {
 }
 
 test "rejects duplicate declaration in one scope" {
-    const source = "{\\n let item = 1\\n let item = 2\\n}";
+    const source = "{\n let item = 1\n let item = 2\n}";
     const l = try lexer.tokenize(std.testing.allocator, source);
     defer std.testing.allocator.free(l.tokens);
     var tree = try statements.parse(std.testing.allocator, source, l.tokens);
