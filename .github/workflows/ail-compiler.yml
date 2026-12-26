@@ -23,4 +23,5 @@ jobs:
           zig test compiler/lexer.zig
           zig test compiler/parser.zig
           zig test compiler/expression.zig
+          zig test compiler/typecheck.zig
           zig test compiler/diagnostic.zig
