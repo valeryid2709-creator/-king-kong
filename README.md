@@ -6,14 +6,17 @@ AIL is an experimental universal programming language designed for AI-assisted s
 
 ## Current status
 
-The first compiler front-end components now exist in Zig:
-- Lexer with source-range tokens and explicit invalid tokens.
-- Structural parser producing compact function-declaration AST nodes.
-- Typed parameter and optional return-type syntax.
-- Source-offset to line/column diagnostic mapping.
-- GitHub Actions tests pinned to Zig 0.14.1.
+A first integrated compiler front end exists in Zig:
+- Lexer with source-range tokens, comments, strings, operators, and explicit invalid tokens.
+- Top-level function parser with typed parameters and optional return types.
+- Expression parser with precedence, unary operators, grouping, and nested calls.
+- Statement parser for declarations, returns, blocks, `if/else`, and `while`.
+- Initial expression type checker for literals and operators.
+- Initial lexical-scope declaration collector with duplicate-declaration diagnostics.
+- Integrated pipeline that parses a source file and each function body.
+- Byte-based source location mapping and GitHub Actions tests pinned to Zig 0.14.1.
 
-This is an early front-end milestone, not a usable general-purpose compiler yet. Function bodies are currently retained as token ranges; statements, expressions, semantic analysis, IR, and code generation remain future work.
+This is an experimental front end, not a usable general-purpose compiler yet. Name resolution, complete semantic checking, IR, optimization, runtime, and code generation remain incomplete.
 
 ## Design decisions
 
@@ -33,9 +36,10 @@ This is an early front-end milestone, not a usable general-purpose compiler yet.
 2. [Provisional syntax](docs/SYNTAX_DRAFT.md)
 3. [Lexer contract](compiler/LEXER.md)
 4. [Parser and AST contract](compiler/PARSER.md)
-5. [AI contributor rules](AI_RULES.md)
-6. [Roadmap](ROADMAP.md)
-7. [Hello AIL example](examples/hello.ail)
+5. [Integrated front-end pipeline](compiler/FRONTEND.md)
+6. [AI contributor rules](AI_RULES.md)
+7. [Roadmap](ROADMAP.md)
+8. [Hello AIL example](examples/hello.ail)
 
 ## Important
 
