@@ -5,25 +5,31 @@
 - [x] One shared syntax for humans and AI
 - [x] Gradual syntax with static checking as selected direction
 - [ ] Freeze lexical rules
-- [ ] Define expression precedence
-- [ ] Define declarations, scopes, and function semantics
+- [x] Define initial expression precedence draft
+- [x] Define initial declarations, scopes, and function syntax
 - [ ] Decide numeric types and conversions
 - [ ] Decide memory and error models
 
 ## Phase 1 — First compiler slice
-- [ ] Zig project skeleton
-- [ ] Lexer with source positions
-- [ ] Lexer tests
-- [ ] Parser and AST for a tiny subset
-- [ ] Parser tests
-- [ ] Structured diagnostics
-- [ ] First executable example
+- [x] Zig lexer with source positions
+- [x] Lexer tests
+- [x] Top-level function parser and compact declaration AST
+- [x] Parser tests
+- [x] Function-body statement parser (blocks, variables, return, if, while, expression statements)
+- [x] Stable diagnostic data structure and source-location mapping
+- [ ] Unified diagnostic emission from all compiler stages
+- [ ] First executable example / runnable compiler command
 
 ## Phase 2 — Static semantics
-- [ ] Name and scope resolution
-- [ ] Type inference
-- [ ] Type checking
-- [ ] Negative tests
+- [x] Lexical symbol table and nested scope resolution
+- [x] Function parameter binding
+- [x] Duplicate local declaration checks
+- [x] Unknown local identifier checks
+- [x] Standalone expression type inference/checking
+- [ ] Integrate type checking with local symbols and annotations
+- [ ] Function signature and call validation
+- [ ] Return type and control-flow validation
+- [ ] Negative tests across the integrated pipeline
 
 ## Phase 3 — AI tooling
 - [ ] Project symbol index
@@ -41,4 +47,4 @@
 - [ ] Correctness and repair-rate benchmark
 - [ ] Performance and binary-size benchmarks
 
-A checkbox means completed only when the corresponding artifact exists and has been verified.
+A checkbox means the corresponding artifact exists and its tests have passed in CI. The front end remains experimental; checked semantic items do not imply a complete executable language.
