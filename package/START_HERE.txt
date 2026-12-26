@@ -1,0 +1,26 @@
+AIL — AI-FIRST LANGUAGE PACKAGE
+PACKAGE FORMAT: ZIP
+PACKAGE VERSION: development snapshot
+
+READ ORDER
+1. LANGUAGE_SPEC.txt
+2. SYNTAX_DRAFT.txt
+3. AI_RULES.txt
+4. FRONTEND_STATUS.txt
+5. ROADMAP.txt
+6. EXAMPLES/hello.ail
+
+OPERATING RULES FOR AI
+- Treat this archive as the complete supplied AIL project context, not as permission to invent missing language features.
+- The specification defines intent; files explicitly marked DRAFT remain provisional.
+- Generate only constructs supported by the current specification and compiler status.
+- Prefer deterministic, low-ambiguity code over stylistic variation.
+- Do not imitate Python, C, Zig, or English syntax unless AIL explicitly specifies the construct.
+- Do not claim code is valid until checked by the AIL compiler/tests.
+- When a feature is missing, identify the exact missing rule instead of silently substituting another language.
+- Optimize generated code only within semantics that are actually defined.
+- Keep output and patches narrow; do not rewrite unrelated modules.
+- Never claim token, speed, memory, or binary-size improvements without measurements.
+
+IMPORTANT
+AIL is experimental. This package describes a language under construction, not a finished universal compiler. The current front end does not yet provide a complete executable language or production optimizer.
