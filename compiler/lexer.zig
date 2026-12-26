@@ -191,11 +191,11 @@ test "tokenizes the minimal AIL program" {
     defer std.testing.allocator.free(result.tokens);
 
     try std.testing.expectEqual(@as(usize, 0), result.invalid_count);
-    try std.testing.expectEqual(10, result.tokens.len);
+    try std.testing.expectEqual(11, result.tokens.len);
     try std.testing.expectEqual(Kind.keyword, result.tokens[0].kind);
     try std.testing.expectEqual(Kind.identifier, result.tokens[1].kind);
-    try std.testing.expectEqual(Kind.string, result.tokens[6].kind);
-    try std.testing.expectEqual(Kind.eof, result.tokens[9].kind);
+    try std.testing.expectEqual(Kind.string, result.tokens[7].kind);
+    try std.testing.expectEqual(Kind.eof, result.tokens[10].kind);
 }
 
 test "skips whitespace and line comments" {
