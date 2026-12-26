@@ -74,6 +74,9 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
                     .body_error_function = function_index,
                     .body_parse_error = parse_error,
                     .body_error_offset = error_offset,
+                    .semantic_error_function = null,
+                    .semantic_error = null,
+                    .semantic_error_offset = 0,
                 };
             }
             try bodies.append(.{ .function_index = function_index, .tree = tree });
