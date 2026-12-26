@@ -1,0 +1,25 @@
+name: Build AIL AI Package
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build deterministic package
+        run: python3 tools/build_ai_package.py
+      - name: Upload ZIP package
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIL_AI_PACKAGE
+          path: dist/AIL_AI_PACKAGE.zip
+          if-no-files-found: error
+          retention-days: 90
