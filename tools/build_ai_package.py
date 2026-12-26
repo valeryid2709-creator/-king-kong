@@ -11,6 +11,7 @@ FILES = [
     ("AI_RULES.txt", "AI_RULES.md"),
     ("ROADMAP.txt", "ROADMAP.md"),
     ("FRONTEND_STATUS.txt", "compiler/FRONTEND.md"),
+    ("DIAGNOSTICS.txt", "docs/DIAGNOSTICS.md"),
     ("EXAMPLES/hello.ail", "examples/hello.ail"),
 ]
 
