@@ -26,8 +26,6 @@ pub const Result = struct {
             .module = .{ .functions = &.{}, .parse_error = null, .error_offset = 0 },
             .bodies = &.{},
             .body_error_function = null,
-        .body_parse_error = null,
-        .body_error_offset = 0,
             .body_parse_error = null,
             .body_error_offset = 0,
         };
@@ -87,6 +85,8 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
         .module = module,
         .bodies = try bodies.toOwnedSlice(),
         .body_error_function = null,
+        .body_parse_error = null,
+        .body_error_offset = 0,
     };
 }
 
@@ -113,4 +113,6 @@ test "reports which function body contains invalid statements" {
     var result = try analyze(std.testing.allocator, source);
     defer result.deinit(std.testing.allocator);
     try std.testing.expectEqual(@as(?usize, 1), result.body_error_function);
+    try std.testing.expectEqual(statements.ParseError.expected_name, result.body_parse_error.?);
+    try std.testing.expectEqual(@as(usize, std.mem.indexOf(u8, source, "= 3").?), result.body_error_offset);
 }
