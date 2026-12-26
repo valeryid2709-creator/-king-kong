@@ -28,8 +28,7 @@ pub const Result = struct {
 /// Names remain source ranges so the compiler does not allocate copied strings.
 pub fn analyze(allocator: std.mem.Allocator, source: []const u8, tokens: []const lexer.Token, tree: statements.Tree) !Result {
     _ = tokens;
-    var symbols: std.array_list.Managed(Symbol) = .empty;
-    symbols = .init(allocator);
+    var symbols: std.ArrayList(Symbol).init(allocator);
     errdefer symbols.deinit();
 
     const root = tree.root orelse return .{
