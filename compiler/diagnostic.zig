@@ -82,7 +82,7 @@ pub const Code = enum(u16) {
 /// end-exclusive. Numeric codes are the compatibility contract; messages are not.
 pub const Diagnostic = struct {
     code: Code,
-    severity: Severity = .error,
+    severity: Severity = .err,
     file_id: u32 = 0,
     start: u32,
     end: u32,
