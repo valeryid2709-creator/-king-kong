@@ -55,6 +55,11 @@ const Parser = struct {
         var parens: usize = 0;
         while (self.current().kind != .eof) {
             const k = self.current().kind;
+            if (parens == 0 and self.index > start) {
+                const previous = self.tokens[self.index - 1];
+                const current = self.current();
+                if (std.mem.indexOfScalar(u8, self.source[previous.end..current.start], '\\n') != null) break;
+            }
             if (parens == 0 and (k == .right_brace or (stop_at_brace and k == .left_brace))) break;
             if (k == .left_paren) parens += 1;
             if (k == .right_paren) {
@@ -182,7 +187,7 @@ pub fn parse(allocator: std.mem.Allocator, source: []const u8, tokens: []const l
 }
 
 test "parses declarations and return inside a block" {
-    const source = "{ let speed: number = 4 return speed }";
+    const source = "{\\n let speed: number = 4\\n return speed\\n}";
     const l = try lexer.tokenize(std.testing.allocator, source);
     defer std.testing.allocator.free(l.tokens);
     var tree = try parse(std.testing.allocator, source, l.tokens);
