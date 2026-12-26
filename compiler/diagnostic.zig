@@ -61,3 +61,40 @@ test "columns are byte based for UTF-8 source mapping" {
     const loc = locate(source, 2);
     try std.testing.expectEqual(@as(usize, 3), loc.column);
 }
+
+pub const Severity = enum { error, warning, note };
+
+pub const Code = enum(u16) {
+    lex_invalid_token = 1001,
+    parse_expected_function = 2001,
+    parse_expected_name = 2002,
+    parse_expected_type = 2003,
+    parse_expected_expression = 2004,
+    parse_expected_block = 2005,
+    semantic_duplicate_declaration = 3001,
+    semantic_unknown_identifier = 3002,
+    semantic_use_before_declaration = 3003,
+    type_mismatch = 4001,
+    unsupported_feature = 9001,
+};
+
+/// Stable machine-facing diagnostic. Offsets are zero-based UTF-8 byte ranges,
+/// end-exclusive. Numeric codes are the compatibility contract; messages are not.
+pub const Diagnostic = struct {
+    code: Code,
+    severity: Severity = .error,
+    file_id: u32 = 0,
+    start: u32,
+    end: u32,
+    related_start: ?u32 = null,
+    related_end: ?u32 = null,
+    message_id: u16 = 0,
+};
+
+test "diagnostic codes are stable numeric machine identifiers" {
+    try std.testing.expectEqual(@as(u16, 1001), @intFromEnum(Code.lex_invalid_token));
+    try std.testing.expectEqual(@as(u16, 3001), @intFromEnum(Code.semantic_duplicate_declaration));
+    const d = Diagnostic{ .code = .semantic_duplicate_declaration, .start = 12, .end = 16, .related_start = 2, .related_end = 6 };
+    try std.testing.expectEqual(@as(u32, 12), d.start);
+    try std.testing.expectEqual(@as(?u32, 2), d.related_start);
+}
