@@ -16,6 +16,7 @@ pub const Node = struct {
     expression_end: ?usize = null,
     first_child: ?usize = null,
     child_count: usize = 0,
+    next_sibling: ?usize = null,
     is_const: bool = false,
 };
 
@@ -77,14 +78,16 @@ const Parser = struct {
         const id = self.add(.{ .kind = .block, .start = start, .end = start });
         const first = self.count;
         var children: usize = 0;
+        var previous_child: ?usize = null;
         while (self.current().kind != .right_brace and self.current().kind != .eof) {
-            _ = try self.statement();
+            const child = try self.statement();
+            if (previous_child) |previous| self.nodes[previous].next_sibling = child else self.nodes[id].first_child = child;
+            previous_child = child;
             children += 1;
         }
         if (self.current().kind != .right_brace) return error.ExpectedRightBrace;
         const end = self.current().end;
         self.index += 1;
-        self.nodes[id].first_child = if (children == 0) null else first;
         self.nodes[id].child_count = children;
         self.nodes[id].end = end;
         return id;
@@ -132,19 +135,23 @@ const Parser = struct {
             const condition_end = self.tokens[ee - 1].end;
             const id = self.add(.{ .kind = if (is_if) .if_stmt else .while_stmt, .start = start, .end = condition_end, .expression_start = es, .expression_end = ee });
             self.index = ee;
-            const first = self.count;
-            _ = try self.block();
+            const first_block = try self.block();
+            self.nodes[id].first_child = first_block;
+            var previous_child = first_block;
             var children: usize = 1;
             if (is_if and wordAt(self.source, self.current(), "else")) {
                 self.index += 1;
                 if (wordAt(self.source, self.current(), "if")) {
-                    _ = try self.statement();
+                    const else_child = try self.statement();
+                    self.nodes[previous_child].next_sibling = else_child;
+                    previous_child = else_child;
                 } else {
-                    _ = try self.block();
+                    const else_child = try self.block();
+                    self.nodes[previous_child].next_sibling = else_child;
+                    previous_child = else_child;
                 }
                 children += 1;
             }
-            self.nodes[id].first_child = first;
             self.nodes[id].child_count = children;
             self.nodes[id].end = self.nodes[self.count - 1].end;
             return id;
