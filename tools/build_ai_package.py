@@ -29,7 +29,7 @@ def main():
     ]
     for name, data in payloads:
         manifest.append(f"{sha256(data).hexdigest()}  {name}")
-    manifest_data = ("\\n".join(manifest) + "\\n").encode("utf-8")
+    manifest_data = ("\n".join(manifest) + "\n").encode("utf-8")
     payloads.append(("MANIFEST.sha256.txt", manifest_data))
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
