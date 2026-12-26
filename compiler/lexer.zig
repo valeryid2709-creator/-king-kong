@@ -182,7 +182,8 @@ pub fn tokenize(allocator: std.mem.Allocator, source: []const u8) !Lexed {
 
     tokens[count] = .{ .kind = .eof, .start = source.len, .end = source.len };
     count += 1;
-    return .{ .tokens = tokens[0..count], .invalid_count = invalid_count };
+    const compact = try allocator.realloc(tokens, count);
+    return .{ .tokens = compact, .invalid_count = invalid_count };
 }
 
 test "tokenizes the minimal AIL program" {
