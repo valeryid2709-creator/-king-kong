@@ -1,48 +1,39 @@
 # AIL — AI-first programming language
 
-AIL is an experimental universal programming language designed for AI-assisted software development.
+AIL is an experimental universal programming language whose primary author is an AI model.
 
-**Core idea:** one syntax for humans and AI. No separate human/AI source modes.
+**Current doctrine:** AI generation reliability, deterministic semantics, compiler validation, context efficiency, and runtime performance take priority. Human readability is deferred. There is one shared source syntax.
 
-## Current status
+## Primary distribution
 
-A first integrated compiler front end exists in Zig:
-- Lexer with source-range tokens, comments, strings, operators, and explicit invalid tokens.
-- Top-level function parser with typed parameters and optional return types.
-- Expression parser with precedence, unary operators, grouping, and nested calls.
+The canonical AI handoff is the generated ZIP package: `AIL_AI_PACKAGE.zip`.
+
+- [Repository](https://github.com/valeryid2709-creator/-king-kong)
+- [Package build workflow](.github/workflows/ai-package.yml)
+- [Package instructions](package/START_HERE.txt)
+
+Every push to the default branch rebuilds the package as a GitHub Actions artifact. The archive contains a fixed entry point, specification, syntax draft, AI rules, compiler status, roadmap, example, and SHA-256 manifest. The build uses stable ZIP timestamps and file order.
+
+## Current implementation
+
+An experimental Zig front end currently contains:
+- Lexer and source-range tokens.
+- Top-level function parser.
+- Pratt expression parser.
 - Statement parser for declarations, returns, blocks, `if/else`, and `while`.
-- Initial expression type checker for literals and operators.
-- Initial lexical-scope declaration collector with duplicate-declaration diagnostics.
-- Integrated pipeline that parses a source file and each function body.
-- Byte-based source location mapping and GitHub Actions tests pinned to Zig 0.14.1.
+- Initial expression type checker.
+- Initial declaration/scope collector.
+- Integrated source-file front-end pipeline.
+- Byte-based source location mapping.
 
-This is an experimental front end, not a usable general-purpose compiler yet. Name resolution, complete semantic checking, IR, optimization, runtime, and code generation remain incomplete.
+This is **not** a complete executable language. Name resolution, complete type/semantic validation, IR, optimization, runtime, and code generation remain incomplete. The compiler CI workflow is the verification source; do not infer passing status from source code alone.
 
-## Design decisions
+## Implementation split
 
-- Project name: AIL
-- Primary goal: AI-first development
-- Scope: universal programming language
-- Priority: AI efficiency first, with simple and predictable syntax
-- One shared source syntax for humans and AI
-- Gradual syntax with static type checking
-- Compiler/core implementation: Zig
-- Support tooling and prototypes: Python
-- Python is not intended to be a required runtime dependency for compiled AIL programs
+- Zig: compiler, semantic analysis, IR, optimizer, runtime-critical code, backends.
+- Python: AI tooling, orchestration, tests, benchmarks, deterministic ZIP packaging.
+- Python is not intended as a required runtime dependency for compiled AIL programs.
 
-## Start here
+## Evidence policy
 
-1. [Architecture and core specification](docs/CORE_SPEC.md)
-2. [Provisional syntax](docs/SYNTAX_DRAFT.md)
-3. [Lexer contract](compiler/LEXER.md)
-4. [Parser and AST contract](compiler/PARSER.md)
-5. [Integrated front-end pipeline](compiler/FRONTEND.md)
-6. [AI contributor rules](AI_RULES.md)
-7. [Roadmap](ROADMAP.md)
-8. [Hello AIL example](examples/hello.ail)
-
-## Important
-
-Token savings and performance improvements are goals, not proven claims. They must be measured with reproducible benchmarks against equivalent tasks and named model tokenizers.
-
-AIL is experimental. Syntax and semantics may change before version 0.1 is frozen.
+Token savings and performance improvements are hypotheses until measured against equivalent tasks, named model tokenizers, correctness criteria, repair iterations, runtime, memory, and binary size.
