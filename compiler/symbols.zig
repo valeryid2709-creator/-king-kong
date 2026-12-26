@@ -23,7 +23,7 @@ pub const Result = struct {
 
 /// A first semantic pass for block-local declarations. It deliberately works
 /// on source/token ranges, avoiding duplicated identifier strings.
-pub fn analyze(allocator: std.mem.Allocator, source: []const u8, tokens: []const lexer.Token, tree: statements.Tree) !Result {
+pub fn analyze(allocator: std.mem.Allocator, source: []const u8, _tokens: []const lexer.Token, tree: statements.Tree) !Result {
     var symbols = std.ArrayList(Symbol).empty;
     errdefer symbols.deinit(allocator);
     const root = tree.root orelse return .{ .symbols = try allocator.alloc(Symbol, 0), .error_kind = null, .error_offset = 0 };
