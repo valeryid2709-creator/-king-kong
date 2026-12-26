@@ -14,6 +14,15 @@ FILES = [
     ("FRONTEND_STATUS.txt", "compiler/FRONTEND.md"),
     ("DIAGNOSTICS.txt", "docs/DIAGNOSTICS.md"),
     ("EXAMPLES/hello.ail", "examples/hello.ail"),
+    ("COMPILER/lexer.zig", "compiler/lexer.zig"),
+    ("COMPILER/parser.zig", "compiler/parser.zig"),
+    ("COMPILER/expression.zig", "compiler/expression.zig"),
+    ("COMPILER/statements.zig", "compiler/statements.zig"),
+    ("COMPILER/symbols.zig", "compiler/symbols.zig"),
+    ("COMPILER/typecheck.zig", "compiler/typecheck.zig"),
+    ("COMPILER/diagnostic.zig", "compiler/diagnostic.zig"),
+    ("COMPILER/frontend.zig", "compiler/frontend.zig"),
+    ("COMPILER/COMPILER_BUILD.txt", "package/COMPILER_BUILD.txt"),
 ]
 
 def main():
