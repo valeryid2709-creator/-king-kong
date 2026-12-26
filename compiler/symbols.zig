@@ -97,10 +97,12 @@ const Analyzer = struct {
         try self.scope_parents.append(parent);
         if (parent == null and self.parameter_tokens.len > 0) {
             var p: usize = 0;
-            while (p + 1 < self.parameter_tokens.len) : (p += 3) {
+            while (p < self.parameter_tokens.len) {
                 if (self.parameter_tokens[p].kind != .identifier) break;
                 try self.declare(self.parameter_tokens[p].start, self.parameter_tokens[p].end, .parameter, depth, scope_id, parent);
                 if (self.error_kind != null) return;
+                p += 3; // name, colon, type
+                if (p < self.parameter_tokens.len and self.parameter_tokens[p].kind == .comma) p += 1;
             }
         }
         var child = self.tree.nodes[block_id].first_child;
