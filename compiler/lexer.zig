@@ -52,7 +52,7 @@ fn isContinue(c: u8) bool {
 
 fn isKeyword(word: []const u8) bool {
     const words = [_][]const u8{
-        "project", "use", "fn", "entity", "let", "var",
+        "project", "use", "fn", "entity", "let", "const", "var",
         "if", "else", "while", "for", "return", "true",
         "false", "null", "and", "or", "not",
     };
