@@ -4,20 +4,38 @@ The front end is assembled in `frontend.zig`.
 
 ## Pipeline
 
-1. `lexer.tokenize` scans the source once and produces source-range tokens.
-2. `parser.parse` builds top-level function declarations, including typed parameters and optional return types.
-3. For each successfully parsed function, the front end extracts its braced body token range and appends a synthetic EOF token.
-4. `statements.parse` builds the function's statement tree.
+1. `lexer.tokenize` scans source and produces byte-span tokens.
+2. `parser.parse` builds top-level function declarations with typed parameter ranges and optional return-type spans.
+3. For each successfully parsed function, the front end extracts its body token range and appends a synthetic EOF token.
+4. `statements.parse` builds a statement tree for the function body.
+5. `symbols.analyzeWithParameters` registers function parameters in the root lexical scope and resolves local variable references in source order.
 
-The returned `Result` owns the token array, function module, and all statement trees. Call `deinit(allocator)` exactly once to release them. The original source must remain alive while source ranges are used.
+## Verified semantic behavior
 
-## Error behavior
+- Function parameters are visible throughout the function body.
+- Local `let`/`const` declarations are registered in lexical scopes.
+- Duplicate declarations in the same scope are rejected.
+- Nested blocks can read declarations from parent scopes; sibling blocks have independent scopes.
+- References to unknown identifiers are rejected.
+- References before a local declaration are currently rejected as unresolved names.
+- Function-call targets are skipped by local variable resolution and are awaiting a separate function-signature pass.
 
-- Lexing currently preserves invalid tokens and an invalid-token count; the current pipeline does not yet convert all lexical errors into one unified diagnostic.
-- A top-level syntax error is available through `module.parse_error` and `module.error_offset`.
-- A body syntax error is identified by `body_error_function`. The failing statement tree is discarded; successfully parsed earlier bodies remain available.
-- Function body parse errors currently have their own offset in the returned temporary tree only before it is discarded. A later diagnostic aggregation layer will preserve this offset in a unified diagnostic object.
+## Result ownership and errors
 
-## Deliberate limitations
+The returned `Result` owns the lexer token array, parsed function module, and successful statement trees. Call `deinit(allocator)` exactly once. The original source must remain alive while source ranges are used.
 
-This stage does not yet resolve names, bind parameter symbols, type-check declarations against initializer expressions, validate return types, or emit IR. Those are semantic-front-end milestones, not behavior this module claims to provide.
+- Lexing preserves invalid tokens and an invalid-token count; lexical errors are not yet normalized into the diagnostic schema.
+- Top-level syntax errors are exposed through `module.parse_error` and `module.error_offset`.
+- Body syntax errors are exposed through `body_error_function`, `body_parse_error`, and `body_error_offset`. The failing tree is discarded; earlier successful trees remain available.
+- Name-resolution errors are exposed through `semantic_error_function`, `semantic_error`, and `semantic_error_offset`. The failing tree is discarded; earlier successful trees remain available.
+
+## Not implemented yet
+
+- Function existence, duplicate function names, call argument counts, and call argument types.
+- Type-checking local initializers against annotations.
+- Binding identifier expressions to symbol types.
+- Return type and control-flow validation.
+- Unified diagnostic aggregation using stable diagnostic codes.
+- IR generation, optimization, and executable backends.
+
+The standalone expression type checker exists, but it is not yet integrated with symbol information or this front-end pipeline.
