@@ -1,0 +1,22 @@
+name: AIL compiler
+
+on:
+  push:
+    paths:
+      - "compiler/**"
+      - ".github/workflows/ail-compiler.yml"
+  pull_request:
+    paths:
+      - "compiler/**"
+      - ".github/workflows/ail-compiler.yml"
+
+jobs:
+  lexer-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.14.1
+      - name: Test lexer
+        run: zig test compiler/lexer.zig
