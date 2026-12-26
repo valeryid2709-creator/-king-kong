@@ -16,7 +16,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Build deterministic package
         run: python3 tools/build_ai_package.py
-      - name: Upload ZIP package
+      - name: Verify deterministic package and checksums\n        run: python3 tools/test_ai_package.py\n      - name: Upload ZIP package
         uses: actions/upload-artifact@v4
         with:
           name: AIL_AI_PACKAGE
