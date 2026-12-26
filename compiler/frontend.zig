@@ -2,6 +2,7 @@ const std = @import("std");
 const lexer = @import("lexer.zig");
 const functions = @import("parser.zig");
 const statements = @import("statements.zig");
+const symbols = @import("symbols.zig");
 
 pub const FunctionBody = struct {
     function_index: usize,
@@ -15,6 +16,9 @@ pub const Result = struct {
     body_error_function: ?usize,
     body_parse_error: ?statements.ParseError,
     body_error_offset: usize,
+    semantic_error_function: ?usize,
+    semantic_error: ?symbols.ErrorKind,
+    semantic_error_offset: usize,
 
     pub fn deinit(self: *Result, allocator: std.mem.Allocator) void {
         for (self.bodies) |*body| body.tree.deinit(allocator);
@@ -28,6 +32,9 @@ pub const Result = struct {
             .body_error_function = null,
             .body_parse_error = null,
             .body_error_offset = 0,
+            .semantic_error_function = null,
+            .semantic_error = null,
+            .semantic_error_offset = 0,
         };
     }
 };
@@ -74,6 +81,33 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
                     .body_error_function = function_index,
                     .body_parse_error = parse_error,
                     .body_error_offset = error_offset,
+                    .semantic_error_function = null,
+                    .semantic_error = null,
+                    .semantic_error_offset = 0,
+                };
+            }
+            var semantic = try symbols.analyzeWithParameters(
+                allocator,
+                source,
+                body_tokens,
+                tree,
+                lexed.tokens[function.parameter_token_start..function.parameter_token_end],
+            );
+            defer semantic.deinit(allocator);
+            if (semantic.error_kind) |semantic_error| {
+                const error_offset = semantic.error_offset;
+                tree.deinit(allocator);
+                const owned = try bodies.toOwnedSlice();
+                return .{
+                    .lexed = lexed,
+                    .module = module,
+                    .bodies = owned,
+                    .body_error_function = null,
+                    .body_parse_error = null,
+                    .body_error_offset = 0,
+                    .semantic_error_function = function_index,
+                    .semantic_error = semantic_error,
+                    .semantic_error_offset = error_offset,
                 };
             }
             try bodies.append(.{ .function_index = function_index, .tree = tree });
@@ -87,6 +121,9 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
         .body_error_function = null,
         .body_parse_error = null,
         .body_error_offset = 0,
+        .semantic_error_function = null,
+        .semantic_error = null,
+        .semantic_error_offset = 0,
     };
 }
 
@@ -115,4 +152,18 @@ test "reports which function body contains invalid statements" {
     try std.testing.expectEqual(@as(?usize, 1), result.body_error_function);
     try std.testing.expectEqual(statements.ParseError.expected_name, result.body_parse_error.?);
     try std.testing.expectEqual(@as(usize, std.mem.indexOf(u8, source, "= 3").?), result.body_error_offset);
+}
+
+test "integrates parameter-aware semantic analysis" {
+    const good = "fn sum(a: number, b: number) { let total = a + b return total }";
+    var valid = try analyze(std.testing.allocator, good);
+    defer valid.deinit(std.testing.allocator);
+    try std.testing.expect(valid.semantic_error == null);
+
+    const bad = "fn main() { print(missing) }";
+    var invalid = try analyze(std.testing.allocator, bad);
+    defer invalid.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(?usize, 0), invalid.semantic_error_function);
+    try std.testing.expectEqual(symbols.ErrorKind.unknown_identifier, invalid.semantic_error.?);
+    try std.testing.expectEqual(@as(usize, std.mem.indexOf(u8, bad, "missing").?), invalid.semantic_error_offset);
 }
