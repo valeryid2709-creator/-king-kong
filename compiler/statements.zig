@@ -76,7 +76,6 @@ const Parser = struct {
         const start = self.current().start;
         self.index += 1;
         const id = self.add(.{ .kind = .block, .start = start, .end = start });
-        const first = self.count;
         var children: usize = 0;
         var previous_child: ?usize = null;
         while (self.current().kind != .right_brace and self.current().kind != .eof) {
@@ -203,7 +202,9 @@ test "parses declarations and return inside a block" {
     const root = tree.nodes[tree.root.?];
     try std.testing.expectEqual(@as(usize, 2), root.child_count);
     try std.testing.expectEqual(Kind.variable, tree.nodes[root.first_child.?].kind);
-    try std.testing.expectEqual(Kind.return_stmt, tree.nodes[root.first_child.? + 1].kind);
+    const first = root.first_child.?;
+    const second = tree.nodes[first].next_sibling.?;
+    try std.testing.expectEqual(Kind.return_stmt, tree.nodes[second].kind);
 }
 
 test "parses if else and while blocks" {
@@ -214,4 +215,22 @@ test "parses if else and while blocks" {
     defer tree.deinit(std.testing.allocator);
     try std.testing.expectEqual(@as(?ParseError, null), tree.parse_error);
     try std.testing.expectEqual(@as(usize, 2), tree.nodes[tree.root.?].child_count);
+}
+
+test "direct children remain linked across nested blocks" {
+    const source = "{ let a = 1 { let b = 2 } let c = 3 }";
+    const l = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(l.tokens);
+    var tree = try parse(std.testing.allocator, source, l.tokens);
+    defer tree.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(?ParseError, null), tree.parse_error);
+    const root = tree.nodes[tree.root.?];
+    try std.testing.expectEqual(@as(usize, 3), root.child_count);
+    const a = root.first_child.?;
+    const nested = tree.nodes[a].next_sibling.?;
+    const c = tree.nodes[nested].next_sibling.?;
+    try std.testing.expectEqual(Kind.variable, tree.nodes[a].kind);
+    try std.testing.expectEqual(Kind.block, tree.nodes[nested].kind);
+    try std.testing.expectEqual(Kind.variable, tree.nodes[c].kind);
+    try std.testing.expect(tree.nodes[c].next_sibling == null);
 }
