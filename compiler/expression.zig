@@ -119,9 +119,10 @@ const Parser = struct {
             var argc: usize = 0;
             if (self.current().kind != .right_paren) {
                 while (true) {
-                    const argument_root = try self.expression(1);
-                    self.argument_roots[self.argument_count] = argument_root;
+                    const argument_slot = self.argument_count;
                     self.argument_count += 1;
+                    const argument_root = try self.expression(1);
+                    self.argument_roots[argument_slot] = argument_root;
                     argc += 1;
                     if (self.current().kind == .comma) {
                         self.index += 1;
