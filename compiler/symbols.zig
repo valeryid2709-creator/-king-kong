@@ -36,9 +36,8 @@ fn sameName(source: []const u8, a: Symbol, start: usize, end: usize) bool {
 }
 
 fn walkBlock(allocator: std.mem.Allocator, symbols: *std.ArrayList(Symbol), source: []const u8, tree: statements.Tree, block_id: usize, depth: usize) anyerror!void {
-    const block = tree.nodes[block_id];
-    const first = block.first_child orelse return;
-    for (first..first + block.child_count) |id| {
+    var child = tree.nodes[block_id].first_child;
+    while (child) |id| {
         const node = tree.nodes[id];
         switch (node.kind) {
             .variable => {
@@ -55,14 +54,16 @@ fn walkBlock(allocator: std.mem.Allocator, symbols: *std.ArrayList(Symbol), sour
             },
             .block => try walkBlock(allocator, symbols, source, tree, id, depth + 1),
             .if_stmt, .while_stmt => {
-                const child_first = node.first_child orelse continue;
-                for (child_first..child_first + node.child_count) |child|
-                    if (tree.nodes[child].kind == .block) {
-                        try walkBlock(allocator, symbols, source, tree, child, depth + 1);
-                    };
+                var nested = node.first_child;
+                while (nested) |nested_id| {
+                    if (tree.nodes[nested_id].kind == .block)
+                        try walkBlock(allocator, symbols, source, tree, nested_id, depth + 1);
+                    nested = tree.nodes[nested_id].next_sibling;
+                }
             },
             else => {},
         }
+        child = node.next_sibling;
     }
 }
 
