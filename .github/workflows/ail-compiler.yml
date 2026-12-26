@@ -25,4 +25,5 @@ jobs:
           zig test compiler/expression.zig
           zig test compiler/typecheck.zig
           zig test compiler/statements.zig
+          zig test compiler/symbols.zig
           zig test compiler/diagnostic.zig
