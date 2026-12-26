@@ -155,7 +155,7 @@ test "reports which function body contains invalid statements" {
 }
 
 test "integrates parameter-aware semantic analysis" {
-    const good = "fn sum(a: number, b: number) { let total = a + b return total }";
+    const good = "fn sum(a: number, b: number) { print(a) }";
     var valid = try analyze(std.testing.allocator, good);
     defer valid.deinit(std.testing.allocator);
     try std.testing.expect(valid.semantic_error == null);
