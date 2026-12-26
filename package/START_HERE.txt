@@ -1,26 +1,39 @@
-AIL — AI-FIRST LANGUAGE PACKAGE
-PACKAGE FORMAT: ZIP
-PACKAGE VERSION: development snapshot
+AIL AI PACKAGE
+FORMAT=ZIP
+STATUS=EXPERIMENTAL
+AUDIENCE=AI_CODE_GENERATORS
+PRIMARY_OBJECTIVE=MAXIMIZE_CORRECT_AI_GENERATION_AND_COMPILER_VERIFIABILITY
 
-READ ORDER
-1. LANGUAGE_SPEC.txt
-2. SYNTAX_DRAFT.txt
-3. AI_RULES.txt
-4. FRONTEND_STATUS.txt
-5. ROADMAP.txt
-6. EXAMPLES/hello.ail
+LOAD_PROTOCOL
+1. Read LANGUAGE_SPEC.txt completely.
+2. Read SYNTAX_DRAFT.txt for currently implemented surface grammar.
+3. Read FRONTEND_STATUS.txt to distinguish implemented from planned features.
+4. Read AI_RULES.txt.
+5. Read EXAMPLES/hello.ail only as a syntax example, not as proof of full language support.
+6. Consult ROADMAP.txt only when planning implementation work.
 
-OPERATING RULES FOR AI
-- Treat this archive as the complete supplied AIL project context, not as permission to invent missing language features.
-- The specification defines intent; files explicitly marked DRAFT remain provisional.
-- Generate only constructs supported by the current specification and compiler status.
-- Prefer deterministic, low-ambiguity code over stylistic variation.
-- Do not imitate Python, C, Zig, or English syntax unless AIL explicitly specifies the construct.
-- Do not claim code is valid until checked by the AIL compiler/tests.
-- When a feature is missing, identify the exact missing rule instead of silently substituting another language.
-- Optimize generated code only within semantics that are actually defined.
-- Keep output and patches narrow; do not rewrite unrelated modules.
-- Never claim token, speed, memory, or binary-size improvements without measurements.
+GENERATION_PROTOCOL
+- Generate AIL only; never silently substitute another language.
+- Use only features explicitly marked IMPLEMENTED in FRONTEND_STATUS.txt or fully specified in LANGUAGE_SPEC.txt and supported by the compiler.
+- If the requested program needs unsupported features, report the exact missing feature. Do not invent syntax or semantics.
+- Prefer deterministic output, explicit types at module/API boundaries, stable symbol naming, and minimal dependencies.
+- Optimize for semantic correctness, low compiler/repair iterations, compact context, and runtime efficiency.
+- Do not optimize source length at the expense of correctness or measured performance.
+- Treat source spans, diagnostic codes, and compiler output as machine-readable interfaces.
+- After generation, run compiler validation when available. If unavailable, state that validation was not performed.
+- Never claim speed, token, memory, or binary-size gains without reproducible benchmarks.
 
-IMPORTANT
-AIL is experimental. This package describes a language under construction, not a finished universal compiler. The current front end does not yet provide a complete executable language or production optimizer.
+PATCH_PROTOCOL
+- Read only the target module and its declared dependencies where possible.
+- Make the smallest semantically complete patch.
+- Verify that source ranges still match before applying edits.
+- Re-run relevant tests and report exact results.
+
+PACKAGE_RULES
+- File names are stable identifiers. Do not rename package files casually.
+- Read this index first; do not recursively dump the archive when targeted retrieval is sufficient.
+- Draft and implemented status must never be conflated.
+- This archive is a portable AI context package, not a finished compiler distribution.
+
+LIMITATION
+AIL currently has an experimental front end. It is not yet a complete executable universal language and has no production optimizer/backend.
