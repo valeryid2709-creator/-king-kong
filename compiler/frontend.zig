@@ -12,7 +12,9 @@ pub const Result = struct {
     lexed: lexer.Lexed,
     module: functions.Module,
     bodies: []FunctionBody,
-    body_error_function: ?usize,\n    body_parse_error: ?statements.ParseError,\n    body_error_offset: usize,
+    body_error_function: ?usize,
+    body_parse_error: ?statements.ParseError,
+    body_error_offset: usize,
 
     pub fn deinit(self: *Result, allocator: std.mem.Allocator) void {
         for (self.bodies) |*body| body.tree.deinit(allocator);
@@ -23,7 +25,11 @@ pub const Result = struct {
             .lexed = .{ .tokens = &.{}, .invalid_count = 0 },
             .module = .{ .functions = &.{}, .parse_error = null, .error_offset = 0 },
             .bodies = &.{},
-            .body_error_function = null,\n        .body_parse_error = null,\n        .body_error_offset = 0,\n            .body_parse_error = null,\n            .body_error_offset = 0,
+            .body_error_function = null,
+        .body_parse_error = null,
+        .body_error_offset = 0,
+            .body_parse_error = null,
+            .body_error_offset = 0,
         };
     }
 };
@@ -59,13 +65,17 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
 
             var tree = try statements.parse(allocator, source, body_tokens);
             if (tree.parse_error != null) {
+                const parse_error = tree.parse_error;
+                const error_offset = tree.error_offset;
                 tree.deinit(allocator);
                 const owned = try bodies.toOwnedSlice();
                 return .{
                     .lexed = lexed,
                     .module = module,
                     .bodies = owned,
-                    .body_error_function = function_index,\n                    .body_parse_error = parse_error,\n                    .body_error_offset = error_offset,
+                    .body_error_function = function_index,
+                    .body_parse_error = parse_error,
+                    .body_error_offset = error_offset,
                 };
             }
             try bodies.append(.{ .function_index = function_index, .tree = tree });
