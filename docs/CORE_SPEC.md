@@ -1,85 +1,63 @@
-# AIL Core Specification — 0.1.0-draft
+# AIL CORE SPECIFICATION
+VERSION=0.2.0-draft
+STATUS=EXPERIMENTAL
+TARGET=AI_GENERATED_PROGRAMS
+PRIORITY=AI_GENERATION_EFFICIENCY
+HUMAN_READABILITY=NON_GOAL_FOR_CURRENT_PHASE
+SYNTAX_MODEL=ONE_SHARED_SOURCE_LANGUAGE
+IMPLEMENTATION_CORE=ZIG
+SUPPORT_TOOLING=PYTHON
 
-## Purpose
-AIL is an AI-first, universal programming language. One source syntax must be understandable to people and easy for AI systems to generate, inspect, modify, and validate. AIL is not Python with renamed keywords and is not a Zig wrapper.
+## 1. Design objective
+AIL is a universal programming language whose primary author is an AI model. The language and its tooling must minimize ambiguity, context required per task, invalid generations, repair iterations, and runtime cost. Human-friendly syntax is not a design constraint in this phase. Do not add English-like syntax or familiar conventions solely for human comfort.
 
-## Principles
-1. One language and one source syntax.
-2. Predictable grammar with few special cases.
-3. Human-readable identifiers; avoid cryptic abbreviations.
-4. Static validation with gradual type annotation.
-5. Precise diagnostics and deterministic formatting.
-6. Compiler tooling exposes symbols, types, dependencies, and source ranges.
-7. AI tools make small, reviewable patches instead of rewriting whole files.
-8. No claimed token or speed improvements without benchmarks.
+## 2. Optimization targets
+Optimize in this order:
+1. Semantic determinism: equivalent input must have predictable meaning.
+2. Generation reliability: grammar should be hard for models to misuse.
+3. Validation efficiency: compiler diagnostics should identify exact failure locations and stable error codes.
+4. Context efficiency: AI should retrieve only required specification sections, symbols, dependencies, and source ranges.
+5. Runtime performance and resource efficiency.
+6. Token efficiency, measured with named model tokenizers; never inferred from character count.
+7. Human readability is deferred and must not override items 1-6.
 
-## Typing model
-Decision: gradual syntax with static checking.
+## 3. Language constraints
+- One canonical syntax; no separate AI and human modes.
+- Static checking is mandatory. Inference is allowed only where rules are deterministic.
+- Unknown/dynamic values must be explicit and bounded.
+- No implicit behavior that changes meaning based on formatting or vague context.
+- Every construct must have a formal grammar rule, semantic rule, diagnostics, and tests before it is considered implemented.
+- Surface syntax is provisional until the parser and semantic tests enforce it.
 
-```ail
-count = 12
-name: string = "Alex"
-ratio: number = 0.75
-```
+## 4. Typing direction
+Gradual syntax with static checking was selected. Inferred local types are allowed when unambiguous. Public interfaces should carry explicit signatures. Incompatible operations must be rejected before execution. Exact numeric types, conversions, generics, nullability, and inference boundaries remain unresolved.
 
-Local variables may omit annotations when the compiler can infer their types. Explicit annotations are supported and recommended for public APIs. The compiler must reject incompatible assignments before execution. Unknown/dynamic values must be represented explicitly; they must not silently disable type checking across the program.
+## 5. Compiler pipeline
+SOURCE -> LEX -> PARSE -> RESOLVE -> TYPECHECK -> VALIDATE -> IR -> OPTIMIZE -> BACKEND
+The IR must be independent of surface syntax. Each stage must expose structured output suitable for machine consumption. A stage must not silently recover by changing program meaning.
 
-Exact numeric types, conversions, generics, nullability, and inference boundaries remain undecided.
+## 6. AI-native project model
+Build a compact index containing:
+- module/file identifiers
+- declarations and symbol IDs
+- signatures and inferred/declared types
+- imports and dependency edges
+- source byte ranges
+- diagnostics and test ownership
+- public interfaces and change impact
 
-## Provisional syntax
-```ail
-project "Example"
+AI workflow:
+QUERY -> RETRIEVE_MINIMAL_CONTEXT -> PLAN -> PATCH -> VALIDATE -> DIAGNOSTIC_FEEDBACK -> REPAIR
+Never send the whole repository when a verified smaller context is sufficient. Never omit dependencies that can change semantics.
 
-use graphics
-use physics
+## 7. Diagnostics contract
+Diagnostics require stable machine codes, severity, file/module ID, byte start/end, optional related spans, and optional machine-applicable fix. Human prose is secondary; structured fields are authoritative. Diagnostics must be deterministic and suitable for automated repair loops.
 
-entity Player {
-    speed: number = 5
-    position = vec2(0, 0)
+## 8. Implementation split
+Zig owns compiler, semantic analysis, IR, optimization, runtime-critical code, and backends. Python owns prototypes, orchestration, benchmarks, package generation, and AI adapters. Python must not be a required runtime dependency for compiled programs.
 
-    fn update() {
-        move(right * speed)
-    }
-}
+## 9. Evidence policy
+No performance, token, correctness, or productivity claim is accepted without reproducible tests. Benchmarks must record model/tokenizer version, exact task, context, output, correctness criteria, repair count, runtime, memory, and binary size where applicable.
 
-fn main() {
-    player = Player()
-}
-```
-
-This is a syntax sketch, not a frozen grammar. In particular, `entity` may become a library-level convention rather than a core keyword.
-
-## Compiler pipeline
-AIL source -> lexer -> parser -> AST -> name/scope resolution -> type inference and checking -> semantic validation -> IR -> optimization -> backend.
-
-The IR must be independent of surface syntax. Initial execution may use a small interpreter or an early backend. WebAssembly and native output are candidates; neither is promised until implemented.
-
-## Implementation split
-
-### Zig core (planned)
-- Lexer and parser
-- Semantic analysis and type checking
-- Intermediate representation
-- Code generation
-- Runtime-critical components
-
-### Python tools (planned)
-- Prototypes and experiments
-- AI workflow tools and adapters
-- Test orchestration and benchmark scripts
-- Documentation generation and developer utilities
-
-Python should not be required to launch ordinary compiled AIL programs. Zig and Python are implementation tools, not syntax templates for AIL.
-
-## AI project intelligence
-The compiler/tooling should build an index of files, modules, symbols, signatures, imports, dependencies, public interfaces, source ranges, diagnostics, and test results.
-
-Future operations: find a symbol; retrieve its signature and relevant docs; inspect callers/dependencies; retrieve only necessary source ranges; apply a targeted patch; detect stale patches; run validation and return structured diagnostics.
-
-The goal is to reduce unnecessary context while preserving correctness. The model must receive all context that materially affects the change.
-
-## Diagnostics
-Each diagnostic should expose a stable code, severity, message, file, start/end positions, optional related locations, and optional suggested fix.
-
-## Unresolved decisions
-Do not silently invent final rules for memory ownership/allocation, error handling, async/concurrency, object/entity/component model, generics, compile-time execution, package management, numeric widths/conversions, or the first production backend. Propose alternatives, document trade-offs, and add tests before freezing a decision.
+## 10. Unresolved semantics
+Memory and ownership, error propagation, concurrency, generics, compile-time execution, module/package resolution, numeric widths/conversions, and backend selection remain open. Do not invent final semantics. Implement one vertical slice with tests before expanding the language.
