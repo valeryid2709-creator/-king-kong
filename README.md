@@ -6,27 +6,36 @@ AIL is an experimental universal programming language designed for AI-assisted s
 
 ## Current status
 
-AIL is at the architecture and language-design stage. This repository contains the initial specification, provisional syntax rules, examples, and implementation plan. A working compiler does not exist yet.
+The first compiler front-end components now exist in Zig:
+- Lexer with source-range tokens and explicit invalid tokens.
+- Structural parser producing compact function-declaration AST nodes.
+- Typed parameter and optional return-type syntax.
+- Source-offset to line/column diagnostic mapping.
+- GitHub Actions tests pinned to Zig 0.14.1.
+
+This is an early front-end milestone, not a usable general-purpose compiler yet. Function bodies are currently retained as token ranges; statements, expressions, semantic analysis, IR, and code generation remain future work.
 
 ## Design decisions
 
 - Project name: AIL
 - Primary goal: AI-first development
 - Scope: universal programming language
-- Priority: balanced simplicity, correctness, performance, and AI efficiency
-- One shared source syntax
+- Priority: AI efficiency first, with simple and predictable syntax
+- One shared source syntax for humans and AI
 - Gradual syntax with static type checking
-- Planned compiler/core implementation: Zig
-- Planned support tooling and prototypes: Python
+- Compiler/core implementation: Zig
+- Support tooling and prototypes: Python
 - Python is not intended to be a required runtime dependency for compiled AIL programs
 
 ## Start here
 
 1. [Architecture and core specification](docs/CORE_SPEC.md)
 2. [Provisional syntax](docs/SYNTAX_DRAFT.md)
-3. [Rules for AI contributors](AI_RULES.md)
-4. [Roadmap](ROADMAP.md)
-5. [Hello AIL example](examples/hello.ail)
+3. [Lexer contract](compiler/LEXER.md)
+4. [Parser and AST contract](compiler/PARSER.md)
+5. [AI contributor rules](AI_RULES.md)
+6. [Roadmap](ROADMAP.md)
+7. [Hello AIL example](examples/hello.ail)
 
 ## Important
 
