@@ -32,6 +32,7 @@ const Analyzer = struct {
     tokens: []const lexer.Token,
     tree: statements.Tree,
     symbols: std.ArrayList(Symbol),
+    scope_parents: std.ArrayList(?usize),
     next_scope_id: usize = 0,
     order: usize = 0,
     error_kind: ?ErrorKind = null,
@@ -50,7 +51,7 @@ const Analyzer = struct {
                 const s = self.symbols.items[i];
                 if (s.scope_id == id and s.declaration_order <= order and self.sameName(s, start, end)) return true;
             }
-            scope = parentOf(self.symbols.items, id);
+            scope = self.scope_parents.items[id];
         }
         return false;
     }
@@ -92,6 +93,7 @@ const Analyzer = struct {
     fn walkBlock(self: *Analyzer, block_id: usize, depth: usize, parent: ?usize) anyerror!void {
         const scope_id = self.next_scope_id;
         self.next_scope_id += 1;
+        try self.scope_parents.append(parent);
         var child = self.tree.nodes[block_id].first_child;
         while (child) |id| {
             const node = self.tree.nodes[id];
@@ -122,23 +124,16 @@ const Analyzer = struct {
     }
 };
 
-fn parentOf(symbols: []const Symbol, scope_id: usize) ?usize {
-    var i = symbols.len;
-    while (i > 0) {
-        i -= 1;
-        if (symbols[i].scope_id == scope_id) return symbols[i].parent_scope_id;
-    }
-    return null;
-}
-
 /// Resolves local variable references in source order and checks lexical scopes.
 /// Function calls are left for the separate function-signature pass.
 pub fn analyze(allocator: std.mem.Allocator, source: []const u8, tokens: []const lexer.Token, tree: statements.Tree) !Result {
     var a = Analyzer{
         .allocator = allocator, .source = source, .tokens = tokens, .tree = tree,
         .symbols = std.ArrayList(Symbol).init(allocator),
+        .scope_parents = std.ArrayList(?usize).init(allocator),
     };
     errdefer a.symbols.deinit();
+    defer a.scope_parents.deinit();
     if (tree.root) |root| try a.walkBlock(root, 0, null);
     return .{
         .symbols = try a.symbols.toOwnedSlice(),
