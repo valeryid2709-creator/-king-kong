@@ -278,7 +278,7 @@ test "optimizes constant if branches before native source generation" {
 test "lowers user-defined calls with typed arguments and return values" {
     const source =
         "fn add(a: number, b: number) -> number { return a + b }\n" ++
-        "fn main() { let total = add(2, 3)\n print(total) }";
+        "fn main(left: number, right: number) { let total = add(left, right)\n print(total) }";
     var result = try compileSource(std.testing.allocator, source);
     defer result.deinit(std.testing.allocator);
     try std.testing.expectEqual(Status.success, result.status);
@@ -317,7 +317,7 @@ test "lowers void user-defined calls as statements" {
 
 test "supports forward references between functions" {
     const source =
-        "fn main() { print(double_value(4)) }\n" ++
+        "fn main(value: number) { print(double_value(value)) }\n" ++
         "fn double_value(value: number) -> number { return value * 2 }";
     var result = try compileSource(std.testing.allocator, source);
     defer result.deinit(std.testing.allocator);
