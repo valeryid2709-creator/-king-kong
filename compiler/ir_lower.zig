@@ -4,10 +4,12 @@ const expression = @import("expression.zig");
 const ir = @import("ir.zig");
 const ir_verify = @import("ir_verify.zig");
 const symbol_table = @import("symbols.zig");
+const statements = @import("statements.zig");
 
 pub const LowerError = error{
     InvalidExpression,
     UnsupportedExpression,
+    UnsupportedStatement,
     TypeMismatch,
     ReturnTypeMismatch,
     InvalidIr,
@@ -19,7 +21,6 @@ const BinaryOperation = struct { opcode: ir.Opcode, left: ir.Type, right: ir.Typ
 const Lowerer = struct {
     allocator: std.mem.Allocator,
     source: []const u8,
-    tree: expression.Expression,
     builder: ir.Builder,
     symbols: []const symbol_table.Symbol = &.{},
     scope_parents: []const ?usize = &.{},
@@ -29,9 +30,9 @@ const Lowerer = struct {
         return (try self.builder.emit(opcode, result_type, operands, payload, span)) orelse LowerError.InvalidIr;
     }
 
-    fn lowerNode(self: *Lowerer, node_id: usize) !LoweredValue {
-        if (node_id >= self.tree.nodes.len) return LowerError.InvalidExpression;
-        const node = self.tree.nodes[node_id];
+    fn lowerNode(self: *Lowerer, tree: expression.Expression, node_id: usize) !LoweredValue {
+        if (node_id >= tree.nodes.len) return LowerError.InvalidExpression;
+        const node = tree.nodes[node_id];
         const span = ir.Span{ .start = node.start, .end = node.end };
         switch (node.kind) {
             .number => {
@@ -75,7 +76,7 @@ const Lowerer = struct {
             .call => return LowerError.UnsupportedExpression,
             .unary => {
                 const child_id = node.left orelse return LowerError.InvalidExpression;
-                const child = try self.lowerNode(child_id);
+                const child = try self.lowerNode(tree, child_id);
                 const opcode: ir.Opcode = switch (node.token_kind) {
                     .minus => .negate,
                     .bang => .logical_not,
@@ -89,8 +90,8 @@ const Lowerer = struct {
             .binary => {
                 const left_id = node.left orelse return LowerError.InvalidExpression;
                 const right_id = node.right orelse return LowerError.InvalidExpression;
-                const left = try self.lowerNode(left_id);
-                const right = try self.lowerNode(right_id);
+                const left = try self.lowerNode(tree, left_id);
+                const right = try self.lowerNode(tree, right_id);
                 const mapping: BinaryOperation = switch (node.token_kind) {
                     .plus => .{ .opcode = ir.Opcode.add, .left = ir.Type.number, .right = ir.Type.number, .result = ir.Type.number },
                     .minus => .{ .opcode = ir.Opcode.subtract, .left = ir.Type.number, .right = ir.Type.number, .result = ir.Type.number },
@@ -114,6 +115,159 @@ const Lowerer = struct {
         }
     }
 };
+
+fn lowerTokenRange(self: *Lowerer, tokens: []const lexer.Token, token_start: usize, token_end: usize) !LoweredValue {
+    if (token_start >= token_end or token_end > tokens.len) return LowerError.InvalidExpression;
+    const expression_len = token_end - token_start;
+    const expression_tokens = try self.allocator.alloc(lexer.Token, expression_len + 1);
+    defer self.allocator.free(expression_tokens);
+    @memcpy(expression_tokens[0..expression_len], tokens[token_start..token_end]);
+    const end_offset = expression_tokens[expression_len - 1].end;
+    expression_tokens[expression_len] = .{ .kind = .eof, .start = end_offset, .end = end_offset };
+    var tree = try expression.parse(self.allocator, self.source, expression_tokens);
+    defer tree.deinit(self.allocator);
+    if (tree.parse_error != null or tree.root == null) return LowerError.InvalidExpression;
+    return self.lowerNode(tree, tree.root.?);
+}
+
+fn assignBlockScopes(tree: statements.Tree, block_id: usize, scope_ids: []usize, next_scope: *usize) void {
+    scope_ids[block_id] = next_scope.*;
+    next_scope.* += 1;
+    var child = tree.nodes[block_id].first_child;
+    while (child) |child_id| {
+        const node = tree.nodes[child_id];
+        switch (node.kind) {
+            .block => assignBlockScopes(tree, child_id, scope_ids, next_scope),
+            .if_stmt, .while_stmt => {
+                var nested = node.first_child;
+                while (nested) |nested_id| {
+                    if (tree.nodes[nested_id].kind == .block)
+                        assignBlockScopes(tree, nested_id, scope_ids, next_scope);
+                    nested = tree.nodes[nested_id].next_sibling;
+                }
+            },
+            else => {},
+        }
+        child = node.next_sibling;
+    }
+}
+
+fn localIndexForDeclaration(symbols: []const symbol_table.Symbol, name_start: usize, scope_id: usize) ?usize {
+    for (symbols, 0..) |symbol, index| {
+        if (symbol.scope_id == scope_id and symbol.name_start == name_start) return index;
+    }
+    return null;
+}
+
+fn lowerBlockStatements(
+    lowerer: *Lowerer,
+    tokens: []const lexer.Token,
+    tree: statements.Tree,
+    block_id: usize,
+    scope_ids: []const usize,
+    expected_return_type: ?ir.Type,
+    inferred_return_type: *?ir.Type,
+    terminated: *bool,
+) !void {
+    const active_scope = scope_ids[block_id];
+    if (active_scope == std.math.maxInt(usize)) return LowerError.InvalidIr;
+    lowerer.scope_id = active_scope;
+    var child = tree.nodes[block_id].first_child;
+    while (child) |node_id| {
+        if (terminated.*) return;
+        const node = tree.nodes[node_id];
+        switch (node.kind) {
+            .variable => {
+                const value = try lowerer.lowerTokenRange(tokens, node.expression_start orelse return LowerError.InvalidExpression, node.expression_end orelse return LowerError.InvalidExpression);
+                const local_index = localIndexForDeclaration(lowerer.symbols, node.name_start orelse return LowerError.InvalidExpression, active_scope) orelse return LowerError.InvalidIr;
+                _ = try lowerer.builder.emit(.local_store, value.value_type, &.{value.value}, .{ .local = @intCast(local_index) }, .{ .start = node.start, .end = node.end });
+            },
+            .return_stmt => {
+                if (node.expression_start) |start| {
+                    const end = node.expression_end orelse return LowerError.InvalidExpression;
+                    const value = try lowerer.lowerTokenRange(tokens, start, end);
+                    if (expected_return_type) |expected| {
+                        if (expected != value.value_type) return LowerError.ReturnTypeMismatch;
+                    }
+                    if (inferred_return_type.*) |previous| {
+                        if (previous != value.value_type) return LowerError.ReturnTypeMismatch;
+                    } else inferred_return_type.* = value.value_type;
+                    try lowerer.builder.terminate(.{ .ret = value.value });
+                } else {
+                    if (expected_return_type != null and expected_return_type.? != .void) return LowerError.ReturnTypeMismatch;
+                    if (inferred_return_type.* != null and inferred_return_type.*.? != .void) return LowerError.ReturnTypeMismatch;
+                    inferred_return_type.* = .void;
+                    try lowerer.builder.terminate(.{ .ret = null });
+                }
+                terminated.* = true;
+            },
+            .expression_stmt => {
+                const value = try lowerer.lowerTokenRange(tokens, node.expression_start orelse return LowerError.InvalidExpression, node.expression_end orelse return LowerError.InvalidExpression);
+                _ = try lowerer.builder.emit(.discard, .void, &.{value.value}, .none, .{ .start = node.start, .end = node.end });
+            },
+            .block => try lowerBlockStatements(lowerer, tokens, tree, node_id, scope_ids, expected_return_type, inferred_return_type, terminated),
+            .if_stmt, .while_stmt => return LowerError.UnsupportedStatement,
+        }
+        child = node.next_sibling;
+    }
+}
+
+/// Lowers a complete straight-line function body. Parameters become explicit
+/// IR parameter inputs; local declarations become local stores/loads. Branches
+/// and loops are rejected until CFG statement lowering is available.
+pub fn lowerFunction(
+    allocator: std.mem.Allocator,
+    source: []const u8,
+    tokens: []const lexer.Token,
+    tree: statements.Tree,
+    resolved_symbols: []const symbol_table.Symbol,
+    scope_parents: []const ?usize,
+    function_name: ir.Span,
+    expected_return_type: ?ir.Type,
+) !ir.Function {
+    const root = tree.root orelse return LowerError.InvalidExpression;
+    const scope_ids = try allocator.alloc(usize, tree.nodes.len);
+    defer allocator.free(scope_ids);
+    @memset(scope_ids, std.math.maxInt(usize));
+    var next_scope: usize = 0;
+    assignBlockScopes(tree, root, scope_ids, &next_scope);
+    if (next_scope != scope_parents.len) return LowerError.InvalidIr;
+
+    const instruction_capacity = std.math.add(usize, try std.math.mul(usize, tokens.len, 6), 8) catch return error.IrTooLarge;
+    const operand_capacity = std.math.add(usize, try std.math.mul(usize, tokens.len, 12), 8) catch return error.IrTooLarge;
+    const builder = try ir.Builder.init(allocator, instruction_capacity, operand_capacity, 1);
+    var lowerer = Lowerer{ .allocator = allocator, .source = source, .builder = builder, .symbols = resolved_symbols, .scope_parents = scope_parents };
+    defer lowerer.builder.deinit();
+    _ = try lowerer.builder.addBlock();
+
+    for (resolved_symbols, 0..) |symbol, local_index| {
+        if (symbol.kind != .parameter) continue;
+        const value_type: ir.Type = switch (symbol.value_type) {
+            .number => .number,
+            .string => .string,
+            .boolean => .boolean,
+            .unknown => return LowerError.UnsupportedExpression,
+        };
+        const value = try lowerer.emit(.parameter, value_type, &.{}, .{ .local = @intCast(local_index) }, .{ .start = symbol.name_start, .end = symbol.name_end });
+        _ = try lowerer.builder.emit(.local_store, value_type, &.{value}, .{ .local = @intCast(local_index) }, .{ .start = symbol.name_start, .end = symbol.name_end });
+    }
+
+    var inferred_return_type: ?ir.Type = null;
+    var terminated = false;
+    try lowerBlockStatements(&lowerer, tokens, tree, root, scope_ids, expected_return_type, &inferred_return_type, &terminated);
+    if (!terminated) {
+        if (expected_return_type != null and expected_return_type.? != .void) return LowerError.ReturnTypeMismatch;
+        if (inferred_return_type.* != null and inferred_return_type.? != .void) return LowerError.ReturnTypeMismatch;
+        try lowerer.builder.terminate(.{ .ret = null });
+        inferred_return_type = .void;
+    }
+    const final_return_type = expected_return_type orelse inferred_return_type orelse .void;
+    var function = try lowerer.builder.finish(function_name, final_return_type);
+    errdefer function.deinit(allocator);
+    if (ir.verify(function) != null) return LowerError.InvalidIr;
+    if (try ir_verify.verifyControlFlow(function, allocator) != null) return LowerError.InvalidIr;
+    return function;
+}
 
 /// Lowers one token-delimited expression into a verified single-block IR
 /// function. token_start is inclusive and token_end is exclusive; the source
@@ -157,10 +311,10 @@ pub fn lowerExpressionWithSymbols(
 
     const capacity = @max(tree.nodes.len, 1);
     const builder = try ir.Builder.init(allocator, capacity, capacity * 2, 1);
-    var lowerer = Lowerer{ .allocator = allocator, .source = source, .tree = tree, .builder = builder, .symbols = resolved_symbols, .scope_parents = scope_parents, .scope_id = scope_id };
+    var lowerer = Lowerer{ .allocator = allocator, .source = source, .builder = builder, .symbols = resolved_symbols, .scope_parents = scope_parents, .scope_id = scope_id };
     defer lowerer.builder.deinit();
     _ = try lowerer.builder.addBlock();
-    const lowered = try lowerer.lowerNode(tree.root.?);
+    const lowered = try lowerer.lowerNode(tree, tree.root.?);
     if (expected_return_type) |expected| {
         if (expected != lowered.value_type) return LowerError.ReturnTypeMismatch;
     }
