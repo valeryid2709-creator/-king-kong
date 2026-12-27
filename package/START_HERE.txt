@@ -44,7 +44,7 @@ PATCH_PROTOCOL
 - Build or refresh the project symbol index before retrieval.
 - Use patch-template to bind a proposed edit to the current file and exact line range.
 - Use apply --dry-run before applying; stale file or range hashes must reject the patch.
-- Apply one file per patch, then rebuild the index and run relevant compiler/tests.
+- A repair proposal may contain multiple files; the engine preflights all hashes before applying them as one validated change. The context-only patch command remains single-file.
 - Make the smallest semantically complete patch and report exact validation results.
 
 PACKAGE_RULES

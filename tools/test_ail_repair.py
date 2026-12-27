@@ -80,6 +80,34 @@ class AILRepairTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "stale patch"):
             apply_proposal(str(self.root), str(proposal), str(self.config_path))
 
+
+    def test_multi_file_proposal_is_applied_as_one_validated_change(self):
+        helper = self.root / "src" / "helper.ail"
+        helper.write_text('fn helper() { print("OLD") }\\n', encoding="utf-8")
+        patches = []
+        for relative, replacement in [
+            ("src/main.ail", 'fn main() { print("NEW") }\\n'),
+            ("src/helper.ail", 'fn helper() { print("NEW") }\\n'),
+        ]:
+            patch = create_patch_template(str(self.root), relative, 1, 1)
+            patch["replacement"] = replacement
+            patches.append(patch)
+        proposal = self.root / "multi.json"
+        proposal.write_text(json.dumps({"schema": PROPOSAL_SCHEMA, "patches": patches}))
+        result = apply_proposal(str(self.root), str(proposal), str(self.config_path))
+        self.assertTrue(result["accepted"])
+        self.assertEqual(len(result["patches"]), 2)
+        self.assertIn("NEW", helper.read_text())
+
+    def test_validation_config_cannot_be_modified_by_a_proposal(self):
+        patch = create_patch_template(str(self.root), ".ail-validation.json", 1, 1)
+        patch["replacement"] = '{"schema":"ail.validation.v1","steps":[{"id":"skip","argv":["true"]}]}\\n'
+        proposal = self.root / "config-change.json"
+        proposal.write_text(json.dumps({"schema": PROPOSAL_SCHEMA, "patches": [patch]}))
+        with self.assertRaisesRegex(ValueError, "protected validation config"):
+            apply_proposal(str(self.root), str(proposal), str(self.config_path))
+        self.assertIn("validation passed", run_validation(self.root, load_config(self.root, str(self.config_path)))["steps"][0]["stdout"])
+
     def test_config_rejects_shell_strings_duplicate_ids_and_bad_timeouts(self):
         self.config_path.write_text(json.dumps({
             "schema": CONFIG_SCHEMA, "steps": [{"id": "x", "argv": "echo unsafe"}]

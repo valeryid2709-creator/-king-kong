@@ -157,7 +157,7 @@ def prepare_request(root_path: str, config_path: str | None, output_path: str, m
     return request
 
 
-def _prepare_updates(root: Path, proposal: dict) -> tuple[list[dict], list[dict]]:
+def _prepare_updates(root: Path, proposal: dict, protected_paths: set[Path] | None = None) -> tuple[list[dict], list[dict]]:
     if not isinstance(proposal, dict) or proposal.get("schema") != PROPOSAL_SCHEMA:
         raise ValueError(f"proposal must use schema {PROPOSAL_SCHEMA}")
     patches = proposal.get("patches")
@@ -172,6 +172,8 @@ def _prepare_updates(root: Path, proposal: dict) -> tuple[list[dict], list[dict]
             raise ValueError("patch paths must be unique strings")
         seen_paths.add(relative)
         target = _safe_project_path(root, relative)
+        if protected_paths and target.resolve() in protected_paths:
+            raise ValueError(f"proposal cannot modify protected validation config: {relative}")
         if not target.is_file() or target.is_symlink():
             raise ValueError(f"patch target is not a regular file: {relative}")
         original = target.read_bytes()
@@ -220,8 +222,11 @@ def apply_proposal(root_path: str, proposal_path: str, config_path: str | None) 
     if not root.is_dir():
         raise ValueError(f"project root is not a directory: {root}")
     proposal = json.loads(Path(proposal_path).read_text(encoding="utf-8"))
-    updates, _ = _prepare_updates(root, proposal)
     config = load_config(root, config_path)
+    config_file = Path(config_path) if config_path else root / ".ail-validation.json"
+    if not config_file.is_absolute():
+        config_file = root / config_file
+    updates, _ = _prepare_updates(root, proposal, {config_file.resolve()})
     applied = []
     try:
         for item in updates:

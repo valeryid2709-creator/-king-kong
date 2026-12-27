@@ -88,7 +88,7 @@ ROLE = {
     "IR_STATUS.txt": ("typed_ir_contract", 3, ["LANGUAGE_SPEC.txt", "OPTIMIZATION_ARCHITECTURE.txt", "COMPILER/ir.zig"]),
     "COMPILER/COMPILER_BUILD.txt": ("build_and_validation_guide", 3, ["FRONTEND_STATUS.txt", "IR_STATUS.txt"]),
     "TOOLS/ail_context.py": ("ai_context_retrieval_tool", 3, ["SYMBOLS.json"]),
-    "TOOLS/ail_repair.py": ("ai_repair_orchestrator", 3, ["TOOLS/ail_context.py", "REPAIR_ENGINE.txt"]),
+    "TOOLS/ail_repair.py": ("ai_repair_orchestrator", 3, ["TOOLS/ail_context.py"]),
 }
 
 def make_index():
