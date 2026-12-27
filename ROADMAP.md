@@ -50,7 +50,8 @@
 - [x] CFG reachability and SSA dominance verifier
 - [ ] Typed, control-flow-aware IR (identifier/call lowering and statement lowering remain pending)
 - [ ] Ownership/effect metadata in IR
-- [x] Typed IR local constant folding for numeric and boolean expressions (verified pass; CFG simplification and dead-code elimination remain pending)
+- [x] Typed IR local constant folding for numeric and boolean expressions
+- [x] SSA-aware dead-code elimination with side-effect preservation and value renumbering
 - [ ] Native backend selection and executable example
 - [ ] AArch64 build and device runtime tests
 - [ ] x86_64 build and runtime tests
