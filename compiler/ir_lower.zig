@@ -115,10 +115,9 @@ pub fn lowerExpression(
 
     const capacity = @max(tree.nodes.len, 1);
     var builder = try ir.Builder.init(allocator, capacity, capacity * 2, 1);
-    defer builder.deinit();
-    _ = try builder.addBlock();
-
     var lowerer = Lowerer{ .allocator = allocator, .source = source, .tree = tree, .builder = builder };
+    defer lowerer.builder.deinit();
+    _ = try lowerer.builder.addBlock();
     const lowered = try lowerer.lowerNode(tree.root.?);
     if (expected_return_type) |expected| {
         if (expected != lowered.value_type) return LowerError.ReturnTypeMismatch;
