@@ -7,6 +7,7 @@ const statements = @import("statements.zig");
 pub const ErrorKind = enum {
     unknown_function,
     wrong_argument_count,
+    wrong_argument_type,
     unsupported_call_target,
     malformed_expression,
 };
@@ -35,6 +36,65 @@ fn functionIndex(source: []const u8, module: parser.Module, name_start: usize, n
         )) return index;
     }
     return null;
+}
+
+const ValueType = enum { number, string, boolean, unknown };
+
+fn namedType(source: []const u8, start: ?usize, end: ?usize) ValueType {
+    if (start == null or end == null) return .unknown;
+    const name = source[start.?..end.?];
+    if (std.mem.eql(u8, name, "number")) return .number;
+    if (std.mem.eql(u8, name, "string")) return .string;
+    if (std.mem.eql(u8, name, "boolean")) return .boolean;
+    return .unknown;
+}
+
+fn parameterType(source: []const u8, tokens: []const lexer.Token, declaration: parser.FunctionDecl, wanted: usize) ValueType {
+    var i = declaration.parameter_token_start;
+    var index: usize = 0;
+    while (i + 2 < declaration.parameter_token_end) {
+        const type_token = tokens[i + 2];
+        if (index == wanted) return namedType(source, type_token.start, type_token.end);
+        i += 3;
+        if (i < declaration.parameter_token_end and tokens[i].kind == .comma) i += 1;
+        index += 1;
+    }
+    return .unknown;
+}
+
+fn inferNode(source: []const u8, parsed: expression.Expression, node_id: usize, module: parser.Module) ValueType {
+    const node = parsed.nodes[node_id];
+    switch (node.kind) {
+        .number => return .number,
+        .string => return .string,
+        .boolean => return .boolean,
+        .identifier => return .unknown,
+        .unary => {
+            const child = inferNode(source, parsed, node.left.?, module);
+            if (node.token_kind == .minus and child == .number) return .number;
+            if (node.token_kind == .bang and child == .boolean) return .boolean;
+            return .unknown;
+        },
+        .binary => {
+            const left = inferNode(source, parsed, node.left.?, module);
+            const right = inferNode(source, parsed, node.right.?, module);
+            if (left != right or left == .unknown) return .unknown;
+            return switch (node.token_kind) {
+                .plus, .minus, .star, .slash => if (left == .number) .number else .unknown,
+                .less, .less_equal, .greater, .greater_equal, .equal_equal, .bang_equal => .boolean,
+                .and_and, .or_or => if (left == .boolean) .boolean else .unknown,
+                else => .unknown,
+            };
+        },
+        .call => {
+            const target_id = node.left orelse return .unknown;
+            const target = parsed.nodes[target_id];
+            if (target.kind != .identifier) return .unknown;
+            const target_index = functionIndex(source, module, target.start, target.end) orelse return .unknown;
+            const declaration = module.functions[target_index];
+            return namedType(source, declaration.return_type_start, declaration.return_type_end);
+        },
+    }
 }
 
 /// Validates calls against the module's top-level function declarations.
@@ -96,6 +156,16 @@ pub fn validate(comptime Body: type,
                 const expected = parameterCount(tokens[declaration.parameter_token_start..declaration.parameter_token_end]);
                 if (node.argument_count != expected) {
                     return .{ .error_kind = .wrong_argument_count, .error_function = body.function_index, .error_offset = target.start };
+                }
+                if (node.first_argument) |first_argument| {
+                    for (0..node.argument_count) |argument_index| {
+                        const expected_type = parameterType(source, tokens, declaration, argument_index);
+                        const actual_root = parsed.arguments[first_argument + argument_index];
+                        const actual_type = inferNode(source, parsed, actual_root, module);
+                        if (expected_type != .unknown and actual_type != .unknown and expected_type != actual_type) {
+                            return .{ .error_kind = .wrong_argument_type, .error_function = body.function_index, .error_offset = parsed.nodes[actual_root].start };
+                        }
+                    }
                 }
             }
         }
@@ -179,4 +249,60 @@ test "rejects wrong function argument count" {
     const bodies = [_]Body{.{ .function_index = 1, .tree = tree }};
     const result = try validate(Body, std.testing.allocator, source, lexed.tokens, module, &bodies);
     try std.testing.expectEqual(ErrorKind.wrong_argument_count, result.error_kind.?);
+}
+
+
+test "rejects a known argument type mismatch" {
+    const source = "fn take(value: number) {}\\nfn main() { take(\"wrong\") }";
+    const lexed = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(lexed.tokens);
+    var module = try parser.parse(std.testing.allocator, source, lexed.tokens);
+    defer module.deinit(std.testing.allocator);
+    const Body = struct { function_index: usize, tree: statements.Tree };
+    var bodies = std.ArrayList(Body).init(std.testing.allocator);
+    defer {
+        for (bodies.items) |*body| body.tree.deinit(std.testing.allocator);
+        bodies.deinit();
+    }
+    for (module.functions, 0..) |function, index| {
+        const open = function.body_token_start - 1;
+        const close = function.body_token_end;
+        const len = close - open + 1;
+        const body_tokens = try std.testing.allocator.alloc(lexer.Token, len + 1);
+        defer std.testing.allocator.free(body_tokens);
+        @memcpy(body_tokens[0..len], lexed.tokens[open .. close + 1]);
+        body_tokens[len] = .{ .kind = .eof, .start = lexed.tokens[close].end, .end = lexed.tokens[close].end };
+        const tree = try statements.parse(std.testing.allocator, source, body_tokens);
+        try bodies.append(.{ .function_index = index, .tree = tree });
+    }
+    const result = try validate(Body, std.testing.allocator, source, lexed.tokens, module, bodies.items);
+    try std.testing.expectEqual(ErrorKind.wrong_argument_type, result.error_kind.?);
+    try std.testing.expectEqual(@as(usize, std.mem.indexOf(u8, source, "\"wrong\"").?), result.error_offset);
+}
+
+test "accepts matching literal and arithmetic argument types" {
+    const source = "fn take(value: number) {}\\nfn main() { take(1 + 2) }";
+    const lexed = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(lexed.tokens);
+    var module = try parser.parse(std.testing.allocator, source, lexed.tokens);
+    defer module.deinit(std.testing.allocator);
+    const Body = struct { function_index: usize, tree: statements.Tree };
+    var bodies = std.ArrayList(Body).init(std.testing.allocator);
+    defer {
+        for (bodies.items) |*body| body.tree.deinit(std.testing.allocator);
+        bodies.deinit();
+    }
+    for (module.functions, 0..) |function, index| {
+        const open = function.body_token_start - 1;
+        const close = function.body_token_end;
+        const len = close - open + 1;
+        const body_tokens = try std.testing.allocator.alloc(lexer.Token, len + 1);
+        defer std.testing.allocator.free(body_tokens);
+        @memcpy(body_tokens[0..len], lexed.tokens[open .. close + 1]);
+        body_tokens[len] = .{ .kind = .eof, .start = lexed.tokens[close].end, .end = lexed.tokens[close].end };
+        const tree = try statements.parse(std.testing.allocator, source, body_tokens);
+        try bodies.append(.{ .function_index = index, .tree = tree });
+    }
+    const result = try validate(Body, std.testing.allocator, source, lexed.tokens, module, bodies.items);
+    try std.testing.expect(result.error_kind == null);
 }
