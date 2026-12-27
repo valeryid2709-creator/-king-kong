@@ -62,7 +62,7 @@ pub const Terminator = union(enum) {
     branch: BlockId,
     conditional: Conditional,
     ret: ?ValueId,
-    unreachable,
+    trap,
 };
 
 pub const BasicBlock = struct {
@@ -249,7 +249,7 @@ pub fn verify(function: Function) ?VerifyError {
                     if (actual != function.return_type or function.return_type == .void) return .invalid_return;
                 } else if (function.return_type != .void) return .invalid_return;
             },
-            .unreachable => {},
+            .trap => {},
         }
     }
     return null;
