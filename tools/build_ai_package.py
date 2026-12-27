@@ -56,7 +56,7 @@ ROLE = {
     "COMPILER/frontend.zig": ("compiler_source", 6, ["COMPILER/lexer.zig", "COMPILER/parser.zig", "COMPILER/statements.zig", "COMPILER/symbols.zig", "COMPILER/function_calls.zig"]),
     "COMPILER/ir.zig": ("compiler_source", 6, ["COMPILER/diagnostic.zig"]),
     "COMPILER/ir_opt.zig": ("compiler_source", 6, ["COMPILER/ir.zig"]),
-    "COMPILER/ir_lower.zig": ("compiler_source", 6, ["COMPILER/lexer.zig", "COMPILER/expression.zig", "COMPILER/ir.zig", "COMPILER/ir_verify.zig"]),
+    "COMPILER/ir_lower.zig": ("compiler_source", 6, ["COMPILER/lexer.zig", "COMPILER/expression.zig", "COMPILER/statements.zig", "COMPILER/symbols.zig", "COMPILER/frontend.zig", "COMPILER/ir.zig", "COMPILER/ir_verify.zig"]),
     "COMPILER/ir_verify.zig": ("compiler_source", 6, ["COMPILER/ir.zig"]),
     "COMPILER/ir_dce.zig": ("compiler_source", 6, ["COMPILER/ir.zig", "COMPILER/ir_verify.zig"]),
     "IR_STATUS.txt": ("typed_ir_contract", 3, ["LANGUAGE_SPEC.txt", "OPTIMIZATION_ARCHITECTURE.txt", "COMPILER/ir.zig"]),
