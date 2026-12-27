@@ -180,14 +180,14 @@ fn lowerBlockStatements(
         const node = tree.nodes[node_id];
         switch (node.kind) {
             .variable => {
-                const value = try lowerer.lowerTokenRange(tokens, node.expression_start orelse return LowerError.InvalidExpression, node.expression_end orelse return LowerError.InvalidExpression);
+                const value = try lowerTokenRange(lowerer, tokens, node.expression_start orelse return LowerError.InvalidExpression, node.expression_end orelse return LowerError.InvalidExpression);
                 const local_index = localIndexForDeclaration(lowerer.symbols, node.name_start orelse return LowerError.InvalidExpression, active_scope) orelse return LowerError.InvalidIr;
                 _ = try lowerer.builder.emit(.local_store, value.value_type, &.{value.value}, .{ .local = @intCast(local_index) }, .{ .start = node.start, .end = node.end });
             },
             .return_stmt => {
                 if (node.expression_start) |start| {
                     const end = node.expression_end orelse return LowerError.InvalidExpression;
-                    const value = try lowerer.lowerTokenRange(tokens, start, end);
+                    const value = try lowerTokenRange(lowerer, tokens, start, end);
                     if (expected_return_type) |expected| {
                         if (expected != value.value_type) return LowerError.ReturnTypeMismatch;
                     }
@@ -204,7 +204,7 @@ fn lowerBlockStatements(
                 terminated.* = true;
             },
             .expression_stmt => {
-                const value = try lowerer.lowerTokenRange(tokens, node.expression_start orelse return LowerError.InvalidExpression, node.expression_end orelse return LowerError.InvalidExpression);
+                const value = try lowerTokenRange(lowerer, tokens, node.expression_start orelse return LowerError.InvalidExpression, node.expression_end orelse return LowerError.InvalidExpression);
                 _ = try lowerer.builder.emit(.discard, .void, &.{value.value}, .none, .{ .start = node.start, .end = node.end });
             },
             .block => try lowerBlockStatements(lowerer, tokens, tree, node_id, scope_ids, expected_return_type, inferred_return_type, terminated),
