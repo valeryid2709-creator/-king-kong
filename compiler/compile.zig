@@ -100,6 +100,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         ) catch |err| {
             for (lowered_functions.items) |*completed| completed.deinit(allocator);
             lowered_functions.clearRetainingCapacity();
+            lowered_functions.deinit();
             return .{
                 .frontend_result = analyzed,
                 .functions = try allocator.alloc(ir.Function, 0),
