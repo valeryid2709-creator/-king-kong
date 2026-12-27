@@ -15,14 +15,6 @@ fn constantBoolean(function: ir.Function, value: ir.ValueId) ?bool {
     return null;
 }
 
-fn hasSuccessor(terminator: ir.Terminator, target: usize) bool {
-    return switch (terminator) {
-        .branch => |next| next == target,
-        .conditional => |branch| branch.then_block == target or branch.else_block == target,
-        else => false,
-    };
-}
-
 fn push(target: usize, visited: []bool, stack: []usize, stack_len: *usize) void {
     if (target >= visited.len or visited[target]) return;
     visited[target] = true;
@@ -197,7 +189,7 @@ test "folded true branch removes the dead else block" {
 }
 
 test "constant false loop removes its body and preserves exit block" {
-    var builder = try ir.Builder.init(std.testing.allocator, 3, 0, 3);
+    var builder = try ir.Builder.init(std.testing.allocator, 3, 0, 4);
     defer builder.deinit();
     const entry = try builder.addBlock();
     const header = try builder.addBlock();
