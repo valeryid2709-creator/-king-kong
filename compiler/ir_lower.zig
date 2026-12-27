@@ -208,15 +208,91 @@ fn lowerBlockStatements(
                 _ = try lowerer.builder.emit(.discard, .void, &.{value.value}, .none, .{ .start = node.start, .end = node.end });
             },
             .block => try lowerBlockStatements(lowerer, tokens, tree, node_id, scope_ids, expected_return_type, inferred_return_type, terminated),
-            .if_stmt, .while_stmt => return LowerError.UnsupportedStatement,
+            .if_stmt => try lowerIfStatement(lowerer, tokens, tree, node, scope_ids, expected_return_type, inferred_return_type, terminated),
+            .while_stmt => try lowerWhileStatement(lowerer, tokens, tree, node, scope_ids, expected_return_type, inferred_return_type),
         }
         child = node.next_sibling;
     }
 }
 
-/// Lowers a complete straight-line function body. Parameters become explicit
-/// IR parameter inputs; local declarations become local stores/loads. Branches
-/// and loops are rejected until CFG statement lowering is available.
+fn lowerIfStatement(
+    lowerer: *Lowerer,
+    tokens: []const lexer.Token,
+    tree: statements.Tree,
+    node: statements.Node,
+    scope_ids: []const usize,
+    expected_return_type: ?ir.Type,
+    inferred_return_type: *?ir.Type,
+    terminated: *bool,
+) !void {
+    const condition_start = node.expression_start orelse return LowerError.InvalidExpression;
+    const condition_end = node.expression_end orelse return LowerError.InvalidExpression;
+    const condition = try lowerTokenRange(lowerer, tokens, condition_start, condition_end);
+    if (condition.value_type != .boolean) return LowerError.TypeMismatch;
+    const entry_block = lowerer.builder.current_block orelse return LowerError.InvalidIr;
+
+    const then_block_node = node.first_child orelse return LowerError.InvalidExpression;
+    if (tree.nodes[then_block_node].kind != .block) return LowerError.UnsupportedStatement;
+    const then_block = try lowerer.builder.addBlock();
+    var then_terminated = false;
+    try lowerBlockStatements(lowerer, tokens, tree, then_block_node, scope_ids, expected_return_type, inferred_return_type, &then_terminated);
+
+    const else_block = try lowerer.builder.addBlock();
+    var else_terminated = false;
+    if (tree.nodes[then_block_node].next_sibling) |else_node| {
+        if (tree.nodes[else_node].kind != .block) return LowerError.UnsupportedStatement;
+        try lowerBlockStatements(lowerer, tokens, tree, else_node, scope_ids, expected_return_type, inferred_return_type, &else_terminated);
+    }
+
+    const merge_block = try lowerer.builder.addBlock();
+    lowerer.builder.blocks[entry_block].terminator = .{ .conditional = .{
+        .condition = condition.value,
+        .then_block = then_block,
+        .else_block = else_block,
+    } };
+    if (!then_terminated) lowerer.builder.blocks[then_block].terminator = .{ .branch = merge_block };
+    if (!else_terminated) lowerer.builder.blocks[else_block].terminator = .{ .branch = merge_block };
+    if (then_terminated and else_terminated) {
+        lowerer.builder.block_count -= 1;
+        terminated.* = true;
+    }
+}
+
+fn lowerWhileStatement(
+    lowerer: *Lowerer,
+    tokens: []const lexer.Token,
+    tree: statements.Tree,
+    node: statements.Node,
+    scope_ids: []const usize,
+    expected_return_type: ?ir.Type,
+    inferred_return_type: *?ir.Type,
+) !void {
+    const preheader = lowerer.builder.current_block orelse return LowerError.InvalidIr;
+    const header = try lowerer.builder.addBlock();
+    lowerer.builder.blocks[preheader].terminator = .{ .branch = header };
+
+    const condition_start = node.expression_start orelse return LowerError.InvalidExpression;
+    const condition_end = node.expression_end orelse return LowerError.InvalidExpression;
+    const condition = try lowerTokenRange(lowerer, tokens, condition_start, condition_end);
+    if (condition.value_type != .boolean) return LowerError.TypeMismatch;
+
+    const body_node = node.first_child orelse return LowerError.InvalidExpression;
+    if (tree.nodes[body_node].kind != .block) return LowerError.UnsupportedStatement;
+    const body = try lowerer.builder.addBlock();
+    var body_terminated = false;
+    try lowerBlockStatements(lowerer, tokens, tree, body_node, scope_ids, expected_return_type, inferred_return_type, &body_terminated);
+
+    const exit = try lowerer.builder.addBlock();
+    lowerer.builder.blocks[header].terminator = .{ .conditional = .{
+        .condition = condition.value,
+        .then_block = body,
+        .else_block = exit,
+    } };
+    if (!body_terminated) lowerer.builder.blocks[body].terminator = .{ .branch = header };
+}
+
+/// Lowers a complete function body into typed CFG IR. Parameters become
+/// explicit inputs; local declarations become scoped local stores/loads.
 pub fn lowerFunction(
     allocator: std.mem.Allocator,
     source: []const u8,
