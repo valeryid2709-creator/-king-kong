@@ -16,9 +16,9 @@ The current compiler pipeline is:
 5. Verify instruction types, SSA value ordering, branch targets, boolean conditions, returns, reachability, cross-block dominance, and edge-specific phi inputs.
 6. Fold literal numeric and boolean expressions.
 7. Simplify branches whose conditions are known boolean constants and remove unreachable CFG blocks.
-8. Remove unused pure computations while retaining observable stores and calls.
+8. Analyze interprocedural effects, evaluate eligible constant pure calls, inline bounded small pure calls, rerun local folding, and remove dead pure computations while retaining observable effects.
 9. Emit C99 for the supported primitive IR subset.
-11. Build a host-native executable with Zig for the AIL compiler and a system C99 compiler for generated code.
+10. Build a host-native executable with Zig for the AIL compiler and a system C99 compiler for generated code.
 
 ## IR model
 
