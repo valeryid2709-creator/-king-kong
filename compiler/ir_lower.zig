@@ -417,5 +417,5 @@ test "lowers a typed function with parameter and local variable" {
     try std.testing.expectEqual(ir.Type.number, lowered.return_type);
     try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(lowered));
     try std.testing.expectEqual(ir.Opcode.parameter, lowered.instructions[0].opcode);
-    try std.testing.expectEqual(ir.Opcode.local_load, lowered.instructions[3].opcode);
+    try std.testing.expectEqual(ir.Opcode.local_load, lowered.instructions[2].opcode);
 }
