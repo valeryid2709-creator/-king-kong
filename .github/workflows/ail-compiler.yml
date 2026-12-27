@@ -31,3 +31,4 @@ jobs:
           zig test compiler/frontend.zig
           zig test compiler/ir.zig
           zig test compiler/ir_opt.zig
+          zig test compiler/ir_lower.zig
