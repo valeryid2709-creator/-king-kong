@@ -20,9 +20,9 @@ pub const Result = struct {
     semantic_error_function: ?usize,
     semantic_error: ?symbols.ErrorKind,
     semantic_error_offset: usize,
-    call_error_function: ?usize,
-    call_error: ?function_calls.ErrorKind,
-    call_error_offset: usize,
+    call_error_function: ?usize = null,
+    call_error: ?function_calls.ErrorKind = null,
+    call_error_offset: usize = 0,
 
     pub fn deinit(self: *Result, allocator: std.mem.Allocator) void {
         for (self.bodies) |*body| body.tree.deinit(allocator);
