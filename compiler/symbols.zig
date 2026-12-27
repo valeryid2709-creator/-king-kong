@@ -380,3 +380,47 @@ test "records inferred literal type for local symbols" {
     defer result.deinit(std.testing.allocator);
     try std.testing.expectEqual(ValueType.number, result.symbols[0].value_type);
 }
+
+
+test "infers local type through parameter arithmetic" {
+    const source = "fn sum(a: number, b: number) { let total = a + b }";
+    const l = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(l.tokens);
+    var module = try @import("parser.zig").parse(std.testing.allocator, source, l.tokens);
+    defer module.deinit(std.testing.allocator);
+    const function = module.functions[0];
+    const open = function.body_token_start - 1;
+    const close = function.body_token_end;
+    const body = try std.testing.allocator.alloc(lexer.Token, close - open + 2);
+    defer std.testing.allocator.free(body);
+    @memcpy(body[0 .. close - open + 1], l.tokens[open .. close + 1]);
+    body[close - open + 1] = .{ .kind = .eof, .start = l.tokens[close].end, .end = l.tokens[close].end };
+    var tree = try statements.parse(std.testing.allocator, source, body);
+    defer tree.deinit(std.testing.allocator);
+    var result = try analyzeWithParameters(std.testing.allocator, source, body, tree, l.tokens[function.parameter_token_start..function.parameter_token_end]);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expect(result.error_kind == null);
+    try std.testing.expectEqual(ValueType.number, result.symbols[2].value_type);
+}
+
+test "rejects an expression whose operand types conflict" {
+    const source = "{ let invalid = 1 + \"two\" }";
+    const l = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(l.tokens);
+    var tree = try statements.parse(std.testing.allocator, source, l.tokens);
+    defer tree.deinit(std.testing.allocator);
+    var result = try analyze(std.testing.allocator, source, l.tokens, tree);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(ErrorKind.type_mismatch, result.error_kind.?);
+}
+
+test "checks annotation against inferred arithmetic type" {
+    const source = "{ let label: string = 1 + 2 }";
+    const l = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(l.tokens);
+    var tree = try statements.parse(std.testing.allocator, source, l.tokens);
+    defer tree.deinit(std.testing.allocator);
+    var result = try analyze(std.testing.allocator, source, l.tokens, tree);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(ErrorKind.type_mismatch, result.error_kind.?);
+}
