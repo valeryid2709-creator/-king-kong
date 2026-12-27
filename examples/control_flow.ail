@@ -1,0 +1,13 @@
+project "ControlFlow"
+
+fn main() {
+    let flag: boolean = false
+    while flag {
+        print("never")
+    }
+    if true {
+        print("branch-yes")
+    } else {
+        print("branch-no")
+    }
+}
