@@ -5,6 +5,7 @@ const ir = @import("ir.zig");
 const ir_verify = @import("ir_verify.zig");
 const symbol_table = @import("symbols.zig");
 const statements = @import("statements.zig");
+const frontend = @import("frontend.zig");
 
 pub const LowerError = error{
     InvalidExpression,
@@ -175,6 +176,7 @@ fn lowerBlockStatements(
     var child = tree.nodes[block_id].first_child;
     while (child) |node_id| {
         if (terminated.*) return;
+        lowerer.scope_id = active_scope;
         const node = tree.nodes[node_id];
         switch (node.kind) {
             .variable => {
@@ -383,4 +385,37 @@ test "lowers a resolved local identifier into a typed local load" {
     try std.testing.expectEqual(ir.Opcode.local_load, function.instructions[0].opcode);
     try std.testing.expectEqual(@as(u32, 0), function.instructions[0].payload.local);
     try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(function));
+}
+
+
+test "lowers a typed function with parameter and local variable" {
+    const source = "fn add(a: number) -> number { let b = a + 2\n return b }";
+    var analyzed = try frontend.analyze(std.testing.allocator, source);
+    defer analyzed.deinit(std.testing.allocator);
+    try std.testing.expect(analyzed.semantic_error == null);
+    const function_decl = analyzed.module.functions[0];
+    const open = function_decl.body_token_start - 1;
+    const close = function_decl.body_token_end;
+    const body_len = close - open + 1;
+    const body_tokens = try std.testing.allocator.alloc(lexer.Token, body_len + 1);
+    defer std.testing.allocator.free(body_tokens);
+    @memcpy(body_tokens[0..body_len], analyzed.lexed.tokens[open .. close + 1]);
+    const end_offset = analyzed.lexed.tokens[close].end;
+    body_tokens[body_len] = .{ .kind = .eof, .start = end_offset, .end = end_offset };
+
+    var lowered = try lowerFunction(
+        std.testing.allocator,
+        source,
+        body_tokens,
+        analyzed.bodies[0].tree,
+        analyzed.bodies[0].resolved_symbols,
+        analyzed.bodies[0].scope_parents,
+        .{ .start = function_decl.name_start, .end = function_decl.name_end },
+        .number,
+    );
+    defer lowered.deinit(std.testing.allocator);
+    try std.testing.expectEqual(ir.Type.number, lowered.return_type);
+    try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(lowered));
+    try std.testing.expectEqual(ir.Opcode.parameter, lowered.instructions[0].opcode);
+    try std.testing.expectEqual(ir.Opcode.local_load, lowered.instructions[3].opcode);
 }
