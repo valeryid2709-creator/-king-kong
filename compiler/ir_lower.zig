@@ -12,17 +12,19 @@ pub const LowerError = error{
     InvalidIr,
 };
 
+const LoweredValue = struct { value: ir.ValueId, value_type: ir.Type };
+
 const Lowerer = struct {
     allocator: std.mem.Allocator,
     source: []const u8,
     tree: expression.Expression,
     builder: ir.Builder,
 
-    fn emit(self: *Lowerer, opcode: ir.Opcode, result_type: ir.Type, operands: []const ir.ValueId, payload: ir.Payload, span: ir.Span) LowerError!ir.ValueId {
+    fn emit(self: *Lowerer, opcode: ir.Opcode, result_type: ir.Type, operands: []const ir.ValueId, payload: ir.Payload, span: ir.Span) !ir.ValueId {
         return (try self.builder.emit(opcode, result_type, operands, payload, span)) orelse LowerError.InvalidIr;
     }
 
-    fn lowerNode(self: *Lowerer, node_id: usize) LowerError!struct { value: ir.ValueId, value_type: ir.Type } {
+    fn lowerNode(self: *Lowerer, node_id: usize) !LoweredValue {
         if (node_id >= self.tree.nodes.len) return LowerError.InvalidExpression;
         const node = self.tree.nodes[node_id];
         const span = ir.Span{ .start = node.start, .end = node.end };
