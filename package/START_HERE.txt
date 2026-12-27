@@ -9,16 +9,17 @@ BOOT_SEQUENCE
 2. Read INDEX.json and use its stable IDs, roles, load priorities, and dependencies.
 3. Read SYMBOLS.json for the generated function index; use TOOLS/ail_context.py for query-based retrieval and dependency expansion.
 4. For a live project, build a fresh index with the context tool before retrieving source.
-5. Read START_HERE.txt for package rules, then load only task-relevant files and their declared dependencies.
-6. Read LANGUAGE_SPEC.txt and OPTIMIZATION_ARCHITECTURE.txt for language behavior or compiler architecture.
-7. Read SYNTAX_DRAFT.txt for provisional surface grammar.
-8. Read FRONTEND_STATUS.txt to distinguish implemented from planned features.
-9. For compiler IR or optimization tasks, read IR_STATUS.txt and its declared compiler-source dependencies.
-10. Read AI_RULES.txt.
-11. Read examples only as syntax examples, not proof of full language support.
-12. Read COMPILER/COMPILER_BUILD.txt for source layout and validation commands.
-13. Consult ROADMAP.txt when planning implementation work.
-14. For native builds, use TOOLS/build_native.py with Zig 0.14.1 and a host C99 compiler.
+5. Read REPAIR_ENGINE.txt and configure .ail-validation.json before using the repair loop.
+6. Read START_HERE.txt for package rules, then load only task-relevant files and their declared dependencies.
+7. Read LANGUAGE_SPEC.txt and OPTIMIZATION_ARCHITECTURE.txt for language behavior or compiler architecture.
+8. Read SYNTAX_DRAFT.txt for provisional surface grammar.
+9. Read FRONTEND_STATUS.txt to distinguish implemented from planned features.
+10. For compiler IR or optimization tasks, read IR_STATUS.txt and its declared compiler-source dependencies.
+11. Read AI_RULES.txt.
+12. Read examples only as syntax examples, not proof of full language support.
+13. Read COMPILER/COMPILER_BUILD.txt for source layout and validation commands.
+14. Consult ROADMAP.txt when planning implementation work.
+15. For native builds, use TOOLS/build_native.py with Zig 0.14.1 and a host C99 compiler.
 
 GENERATION_PROTOCOL
 - Generate AIL only; never silently substitute another language.
@@ -30,6 +31,13 @@ GENERATION_PROTOCOL
 - Treat source spans, diagnostic codes, and compiler output as machine-readable interfaces.
 - Validate when possible; state when validation was not performed.
 - Never claim speed, token, memory, energy, or binary-size gains without reproducible benchmarks.
+
+REPAIR_PROTOCOL
+- Run configured validation before proposing a change.
+- Prepare a repair request containing failing diagnostics and only relevant source context.
+- Propose hash-bound patches; never invent source hashes or ranges.
+- Apply through the repair engine so all configured checks run and failed changes roll back.
+- Report accepted/rejected status and exact validation results.
 
 PATCH_PROTOCOL
 - Read the target module and declared dependencies, not the whole repository by default.

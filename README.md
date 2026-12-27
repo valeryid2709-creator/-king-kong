@@ -22,7 +22,7 @@ Example after extracting the archive:
 
 `python TOOLS/ail_context.py query --archive AIL_AI_PACKAGE.zip --query "main" --max-tokens 4000`
 
-For a live project, run `python TOOLS/ail_context.py build --root ./my-project --output ./my-project/.ail-index.json`, then query with `--root` and `--index`. Hash-bound patch templates and dry-run validation are also supported. See [context engine specification](docs/AI_CONTEXT_ENGINE.md).
+For a live project, run `python TOOLS/ail_context.py build --root ./my-project --output ./my-project/.ail-index.json`, then query with `--root` and `--index`. Hash-bound patch templates and dry-run validation are also supported. See [context engine specification](docs/AI_CONTEXT_ENGINE.md) and [Autonomous Repair Engine](docs/AI_REPAIR_ENGINE.md).
 
 ## Current implementation
 
@@ -56,3 +56,6 @@ AIL is **still experimental and incomplete**. User-defined function calls, assig
 ## Evidence policy
 
 Token savings and performance improvements are hypotheses until measured against equivalent tasks, named model tokenizers, correctness criteria, repair iterations, runtime, memory, and binary size.
+
+
+The experimental AI repair engine runs configured project checks, emits machine-readable repair requests with relevant source context, applies hash-bound multi-file proposals, and rolls back changes when validation fails. See [repair engine documentation](docs/AI_REPAIR_ENGINE.md).

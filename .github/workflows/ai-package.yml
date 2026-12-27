@@ -18,6 +18,8 @@ jobs:
         run: python3 tools/build_ai_package.py
       - name: Test AI context index and retrieval
         run: python3 -m unittest discover -s tools -p "test_ail_context.py"
+      - name: Test AI repair engine
+        run: python3 -m unittest discover -s tools -p "test_ail_repair.py"
       - name: Smoke test packaged and live-project context CLI
         run: |
           python3 tools/ail_context.py query --archive dist/AIL_AI_PACKAGE.zip --query main --max-tokens 2000 > /tmp/ail-archive-context.json

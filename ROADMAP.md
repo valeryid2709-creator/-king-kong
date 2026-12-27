@@ -46,7 +46,11 @@
 - [x] Hash-bound targeted patch format with line-range checks
 - [x] Stale-patch detection using whole-file and target-range SHA-256
 - [x] Dry-run validation and atomic single-file patch application
-- [ ] Compiler-driven validation feedback and automatic repair loop
+- [x] Configurable validation runner with bounded timeouts and machine-readable results
+- [x] Diagnostic/context repair-request generation for failing projects
+- [x] Hash-bound multi-file proposal preflight and path confinement
+- [x] Transactional patch application with validation-triggered rollback
+- [ ] Compiler-native source-span diagnostic integration and automatic AI retry orchestration
 - [ ] Tokenizer-specific context and repair benchmarks (requires target-model tokenizer and representative task corpus)
 
 ## Phase 4 — IR, optimization, and backends

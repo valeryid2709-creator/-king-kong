@@ -16,6 +16,7 @@ FILES = [
     ("SYNTAX_DRAFT.txt", "docs/SYNTAX_DRAFT.md"),
     ("AI_RULES.txt", "AI_RULES.md"),
     ("CONTEXT_ENGINE.txt", "docs/AI_CONTEXT_ENGINE.md"),
+    ("REPAIR_ENGINE.txt", "docs/AI_REPAIR_ENGINE.md"),
     ("ROADMAP.txt", "ROADMAP.md"),
     ("FRONTEND_STATUS.txt", "compiler/FRONTEND.md"),
     ("DIAGNOSTICS.txt", "docs/DIAGNOSTICS.md"),
@@ -45,6 +46,7 @@ FILES = [
     ("IR_STATUS.txt", "compiler/IR.md"),
     ("COMPILER/COMPILER_BUILD.txt", "package/COMPILER_BUILD.txt"),
     ("TOOLS/ail_context.py", "tools/ail_context.py"),
+    ("TOOLS/ail_repair.py", "tools/ail_repair.py"),
 ]
 
 ROLE = {
@@ -56,6 +58,7 @@ ROLE = {
     "SYNTAX_DRAFT.txt": ("provisional_syntax", 3, ["LANGUAGE_SPEC.txt"]),
     "AI_RULES.txt": ("agent_protocol", 2, ["AI_BOOT.txt"]),
     "CONTEXT_ENGINE.txt": ("ai_context_retrieval_protocol", 2, ["AI_BOOT.txt", "SYMBOLS.json", "TOOLS/ail_context.py"]),
+    "REPAIR_ENGINE.txt": ("ai_repair_protocol", 2, ["AI_BOOT.txt", "CONTEXT_ENGINE.txt", "TOOLS/ail_repair.py"]),
     "ROADMAP.txt": ("implementation_roadmap", 5, []),
     "FRONTEND_STATUS.txt": ("implementation_status", 3, []),
     "DIAGNOSTICS.txt": ("diagnostic_contract", 3, []),
@@ -85,6 +88,7 @@ ROLE = {
     "IR_STATUS.txt": ("typed_ir_contract", 3, ["LANGUAGE_SPEC.txt", "OPTIMIZATION_ARCHITECTURE.txt", "COMPILER/ir.zig"]),
     "COMPILER/COMPILER_BUILD.txt": ("build_and_validation_guide", 3, ["FRONTEND_STATUS.txt", "IR_STATUS.txt"]),
     "TOOLS/ail_context.py": ("ai_context_retrieval_tool", 3, ["SYMBOLS.json"]),
+    "TOOLS/ail_repair.py": ("ai_repair_orchestrator", 3, ["TOOLS/ail_context.py", "REPAIR_ENGINE.txt"]),
 }
 
 def make_index():
