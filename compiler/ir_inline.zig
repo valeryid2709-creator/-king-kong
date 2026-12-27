@@ -257,14 +257,13 @@ test "inlines a pure function with a runtime argument and remaps locals" {
     const call = (try caller_builder.emit(.call, .number, &.{input}, .{ .function = 0 }, .{ .start = 0, .end = 4 })).?;
     try caller_builder.terminate(.{ .ret = call });
     var caller = try caller_builder.finish(.{ .start = 0, .end = 4 }, .number);
-    defer caller.deinit(std.testing.allocator);
-
     var module = [_]ir.Function{callee, caller};
     const removable = [_]bool{ true, false };
     try std.testing.expectEqual(@as(usize, 1), try inlineSmallFunctions(&module, &removable, std.testing.allocator));
     try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(module[1]));
     for (module[1].instructions) |instruction| try std.testing.expect(instruction.opcode != .call);
     try std.testing.expectEqual(@as(usize, 1), maxLocalSlot(module[1]) - 1);
+    module[1].deinit(std.testing.allocator);
 }
 
 test "keeps effectful calls and calls into control flow intact" {
