@@ -387,7 +387,7 @@ test "builds and verifies a typed conditional control-flow graph" {
 }
 
 test "rejects a branch condition that is not boolean" {
-    var builder = try Builder.init(std.testing.allocator, 4, 2, 2);
+    var builder = try Builder.init(std.testing.allocator, 4, 2, 3);
     defer builder.deinit();
     const entry = try builder.addBlock();
     const condition = (try builder.emit(.constant, .number, &.{}, .{ .number = 1 }, .{ .start = 0, .end = 1 })).?;
