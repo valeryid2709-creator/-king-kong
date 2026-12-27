@@ -138,8 +138,6 @@ const Analyzer = struct {
                     const inferred_type = self.literalType(node.expression_start, node.expression_end);
                     var final_type = inferred_type;
                     if (node.type_start != null and node.type_end != null) {
-                        const annotation_token = self.tokens[node.expression_start.? - (node.expression_start.? - node.expression_start.?)];
-                        _ = annotation_token;
                         const annotation_name = self.source[node.type_start.?..node.type_end.?];
                         const declared_type: ValueType = if (std.mem.eql(u8, annotation_name, "number")) .number else if (std.mem.eql(u8, annotation_name, "string")) .string else if (std.mem.eql(u8, annotation_name, "boolean")) .boolean else .unknown;
                         if (declared_type == .unknown) {
@@ -297,4 +295,27 @@ test "function parameters are visible in body and conflict with local declaratio
     var good = try analyzeWithParameters(std.testing.allocator, source, l.tokens, tree, l.tokens[fn_decl.parameter_token_start..fn_decl.parameter_token_end]);
     defer good.deinit(std.testing.allocator);
     try std.testing.expect(good.error_kind == null);
+}
+
+
+test "rejects a local initializer that contradicts its annotation" {
+    const source = "{ let speed: number = \"fast\" }";
+    const l = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(l.tokens);
+    var tree = try statements.parse(std.testing.allocator, source, l.tokens);
+    defer tree.deinit(std.testing.allocator);
+    var result = try analyze(std.testing.allocator, source, l.tokens, tree);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(ErrorKind.type_mismatch, result.error_kind.?);
+}
+
+test "records inferred literal type for local symbols" {
+    const source = "{ let speed = 4 }";
+    const l = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(l.tokens);
+    var tree = try statements.parse(std.testing.allocator, source, l.tokens);
+    defer tree.deinit(std.testing.allocator);
+    var result = try analyze(std.testing.allocator, source, l.tokens, tree);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(ValueType.number, result.symbols[0].value_type);
 }
