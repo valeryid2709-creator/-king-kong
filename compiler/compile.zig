@@ -1,0 +1,135 @@
+const std = @import("std");
+const lexer = @import("lexer.zig");
+const frontend = @import("frontend.zig");
+const ir = @import("ir.zig");
+const ir_lower = @import("ir_lower.zig");
+
+pub const Status = enum {
+    success,
+    syntax_error,
+    semantic_error,
+    call_error,
+    lowering_error,
+};
+
+pub const Compilation = struct {
+    frontend_result: frontend.Result,
+    functions: []ir.Function,
+    status: Status,
+    failed_function: ?usize = null,
+    lower_error: ?anyerror = null,
+
+    pub fn deinit(self: *Compilation, allocator: std.mem.Allocator) void {
+        for (self.functions) |*function| function.deinit(allocator);
+        allocator.free(self.functions);
+        self.frontend_result.deinit(allocator);
+        self.* = undefined;
+    }
+};
+
+fn expectedType(source: []const u8, declaration: anytype) ?ir.Type {
+    if (declaration.return_type_start == null or declaration.return_type_end == null) return null;
+    const name = source[declaration.return_type_start.?..declaration.return_type_end.?];
+    if (std.mem.eql(u8, name, "number")) return .number;
+    if (std.mem.eql(u8, name, "string")) return .string;
+    if (std.mem.eql(u8, name, "boolean")) return .boolean;
+    return null;
+}
+
+/// Runs the front end and lowers every accepted function into verified typed
+/// IR. A partial module is never reported as successful: on a lowering error,
+/// already lowered functions are released and the result identifies the
+/// failing function and error.
+pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilation {
+    var analyzed = try frontend.analyze(allocator, source);
+    errdefer analyzed.deinit(allocator);
+
+    var status: ?Status = null;
+    var failed_function: ?usize = null;
+    if (analyzed.module.parse_error != null or analyzed.body_parse_error != null) {
+        status = .syntax_error;
+    } else if (analyzed.semantic_error != null) {
+        status = .semantic_error;
+        failed_function = analyzed.semantic_error_function;
+    } else if (analyzed.call_error != null) {
+        status = .call_error;
+        failed_function = analyzed.call_error_function;
+    }
+
+    if (status) |failure| {
+        return .{
+            .frontend_result = analyzed,
+            .functions = try allocator.alloc(ir.Function, 0),
+            .status = failure,
+            .failed_function = failed_function,
+        };
+    }
+
+    var lowered_functions = std.ArrayList(ir.Function).init(allocator);
+    errdefer {
+        for (lowered_functions.items) |*function| function.deinit(allocator);
+        lowered_functions.deinit();
+    }
+
+    for (analyzed.module.functions, 0..) |declaration, function_index| {
+        const body = analyzed.bodies[function_index];
+        const open = declaration.body_token_start - 1;
+        const close = declaration.body_token_end;
+        const body_token_count = close - open + 1;
+        const body_tokens = try allocator.alloc(lexer.Token, body_token_count + 1);
+        defer allocator.free(body_tokens);
+        @memcpy(body_tokens[0..body_token_count], analyzed.lexed.tokens[open .. close + 1]);
+        const end_offset = analyzed.lexed.tokens[close].end;
+        body_tokens[body_token_count] = .{ .kind = .eof, .start = end_offset, .end = end_offset };
+
+        const function = ir_lower.lowerFunction(
+            allocator,
+            source,
+            body_tokens,
+            body.tree,
+            body.resolved_symbols,
+            body.scope_parents,
+            .{ .start = declaration.name_start, .end = declaration.name_end },
+            expectedType(source, declaration),
+        ) catch |err| {
+            for (lowered_functions.items) |*completed| completed.deinit(allocator);
+            lowered_functions.clearRetainingCapacity();
+            return .{
+                .frontend_result = analyzed,
+                .functions = try allocator.alloc(ir.Function, 0),
+                .status = .lowering_error,
+                .failed_function = function_index,
+                .lower_error = err,
+            };
+        };
+        try lowered_functions.append(function);
+    }
+
+    return .{
+        .frontend_result = analyzed,
+        .functions = try lowered_functions.toOwnedSlice(),
+        .status = .success,
+    };
+}
+
+test "compiles a multi-function source file through verified typed IR" {
+    const source =
+        "fn add(a: number) -> number { let b = a + 2\n return b }\n" ++
+        "fn choose(flag: boolean) -> number { if flag { return 1 } else { return 2 } }";
+    var result = try compileSource(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(Status.success, result.status);
+    try std.testing.expectEqual(@as(usize, 2), result.functions.len);
+    for (result.functions) |function| {
+        try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(function));
+    }
+}
+
+test "does not report success when an expression is not yet lowerable" {
+    const source = "fn main() { print(1) }";
+    var result = try compileSource(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(Status.lowering_error, result.status);
+    try std.testing.expectEqual(@as(?usize, 0), result.failed_function);
+    try std.testing.expectEqual(@as(usize, 0), result.functions.len);
+}
