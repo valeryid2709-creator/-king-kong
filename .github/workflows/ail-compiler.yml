@@ -35,3 +35,4 @@ jobs:
           zig test compiler/ir_verify.zig
           zig test compiler/ir_dce.zig
           zig test compiler/compile.zig
+          zig test compiler/c_backend.zig
