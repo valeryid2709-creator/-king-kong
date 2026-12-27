@@ -281,7 +281,7 @@ test "optimizes constant if branches before native source generation" {
 
 test "lowers user-defined calls with typed arguments and return values" {
     const source =
-        "fn add(a: number, b: number) -> number { return a + b }\n" ++
+        "fn add(a: number, b: number) -> number { print(\"add called\")\n return a + b }\n" ++
         "fn main(left: number, right: number) { let total = add(left, right)\n print(total) }";
     var result = try compileSource(std.testing.allocator, source);
     defer result.deinit(std.testing.allocator);
@@ -322,7 +322,7 @@ test "lowers void user-defined calls as statements" {
 test "supports forward references between functions" {
     const source =
         "fn main(value: number) { print(double_value(value)) }\n" ++
-        "fn double_value(value: number) -> number { return value * 2 }";
+        "fn double_value(value: number) -> number { print(\"double called\")\n return value * 2 }";
     var result = try compileSource(std.testing.allocator, source);
     defer result.deinit(std.testing.allocator);
     try std.testing.expectEqual(Status.success, result.status);
@@ -394,7 +394,7 @@ test "propagates constants through nested pure function calls" {
 
 test "inlines small pure functions with runtime arguments in the compile pipeline" {
     const source =
-        "fn twice(value: number) -> number { return value * 2 }\\n" ++
+        "fn twice(value: number) -> number { return value * 2 }\n" ++
         "fn main(input: number) -> number { return twice(input) }";
     var result = try compileSource(std.testing.allocator, source);
     defer result.deinit(std.testing.allocator);
