@@ -51,7 +51,7 @@
 - [x] Lower straight-line functions with typed parameters, scoped local loads/stores, expression statements, and returns
 - [x] CFG reachability and SSA dominance verifier
 - [x] Lower if/else and while statements into explicit CFG blocks and loop backedges
-- [ ] Typed, control-flow-aware IR (calls, phi nodes, and whole-module function references remain pending)
+- [x] Typed, control-flow-aware IR with explicit if/else and while CFG (calls, phi nodes, and whole-module function references remain pending)
 - [ ] Ownership/effect metadata in IR
 - [x] Typed IR local constant folding for numeric and boolean expressions
 - [x] Compile pipeline automatically runs constant folding, constant-branch CFG pruning, and SSA dead-code elimination
@@ -61,10 +61,10 @@
 - [x] Native executable build driver using Zig CLI plus a system C99 compiler
 - [x] Runnable Hello AIL example smoke test in CI
 - [ ] AArch64 build and device runtime tests
-- [ ] x86_64 build and runtime tests
+- [x] Host x86_64 native build and runtime smoke tests (Hello, primitive values, if/else, and while)
 - [ ] ARMv7 feasibility decision
 - [ ] WASM32 backend evaluation
 - [ ] Runtime, memory, startup, binary-size, and energy benchmarks
 - [ ] Compare AIL against Rust, Zig, C, and Python on equivalent workloads
 
-A checkbox means the corresponding artifact exists and its tests have passed in CI, or a design artifact is explicitly documented. Documentation does not imply compiler support. The front end remains experimental; there is no production optimizer or executable backend yet.
+A checkbox means the corresponding artifact exists and its tests have passed in CI, or a design artifact is explicitly documented. Documentation does not imply compiler support. A prototype host-native path exists through C99 generation and a system C compiler; this is not a direct machine-code backend and does not establish Rust-class performance. The language and compiler remain experimental and support only a restricted subset.
