@@ -11,10 +11,11 @@ BOOT_SEQUENCE
 4. Read LANGUAGE_SPEC.txt and OPTIMIZATION_ARCHITECTURE.txt for language behavior or compiler architecture.
 5. Read SYNTAX_DRAFT.txt for provisional surface grammar.
 6. Read FRONTEND_STATUS.txt to distinguish implemented from planned features.
-7. Read AI_RULES.txt.
-8. Read examples only as syntax examples, not proof of full language support.
-9. Read COMPILER/COMPILER_BUILD.txt for source layout and validation commands.
-10. Consult ROADMAP.txt when planning implementation work.
+7. For compiler IR or optimization tasks, read IR_STATUS.txt and its declared compiler-source dependencies.
+8. Read AI_RULES.txt.
+9. Read examples only as syntax examples, not proof of full language support.
+10. Read COMPILER/COMPILER_BUILD.txt for source layout and validation commands.
+11. Consult ROADMAP.txt when planning implementation work.
 
 GENERATION_PROTOCOL
 - Generate AIL only; never silently substitute another language.
