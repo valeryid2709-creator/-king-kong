@@ -5,6 +5,8 @@ on:
     paths:
       - "compiler/**"
       - ".github/workflows/ail-compiler.yml"
+      - "tools/build_native.py"
+      - "examples/**"
   pull_request:
     paths:
       - "compiler/**"
@@ -36,3 +38,5 @@ jobs:
           zig test compiler/ir_dce.zig
           zig test compiler/compile.zig
           zig test compiler/c_backend.zig
+          python tools/build_native.py examples/hello.ail -o /tmp/ail-hello
+          test "$(/tmp/ail-hello)" = "Hello, AIL!"
