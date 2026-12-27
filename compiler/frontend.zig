@@ -219,3 +219,19 @@ test "rejects calls with the wrong number of arguments" {
     defer result.deinit(std.testing.allocator);
     try std.testing.expectEqual(function_calls.ErrorKind.wrong_argument_count, result.call_error.?);
 }
+
+
+test "rejects a return value with the wrong annotated type" {
+    const source = "fn value() -> number { return \"wrong\" }";
+    var result = try analyze(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(function_calls.ErrorKind.wrong_return_type, result.call_error.?);
+    try std.testing.expectEqual(@as(usize, std.mem.indexOf(u8, source, "\"wrong\"").?), result.call_error_offset);
+}
+
+test "rejects an empty return in a function with an annotated result" {
+    const source = "fn value() -> number { return }";
+    var result = try analyze(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(function_calls.ErrorKind.missing_return_value, result.call_error.?);
+}
