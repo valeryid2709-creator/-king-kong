@@ -15,7 +15,7 @@ The typed intermediate representation (IR) is the compiler's syntax-independent 
 - Every produced value has a stable function-local SSA-style ValueId and one concrete primitive Type.
 - Each instruction records its opcode, optional result, result type, operand range, tagged payload, and original source byte span.
 - Basic blocks own contiguous instruction ranges and exactly one terminator.
-- Terminators are explicit: unconditional branch, conditional branch, return, or unreachable.
+- Terminators are explicit: unconditional branch, conditional branch, return, or trap.
 - Conditional branches consume boolean values.
 - Function return type is checked against every return terminator.
 - Local storage and function calls are explicit operations. Local IDs and function indices are numeric references, not source-name strings.
