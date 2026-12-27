@@ -368,9 +368,9 @@ test "uses transitive function effects to remove dead pure calls only" {
 
 test "propagates constants through nested pure function calls" {
     const source =
-        "fn double(value: number) -> number { return value * 2 }\\n" ++
-        "fn triple(value: number) -> number { return value * 3 }\\n" ++
-        "fn main() { print(\\\"constant result\\\", triple(double(7))) }";
+        "fn double(value: number) -> number { return value * 2 }\n" ++
+        "fn triple(value: number) -> number { return value * 3 }\n" ++
+        "fn main() { print(\"constant result\", triple(double(7))) }";
     var result = try compileSource(std.testing.allocator, source);
     defer result.deinit(std.testing.allocator);
     try std.testing.expectEqual(Status.success, result.status);
@@ -381,5 +381,5 @@ test "propagates constants through nested pure function calls" {
         }
     }
     try std.testing.expect(std.mem.indexOf(u8, result.c_source, "constant result") != null);
-    try std.testing.expect(std.mem.indexOf(u8, result.c_source, "printf(\\\"%s %g\\\\n\\\", \\\"constant result\\\", (double)v") != null);
+    var found_42 = false;\n    for (result.functions[2].instructions) |instruction| {\n        if (instruction.opcode == .constant and instruction.result_type == .number and instruction.payload.number == 42) found_42 = true;\n    }\n    try std.testing.expect(found_42);
 }
