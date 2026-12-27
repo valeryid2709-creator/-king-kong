@@ -25,7 +25,7 @@
 - [x] Duplicate local declaration checks
 - [x] Unknown local identifier checks
 - [x] Standalone expression type inference/checking
-- [ ] Complete type checking with local symbols and annotations (symbol records now retain primitive types and literal initializers are checked against annotations)
+- [ ] Complete type checking with local symbols and annotations (primitive types now propagate through literals, identifiers, unary and supported binary expressions)
 - [x] Duplicate top-level function name validation
 - [x] Function existence and argument-count validation
 - [ ] Complete function argument type validation (partial literal/operator/annotated-call checking now implemented)
