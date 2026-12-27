@@ -3,6 +3,7 @@ const lexer = @import("lexer.zig");
 const parser = @import("parser.zig");
 const expression = @import("expression.zig");
 const statements = @import("statements.zig");
+const symbols = @import("symbols.zig");
 
 pub const ErrorKind = enum {
     unknown_function,
@@ -64,22 +65,34 @@ fn parameterType(source: []const u8, tokens: []const lexer.Token, declaration: p
     return .unknown;
 }
 
-fn inferNode(source: []const u8, parsed: expression.Expression, node_id: usize, module: parser.Module) ValueType {
+fn inferNode(source: []const u8, parsed: expression.Expression, node_id: usize, module: parser.Module, resolved_symbols: []const symbols.Symbol) ValueType {
     const node = parsed.nodes[node_id];
     switch (node.kind) {
         .number => return .number,
         .string => return .string,
         .boolean => return .boolean,
-        .identifier => return .unknown,
+        .identifier => {
+            for (resolved_symbols) |symbol| {
+                if (std.mem.eql(u8, source[symbol.name_start..symbol.name_end], source[node.start..node.end])) {
+                    return switch (symbol.value_type) {
+                        .number => .number,
+                        .string => .string,
+                        .boolean => .boolean,
+                        .unknown => .unknown,
+                    };
+                }
+            }
+            return .unknown;
+        },
         .unary => {
-            const child = inferNode(source, parsed, node.left.?, module);
+            const child = inferNode(source, parsed, node.left.?, module, resolved_symbols);
             if (node.token_kind == .minus and child == .number) return .number;
             if (node.token_kind == .bang and child == .boolean) return .boolean;
             return .unknown;
         },
         .binary => {
             const left = inferNode(source, parsed, node.left.?, module);
-            const right = inferNode(source, parsed, node.right.?, module);
+            const right = inferNode(source, parsed, node.right.?, module, resolved_symbols);
             if (left != right or left == .unknown) return .unknown;
             return switch (node.token_kind) {
                 .plus, .minus, .star, .slash => if (left == .number) .number else .unknown,
@@ -143,7 +156,7 @@ pub fn validate(comptime Body: type,
 
             if (statement.kind == .return_stmt) {
                 const expected_return = namedType(source, function.return_type_start, function.return_type_end);
-                const actual_return = if (parsed.root) |root| inferNode(source, parsed, root, module) else .unknown;
+                const actual_return = if (parsed.root) |root| inferNode(source, parsed, root, module, body.resolved_symbols) else .unknown;
                 if (expected_return != .unknown and actual_return != .unknown and expected_return != actual_return) {
                     return .{ .error_kind = .wrong_return_type, .error_function = body.function_index, .error_offset = parsed.nodes[parsed.root.?].start };
                 }
@@ -174,7 +187,7 @@ pub fn validate(comptime Body: type,
                     for (0..node.argument_count) |argument_index| {
                         const expected_type = parameterType(source, tokens, declaration, argument_index);
                         const actual_root = parsed.arguments[first_argument + argument_index];
-                        const actual_type = inferNode(source, parsed, actual_root, module);
+                        const actual_type = inferNode(source, parsed, actual_root, module, body.resolved_symbols);
                         if (expected_type != .unknown and actual_type != .unknown and expected_type != actual_type) {
                             return .{ .error_kind = .wrong_argument_type, .error_function = body.function_index, .error_offset = parsed.nodes[actual_root].start };
                         }
