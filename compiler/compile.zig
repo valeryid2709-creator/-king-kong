@@ -381,5 +381,7 @@ test "propagates constants through nested pure function calls" {
         }
     }
     try std.testing.expect(std.mem.indexOf(u8, result.c_source, "constant result") != null);
-    var found_42 = false;\n    for (result.functions[2].instructions) |instruction| {\n        if (instruction.opcode == .constant and instruction.result_type == .number and instruction.payload.number == 42) found_42 = true;\n    }\n    try std.testing.expect(found_42);
+    var found_42 = false;
+    for (result.functions[2].instructions) |instruction| {\n        if (instruction.opcode == .constant and instruction.result_type == .number and instruction.payload.number == 42) found_42 = true;
+    }\n    try std.testing.expect(found_42);
 }
