@@ -419,3 +419,51 @@ test "lowers a typed function with parameter and local variable" {
     try std.testing.expectEqual(ir.Opcode.parameter, lowered.instructions[0].opcode);
     try std.testing.expectEqual(ir.Opcode.local_load, lowered.instructions[2].opcode);
 }
+
+
+test "resolves a shadowed local to the innermost lexical scope" {
+    const source = "fn value() -> number { let item = 1\n { let item = 2\n return item } }";
+    var analyzed = try frontend.analyze(std.testing.allocator, source);
+    defer analyzed.deinit(std.testing.allocator);
+    try std.testing.expect(analyzed.semantic_error == null);
+    const decl = analyzed.module.functions[0];
+    const open = decl.body_token_start - 1;
+    const close = decl.body_token_end;
+    const body_len = close - open + 1;
+    const body_tokens = try std.testing.allocator.alloc(lexer.Token, body_len + 1);
+    defer std.testing.allocator.free(body_tokens);
+    @memcpy(body_tokens[0..body_len], analyzed.lexed.tokens[open .. close + 1]);
+    const end_offset = analyzed.lexed.tokens[close].end;
+    body_tokens[body_len] = .{ .kind = .eof, .start = end_offset, .end = end_offset };
+    var lowered = try lowerFunction(std.testing.allocator, source, body_tokens, analyzed.bodies[0].tree, analyzed.bodies[0].resolved_symbols, analyzed.bodies[0].scope_parents, .{ .start = decl.name_start, .end = decl.name_end }, .number);
+    defer lowered.deinit(std.testing.allocator);
+    var found_inner_load = false;
+    for (lowered.instructions) |instruction| {
+        if (instruction.opcode == .local_load and instruction.payload.local == 1) found_inner_load = true;
+    }
+    try std.testing.expect(found_inner_load);
+    try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(lowered));
+}
+
+test "resolves parent-scope locals from nested blocks" {
+    const source = "fn value() -> number { let outer = 1\n { return outer } }";
+    var analyzed = try frontend.analyze(std.testing.allocator, source);
+    defer analyzed.deinit(std.testing.allocator);
+    try std.testing.expect(analyzed.semantic_error == null);
+    const decl = analyzed.module.functions[0];
+    const open = decl.body_token_start - 1;
+    const close = decl.body_token_end;
+    const body_len = close - open + 1;
+    const body_tokens = try std.testing.allocator.alloc(lexer.Token, body_len + 1);
+    defer std.testing.allocator.free(body_tokens);
+    @memcpy(body_tokens[0..body_len], analyzed.lexed.tokens[open .. close + 1]);
+    const end_offset = analyzed.lexed.tokens[close].end;
+    body_tokens[body_len] = .{ .kind = .eof, .start = end_offset, .end = end_offset };
+    var lowered = try lowerFunction(std.testing.allocator, source, body_tokens, analyzed.bodies[0].tree, analyzed.bodies[0].resolved_symbols, analyzed.bodies[0].scope_parents, .{ .start = decl.name_start, .end = decl.name_end }, .number);
+    defer lowered.deinit(std.testing.allocator);
+    var found_parent_load = false;
+    for (lowered.instructions) |instruction| {
+        if (instruction.opcode == .local_load and instruction.payload.local == 0) found_parent_load = true;
+    }
+    try std.testing.expect(found_parent_load);
+}
