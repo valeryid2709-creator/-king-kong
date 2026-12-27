@@ -63,6 +63,17 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
         bodies.deinit();
     }
 
+    const function_signatures = try allocator.alloc(symbols.FunctionSignature, module.functions.len);
+    defer allocator.free(function_signatures);
+    for (module.functions, 0..) |declaration, index| {
+        function_signatures[index] = .{
+            .name_start = declaration.name_start,
+            .name_end = declaration.name_end,
+            .return_type_start = declaration.return_type_start,
+            .return_type_end = declaration.return_type_end,
+        };
+    }
+
     if (module.parse_error == null) {
         for (module.functions, 0..) |function, function_index| {
             const open = function.body_token_start - 1;
@@ -95,7 +106,7 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
                     .semantic_error_offset = 0,
                 };
             }
-            var semantic = try symbols.analyzeWithSignature(
+            var semantic = try symbols.analyzeWithFunctions(
                 allocator,
                 source,
                 body_tokens,
@@ -103,6 +114,7 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
                 lexed.tokens[function.parameter_token_start..function.parameter_token_end],
                 function.return_type_start,
                 function.return_type_end,
+                function_signatures,
             );
             defer semantic.deinit(allocator);
             if (semantic.error_kind) |semantic_error| {

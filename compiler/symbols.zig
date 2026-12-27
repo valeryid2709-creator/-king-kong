@@ -4,6 +4,7 @@ const lexer = @import("lexer.zig");
 const expression = @import("expression.zig");
 
 pub const SymbolKind = enum { variable, constant, parameter };
+pub const FunctionSignature = struct { name_start: usize, name_end: usize, return_type_start: ?usize, return_type_end: ?usize };
 pub const ValueType = enum { number, string, boolean, unknown };
 pub const ErrorKind = enum { duplicate_declaration, unknown_identifier, assignment_to_constant, use_before_declaration, type_mismatch, unsupported_type };
 
@@ -44,6 +45,7 @@ const Analyzer = struct {
     error_offset: usize = 0,
     parameter_tokens: []const lexer.Token = &.{},
     expected_return_type: ValueType = .unknown,
+    function_signatures: []const FunctionSignature = &.{},
 
     fn sameName(self: *Analyzer, symbol: Symbol, start: usize, end: usize) bool {
         return std.mem.eql(u8, self.source[symbol.name_start..symbol.name_end], self.source[start..end]);
@@ -143,7 +145,17 @@ const Analyzer = struct {
                     else => .unknown,
                 };
             },
-            .call => return .unknown,
+            .call => {
+                const callee_id = node.left orelse return .unknown;
+                const callee = parsed.nodes[callee_id];
+                if (callee.kind != .identifier) return .unknown;
+                for (self.function_signatures) |signature| {
+                    if (std.mem.eql(u8, self.source[signature.name_start..signature.name_end], self.source[callee.start..callee.end])) {
+                        return self.typeFromSpan(signature.return_type_start, signature.return_type_end);
+                    }
+                }
+                return .unknown;
+            },
         }
     }
 
@@ -286,7 +298,7 @@ pub fn analyzeWithParameters(allocator: std.mem.Allocator, source: []const u8, t
     return analyzeWithSignature(allocator, source, tokens, tree, parameter_tokens, null, null);
 }
 
-pub fn analyzeWithSignature(
+pub fn analyzeWithFunctions(
     allocator: std.mem.Allocator,
     source: []const u8,
     tokens: []const lexer.Token,
@@ -294,12 +306,14 @@ pub fn analyzeWithSignature(
     parameter_tokens: []const lexer.Token,
     return_type_start: ?usize,
     return_type_end: ?usize,
+    function_signatures: []const FunctionSignature,
 ) !Result {
     var a = Analyzer{
         .allocator = allocator, .source = source, .tokens = tokens, .tree = tree,
         .symbols = std.ArrayList(Symbol).init(allocator),
         .scope_parents = std.ArrayList(?usize).init(allocator),
         .parameter_tokens = parameter_tokens,
+        .function_signatures = function_signatures,
     };
     errdefer a.symbols.deinit();
     defer a.scope_parents.deinit();
@@ -316,6 +330,21 @@ pub fn analyzeWithSignature(
         .error_kind = a.error_kind,
         .error_offset = a.error_offset,
     };
+}
+
+pub fn analyzeWithSignature(
+    allocator: std.mem.Allocator,
+    source: []const u8,
+    tokens: []const lexer.Token,
+    tree: statements.Tree,
+    parameter_tokens: []const lexer.Token,
+    return_type_start: ?usize,
+    return_type_end: ?usize,
+) !Result {
+    return analyzeWithFunctions(
+        allocator, source, tokens, tree, parameter_tokens,
+        return_type_start, return_type_end, &.{},
+    );
 }
 
 test "records declarations with scope depth" {
