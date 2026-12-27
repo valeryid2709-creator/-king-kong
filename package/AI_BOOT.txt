@@ -35,7 +35,8 @@ FUNCTION_CALLS
 - Annotate non-void function return types explicitly when calling them.
 - Calls are type-checked against parameter and return signatures.
 - Module-wide effect analysis propagates observable print effects through the call graph.
-- Unused calls are removed only when they are effect-free and conservatively non-diverging; recursive/looping/unknown calls are preserved.\n- A narrow interprocedural constant evaluator can replace calls to eligible straight-line pure primitive functions when every argument is known; it does not inline general functions.
+- Unused calls are removed only when they are effect-free and conservatively non-diverging; recursive/looping/unknown calls are preserved.
+- A narrow interprocedural constant evaluator can replace calls to eligible straight-line pure primitive functions when every argument is known; it does not inline general functions.
 - Module C99 output includes forward declarations, allowing forward calls and recursion.
 - Use EXAMPLES/function_calls.ail as the verified native reference.
 
@@ -46,4 +47,8 @@ FUNCTION_CALLS
 - The backend emits module prototypes, so forward references and recursion work.
 - Call arguments are checked against declared primitive parameter types.
 - Use EXAMPLES/function_calls.ail as the executable reference.
-\nINLINING\n- Small pure single-block functions may be inlined into single-block callers.\n- The pass remaps SSA values and local slots and refuses CFG, Phi, nested-call, recursive, effectful, or oversized callees.\n- Inlining is a conservative optimization, not a promise that every call disappears.\n
+
+INLINING
+- Small pure single-block functions may be inlined into single-block callers.
+- The pass remaps SSA values and local slots and refuses CFG, Phi, nested-call, recursive, effectful, or oversized callees.
+- Inlining is a conservative optimization, not a promise that every call disappears.
