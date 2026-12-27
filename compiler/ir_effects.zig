@@ -17,9 +17,11 @@ pub const Summary = struct {
 fn hasBackwardEdge(function: ir.Function) bool {
     for (function.blocks, 0..) |block, block_id| {
         switch (block.terminator) {
-            .branch => |target| if (target <= block_id) return true,
+            .branch => |target| {
+                if (@as(usize, target) <= block_id) return true;
+            },
             .conditional => |branch| {
-                if (branch.then_block <= block_id or branch.else_block <= block_id) return true;
+                if (@as(usize, branch.then_block) <= block_id or @as(usize, branch.else_block) <= block_id) return true;
             },
             else => {},
         }
