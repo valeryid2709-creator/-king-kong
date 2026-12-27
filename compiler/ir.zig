@@ -152,7 +152,7 @@ fn verifyInstruction(function: Function, instruction: Instruction, index: usize)
             if (instruction.operand_count != 0) return .invalid_operand_count;
             const valid = switch (instruction.result_type) {
                 .number => std.meta.activeTag(instruction.payload) == .number or std.meta.activeTag(instruction.payload) == .source_span,
-                .string => instruction.payload == .source_span,
+                .string => std.meta.activeTag(instruction.payload) == .source_span,
                 .boolean => std.meta.activeTag(instruction.payload) == .boolean,
                 .void => false,
             };
@@ -163,7 +163,7 @@ fn verifyInstruction(function: Function, instruction: Instruction, index: usize)
                 return .invalid_result_shape;
         },
         .local_store => {
-            if (instruction.operand_count != 1 or instruction.result != null or instruction.payload != .local)
+            if (instruction.operand_count != 1 or instruction.result != null or std.meta.activeTag(instruction.payload) != .local)
                 return .invalid_operand_count;
             if (a.? != instruction.result_type or instruction.result_type == .void) return .type_mismatch;
         },
@@ -271,11 +271,16 @@ pub const Builder = struct {
         max_operands: usize,
         max_blocks: usize,
     ) !Builder {
+        const instructions = try allocator.alloc(Instruction, max_instructions);
+        errdefer allocator.free(instructions);
+        const operands = try allocator.alloc(ValueId, max_operands);
+        errdefer allocator.free(operands);
+        const blocks = try allocator.alloc(BasicBlock, max_blocks);
         return .{
             .allocator = allocator,
-            .instructions = try allocator.alloc(Instruction, max_instructions),
-            .operands = try allocator.alloc(ValueId, max_operands),
-            .blocks = try allocator.alloc(BasicBlock, max_blocks),
+            .instructions = instructions,
+            .operands = operands,
+            .blocks = blocks,
         };
     }
 
