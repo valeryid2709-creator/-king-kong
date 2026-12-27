@@ -7,6 +7,7 @@ const ir_opt = @import("ir_opt.zig");
 const ir_dce = @import("ir_dce.zig");
 const ir_cfg_opt = @import("ir_cfg_opt.zig");
 const ir_effects = @import("ir_effects.zig");
+const ir_interproc = @import("ir_interproc.zig");
 const c_backend = @import("c_backend.zig");
 
 pub const Status = enum {
@@ -25,6 +26,7 @@ pub const Compilation = struct {
     failed_function: ?usize = null,
     lower_error: ?anyerror = null,
     folded_constants: usize = 0,
+    interprocedural_constants: usize = 0,
     removed_instructions: usize = 0,
     removed_blocks: usize = 0,
 
@@ -189,6 +191,10 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
     const removable_functions = try allocator.alloc(bool, effect_summaries.len);
     defer allocator.free(removable_functions);
     for (effect_summaries, 0..) |summary, index| removable_functions[index] = summary.removable;
+    const interprocedural_constants = try ir_interproc.propagateConstants(lowered_functions.items, removable_functions, allocator);
+    for (lowered_functions.items) |*function| {
+        folded_constants += try ir_opt.foldConstants(function, allocator);
+    }
     for (lowered_functions.items) |*function| {
         removed_instructions += try ir_dce.eliminateDeadCodeWithEffects(function, allocator, removable_functions);
     }
@@ -202,6 +208,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         .c_source = owned_c_source,
         .status = .success,
         .folded_constants = folded_constants,
+        .interprocedural_constants = interprocedural_constants,
         .removed_instructions = removed_instructions,
         .removed_blocks = removed_blocks,
     };
@@ -357,4 +364,22 @@ test "uses transitive function effects to remove dead pure calls only" {
     }
     try std.testing.expect(!pure_call_in_unused);
     try std.testing.expect(std.mem.indexOf(u8, result.c_source, "effect retained") != null);
+}
+
+test "propagates constants through nested pure function calls" {
+    const source =
+        "fn double(value: number) -> number { return value * 2 }\\n" ++
+        "fn triple(value: number) -> number { return value * 3 }\\n" ++
+        "fn main() { print(\\\"constant result\\\", triple(double(7))) }";
+    var result = try compileSource(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(Status.success, result.status);
+    try std.testing.expectEqual(@as(usize, 2), result.interprocedural_constants);
+    for (result.functions[2].instructions) |instruction| {
+        if (instruction.opcode == .call and instruction.payload.function != std.math.maxInt(u32)) {
+            try std.testing.expect(false);
+        }
+    }
+    try std.testing.expect(std.mem.indexOf(u8, result.c_source, "constant result") != null);
+    try std.testing.expect(std.mem.indexOf(u8, result.c_source, "printf(\\\"%s %g\\\\n\\\", \\\"constant result\\\", (double)v") != null);
 }
