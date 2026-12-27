@@ -306,7 +306,7 @@ fn emitFunctionInternal(allocator: std.mem.Allocator, source: []const u8, functi
                             try appendFmt(&buffer, allocator, "v{d}", .{argument});
                             parameter_index += 1;
                         }
-                        try append(&buffer, ");\\n");
+                        try append(&buffer, ");\n");
                     }
                 },
                 .discard => {
