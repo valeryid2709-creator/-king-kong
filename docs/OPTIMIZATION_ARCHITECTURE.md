@@ -59,6 +59,8 @@ IR invariants:
 - deterministic serialization for cache keys and AI diagnostics.
 
 ## 5. Optimization pipeline
+
+The first typed-IR constant-folding pass now exists for numeric arithmetic, numeric comparisons, equality on known numeric/boolean constants, and boolean operators. It preserves value IDs and source spans, and deliberately leaves division by zero unchanged.
 Initial deterministic pass candidates:
 1. Constant folding and compile-time evaluation of pure expressions.
 2. Local value numbering and common-subexpression elimination.
