@@ -237,3 +237,20 @@ test "rejects an empty return in a function with an annotated result" {
     defer result.deinit(std.testing.allocator);
     try std.testing.expectEqual(function_calls.ErrorKind.missing_return_value, result.call_error.?);
 }
+
+
+test "checks annotated return types through local variables" {
+    const source = "fn value() -> number { let text = \"bad\"\n return text }";
+    var result = try analyze(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(symbols.ErrorKind.type_mismatch, result.semantic_error.?);
+    try std.testing.expectEqual(@as(usize, std.mem.indexOf(u8, source, "text }").?), result.semantic_error_offset);
+}
+
+test "accepts a return expression matching an inferred local type" {
+    const source = "fn value() -> number { let total = 2 + 3\n return total }";
+    var result = try analyze(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expect(result.semantic_error == null);
+    try std.testing.expect(result.call_error == null);
+}
