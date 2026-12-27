@@ -16,6 +16,7 @@ FILES = [
     ("FRONTEND_STATUS.txt", "compiler/FRONTEND.md"),
     ("DIAGNOSTICS.txt", "docs/DIAGNOSTICS.md"),
     ("EXAMPLES/hello.ail", "examples/hello.ail"),
+    ("EXAMPLES/control_flow.ail", "examples/control_flow.ail"),
     ("COMPILER/lexer.zig", "compiler/lexer.zig"),
     ("COMPILER/parser.zig", "compiler/parser.zig"),
     ("COMPILER/expression.zig", "compiler/expression.zig"),
