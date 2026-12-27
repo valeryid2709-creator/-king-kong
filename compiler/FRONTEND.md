@@ -45,4 +45,4 @@ The returned `Result` owns the lexer token array, parsed function module, and su
 - Unified diagnostic aggregation using stable diagnostic codes.
 - IR generation, optimization, and executable backends.
 
-The standalone expression type checker exists, but it is not yet integrated with symbol information or this front-end pipeline. Function-call validation currently checks names and arity, not argument types.
+The standalone expression type checker is not yet fully integrated with symbol information. The signature pass performs conservative type checks for known expression forms; unknown identifier types are deferred rather than guessed.
