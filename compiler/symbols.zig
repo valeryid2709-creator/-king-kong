@@ -3,7 +3,8 @@ const statements = @import("statements.zig");
 const lexer = @import("lexer.zig");
 
 pub const SymbolKind = enum { variable, constant, parameter };
-pub const ErrorKind = enum { duplicate_declaration, unknown_identifier, assignment_to_constant, use_before_declaration };
+pub const ValueType = enum { number, string, boolean, unknown };
+pub const ErrorKind = enum { duplicate_declaration, unknown_identifier, assignment_to_constant, use_before_declaration, type_mismatch, unsupported_type };
 
 pub const Symbol = struct {
     name_start: usize,
@@ -13,6 +14,7 @@ pub const Symbol = struct {
     scope_id: usize,
     parent_scope_id: ?usize,
     declaration_order: usize,
+    value_type: ValueType = .unknown,
 };
 
 pub const Result = struct {
@@ -75,7 +77,27 @@ const Analyzer = struct {
         }
     }
 
-    fn declare(self: *Analyzer, start: usize, end: usize, kind: SymbolKind, depth: usize, scope_id: usize, parent: ?usize) !void {
+    fn parseType(self: *Analyzer, token: lexer.Token) ValueType {
+        const name = self.source[token.start..token.end];
+        if (std.mem.eql(u8, name, "number")) return .number;
+        if (std.mem.eql(u8, name, "string")) return .string;
+        if (std.mem.eql(u8, name, "boolean")) return .boolean;
+        self.error_kind = .unsupported_type;
+        self.error_offset = token.start;
+        return .unknown;
+    }
+
+    fn literalType(self: *Analyzer, start: ?usize, end: ?usize) ValueType {
+        if (start == null or end == null or start.? >= end.?) return .unknown;
+        const token = self.tokens[start.?];
+        if (token.kind == .number) return .number;
+        if (token.kind == .string) return .string;
+        if (token.kind == .keyword and (std.mem.eql(u8, self.source[token.start..token.end], "true") or std.mem.eql(u8, self.source[token.start..token.end], "false"))) return .boolean;
+        if (token.kind == .minus and start.? + 1 < end.? and self.tokens[start.? + 1].kind == .number) return .number;
+        return .unknown;
+    }
+
+    fn declare(self: *Analyzer, start: usize, end: usize, kind: SymbolKind, depth: usize, scope_id: usize, parent: ?usize, value_type: ValueType) !void {
         for (self.symbols.items) |existing| {
             if (existing.scope_id == scope_id and self.sameName(existing, start, end)) {
                 self.error_kind = .duplicate_declaration;
@@ -86,7 +108,7 @@ const Analyzer = struct {
         try self.symbols.append(.{
             .name_start = start, .name_end = end, .kind = kind,
             .scope_depth = depth, .scope_id = scope_id,
-            .parent_scope_id = parent, .declaration_order = self.order,
+            .parent_scope_id = parent, .declaration_order = self.order, .value_type = value_type,
         });
         self.order += 1;
     }
@@ -99,7 +121,8 @@ const Analyzer = struct {
             var p: usize = 0;
             while (p < self.parameter_tokens.len) {
                 if (self.parameter_tokens[p].kind != .identifier) break;
-                try self.declare(self.parameter_tokens[p].start, self.parameter_tokens[p].end, .parameter, depth, scope_id, parent);
+                const parameter_type = self.parseType(self.parameter_tokens[p + 2]);
+                try self.declare(self.parameter_tokens[p].start, self.parameter_tokens[p].end, .parameter, depth, scope_id, parent, parameter_type);
                 if (self.error_kind != null) return;
                 p += 3; // name, colon, type
                 if (p < self.parameter_tokens.len and self.parameter_tokens[p].kind == .comma) p += 1;
@@ -112,7 +135,26 @@ const Analyzer = struct {
                 .variable => {
                     self.checkExpression(node.expression_start, node.expression_end, scope_id);
                     if (self.error_kind != null) return;
-                    try self.declare(node.name_start.?, node.name_end.?, if (node.is_const) .constant else .variable, depth, scope_id, parent);
+                    const inferred_type = self.literalType(node.expression_start, node.expression_end);
+                    var final_type = inferred_type;
+                    if (node.type_start != null and node.type_end != null) {
+                        const annotation_token = self.tokens[node.expression_start.? - (node.expression_start.? - node.expression_start.?)];
+                        _ = annotation_token;
+                        const annotation_name = self.source[node.type_start.?..node.type_end.?];
+                        const declared_type: ValueType = if (std.mem.eql(u8, annotation_name, "number")) .number else if (std.mem.eql(u8, annotation_name, "string")) .string else if (std.mem.eql(u8, annotation_name, "boolean")) .boolean else .unknown;
+                        if (declared_type == .unknown) {
+                            self.error_kind = .unsupported_type;
+                            self.error_offset = node.type_start.?;
+                            return;
+                        }
+                        if (inferred_type != .unknown and inferred_type != declared_type) {
+                            self.error_kind = .type_mismatch;
+                            self.error_offset = node.expression_start.?;
+                            return;
+                        }
+                        final_type = declared_type;
+                    }
+                    try self.declare(node.name_start.?, node.name_end.?, if (node.is_const) .constant else .variable, depth, scope_id, parent, final_type);
                     if (self.error_kind != null) return;
                 },
                 .expression_stmt, .return_stmt, .if_stmt, .while_stmt => {
