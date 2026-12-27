@@ -24,7 +24,7 @@ SOURCE_DEPENDENCIES
 - ir_lower.zig: lowers supported expressions and straight-line function bodies into verified single-block typed IR. Parameters become explicit inputs; lexical local loads/stores use resolved symbol IDs. Calls and branch/loop statements remain unsupported.
 - ir_verify.zig: verifies CFG reachability and SSA dominance; values defined on only one branch cannot be used after a merge.
 - ir_dce.zig: removes dead pure instructions, preserves stores/calls, compacts operands, and renumbers SSA values.
-- compile.zig: end-to-end source pipeline from front-end analysis to verified IR, then constant folding and SSA dead-code elimination; reports optimization counts and rejects unsupported constructs instead of claiming success.
+- compile.zig: end-to-end source pipeline from front-end analysis to verified IR, then constant folding, SSA dead-code elimination, and C99 source generation; reports optimization counts and rejects unsupported constructs instead of claiming success.
 - c_backend.zig: emits C99 source from verified primitive typed IR, including CFG labels, locals, returns, and builtin print; user-defined calls remain unsupported.
 - The built-in `print` call is lowered to a side-effecting IR call with a reserved builtin function ID; user-defined function calls are not lowered yet.
 
