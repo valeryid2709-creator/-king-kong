@@ -48,7 +48,7 @@
 - [x] Typed IR data model, bounded builder, explicit basic blocks and terminators, primitive verifier
 - [ ] Typed, control-flow-aware IR (source lowering, dominance and full CFG verification remain pending)
 - [ ] Ownership/effect metadata in IR
-- [ ] Constant folding and dead-code elimination
+- [x] Typed IR local constant folding for numeric and boolean expressions (verified pass; CFG simplification and dead-code elimination remain pending)
 - [ ] Native backend selection and executable example
 - [ ] AArch64 build and device runtime tests
 - [ ] x86_64 build and runtime tests
