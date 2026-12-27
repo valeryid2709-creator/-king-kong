@@ -44,8 +44,8 @@ The verifier currently checks:
 
 ## Opcode families
 
-- Constants: `constant`
-- Local storage: `local_load`, `local_store`
+- Constants and inputs: `constant`, `parameter`
+- Local storage: `local_load`, `local_store` (parameter values are explicit inputs, then stored into their local slots)
 - Unary: `negate`, `logical_not`
 - Numeric: `add`, `subtract`, `multiply`, `divide`
 - Comparisons: `less`, `less_equal`, `greater`, `greater_equal`, `equal`, `not_equal`
