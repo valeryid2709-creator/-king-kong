@@ -45,7 +45,8 @@
 - [ ] Tokenizer-specific context and repair benchmarks
 
 ## Phase 4 — IR, optimization, and backends
-- [ ] Typed, control-flow-aware IR
+- [x] Typed IR data model, bounded builder, explicit basic blocks and terminators, primitive verifier
+- [ ] Typed, control-flow-aware IR (source lowering, dominance and full CFG verification remain pending)
 - [ ] Ownership/effect metadata in IR
 - [ ] Constant folding and dead-code elimination
 - [ ] Native backend selection and executable example
