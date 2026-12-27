@@ -41,6 +41,7 @@ const Analyzer = struct {
     error_kind: ?ErrorKind = null,
     error_offset: usize = 0,
     parameter_tokens: []const lexer.Token = &.{},
+    expected_return_type: ValueType = .unknown,
 
     fn sameName(self: *Analyzer, symbol: Symbol, start: usize, end: usize) bool {
         return std.mem.eql(u8, self.source[symbol.name_start..symbol.name_end], self.source[start..end]);
@@ -158,6 +159,17 @@ const Analyzer = struct {
         return self.inferNode(parsed, parsed.root.?, scope_id);
     }
 
+    fn typeFromSpan(self: *Analyzer, start: ?usize, end: ?usize) ValueType {
+        if (start == null or end == null) return .unknown;
+        const name = self.source[start.?..end.?];
+        if (std.mem.eql(u8, name, "number")) return .number;
+        if (std.mem.eql(u8, name, "string")) return .string;
+        if (std.mem.eql(u8, name, "boolean")) return .boolean;
+        self.error_kind = .unsupported_type;
+        self.error_offset = start.?;
+        return .unknown;
+    }
+
     fn declare(self: *Analyzer, start: usize, end: usize, kind: SymbolKind, depth: usize, scope_id: usize, parent: ?usize, value_type: ValueType) !void {
         for (self.symbols.items) |existing| {
             if (existing.scope_id == scope_id and self.sameName(existing, start, end)) {
@@ -216,7 +228,20 @@ const Analyzer = struct {
                     try self.declare(node.name_start.?, node.name_end.?, if (node.is_const) .constant else .variable, depth, scope_id, parent, final_type);
                     if (self.error_kind != null) return;
                 },
-                .expression_stmt, .return_stmt, .if_stmt, .while_stmt => {
+                .return_stmt => {
+                    self.checkExpression(node.expression_start, node.expression_end, scope_id);
+                    if (self.error_kind != null) return;
+                    if (self.expected_return_type != .unknown and node.expression_start != null) {
+                        const actual_type = try self.inferRange(node.expression_start, node.expression_end, scope_id);
+                        if (self.error_kind != null) return;
+                        if (actual_type != .unknown and actual_type != self.expected_return_type) {
+                            self.error_kind = .type_mismatch;
+                            self.error_offset = node.expression_start.?;
+                            return;
+                        }
+                    }
+                },
+                .expression_stmt, .if_stmt, .while_stmt => {
                     self.checkExpression(node.expression_start, node.expression_end, scope_id);
                     if (self.error_kind != null) return;
                     if (node.kind == .if_stmt or node.kind == .while_stmt) {
@@ -250,6 +275,18 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8, tokens: []const
 }
 
 pub fn analyzeWithParameters(allocator: std.mem.Allocator, source: []const u8, tokens: []const lexer.Token, tree: statements.Tree, parameter_tokens: []const lexer.Token) !Result {
+    return analyzeWithSignature(allocator, source, tokens, tree, parameter_tokens, null, null);
+}
+
+pub fn analyzeWithSignature(
+    allocator: std.mem.Allocator,
+    source: []const u8,
+    tokens: []const lexer.Token,
+    tree: statements.Tree,
+    parameter_tokens: []const lexer.Token,
+    return_type_start: ?usize,
+    return_type_end: ?usize,
+) !Result {
     var a = Analyzer{
         .allocator = allocator, .source = source, .tokens = tokens, .tree = tree,
         .symbols = std.ArrayList(Symbol).init(allocator),
@@ -258,7 +295,10 @@ pub fn analyzeWithParameters(allocator: std.mem.Allocator, source: []const u8, t
     };
     errdefer a.symbols.deinit();
     defer a.scope_parents.deinit();
-    if (tree.root) |root| try a.walkBlock(root, 0, null);
+    a.expected_return_type = a.typeFromSpan(return_type_start, return_type_end);
+    if (a.error_kind == null) {
+        if (tree.root) |root| try a.walkBlock(root, 0, null);
+    }
     return .{
         .symbols = try a.symbols.toOwnedSlice(),
         .error_kind = a.error_kind,
