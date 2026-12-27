@@ -1,69 +1,70 @@
-# Typed IR: current implementation contract
+# Typed IR and native compilation status
 
-STATUS=FOUNDATION_IMPLEMENTED
-VERSION=0.1
-SCOPE=IR_DATA_MODEL_BUILDER_AND_VERIFIER
-NOT_YET=SOURCE_LOWERING_OPTIMIZATION_BACKENDS_DOMINANCE_ANALYSIS
+STATUS=EXPERIMENTAL_END_TO_END_SLICE
+VERSION=0.2
+PIPELINE=SOURCE_TO_TYPED_IR_TO_OPTIMIZED_CFG_TO_C99
+NATIVE_BUILD=ZIG_COMPILER_PLUS_SYSTEM_C99_COMPILER
 
-## Purpose
+## Implemented pipeline
 
-The typed intermediate representation (IR) is the compiler's syntax-independent boundary between semantic analysis and optimization/code generation. Surface AST nodes and source token indices must not become backend opcodes.
+The current compiler pipeline is:
 
-## Data model
+1. Lex and parse supported AIL function declarations and statements.
+2. Resolve local symbols, nested lexical scopes, function declarations, and supported call signatures.
+3. Lower supported expressions and statements into typed IR.
+4. Build explicit basic blocks for if/else and while control flow.
+5. Verify instruction types, SSA value ordering, branch targets, boolean conditions, returns, reachability, and cross-block dominance.
+6. Fold literal numeric and boolean expressions.
+7. Simplify branches whose conditions are known boolean constants and remove unreachable CFG blocks.
+8. Remove unused pure computations while retaining observable stores and calls.
+9. Emit C99 for the supported primitive IR subset.
+10. Build a host-native executable with Zig for the AIL compiler and a system C99 compiler for generated code.
 
-- A function owns a flat instruction array, a flat operand array, and an ordered array of basic blocks.
-- Every produced value has a stable function-local SSA-style ValueId and one concrete primitive Type.
-- Each instruction records its opcode, optional result, result type, operand range, tagged payload, and original source byte span.
-- Basic blocks own contiguous instruction ranges and exactly one terminator.
-- Terminators are explicit: unconditional branch, conditional branch, return, or trap.
-- Conditional branches consume boolean values.
-- Function return type is checked against every return terminator.
-- Local storage and function calls are explicit operations. Local IDs and function indices are numeric references, not source-name strings.
+## IR model
 
-## Builder contract
+- Function-local SSA-style ValueIds and explicit primitive types: void, number, string, boolean.
+- Flat instruction and operand arrays.
+- Explicit basic blocks and terminators: branch, conditional, return, trap.
+- Source byte spans retained on instructions.
+- Local storage and parameters represented as explicit IR instructions.
+- Calls represented in IR; only builtin print is currently lowered and emitted by the backend.
 
-`Builder.init` allocates fixed capacities for instructions, operands, and blocks. Capacity exhaustion returns `IrCapacityExceeded`; it never silently drops data. Add a block before emitting instructions. Instructions are appended to the current block. A block can be terminated exactly once. `finish` transfers owned arrays into a Function; the caller must eventually call `Function.deinit`.
+## Verification
 
-The builder deliberately uses bounded preallocation rather than hidden growth. The future lowering pass can size capacities from AST/token counts and report a deterministic capacity error if its estimate is insufficient.
+The IR verifier checks:
+- contiguous block instruction ranges and terminated blocks;
+- operand ranges and definition-before-use;
+- contiguous, unique SSA result IDs;
+- opcode operand shapes and primitive type rules;
+- local storage and parameter instruction shape;
+- valid branch targets and boolean branch conditions;
+- return value type consistency.
 
-## Verifier guarantees
+The control-flow verifier performs entry reachability and iterative dominator analysis. It rejects unreachable blocks and values used outside the blocks dominated by their definitions. Phi nodes are not implemented, so values from mutually exclusive branches cannot yet be merged.
 
-The verifier currently checks:
-- every instruction belongs to one contiguous block range;
-- every block has a terminator;
-- operand ranges are within the operand table;
-- every operand refers to an earlier defined value;
-- SSA result IDs are contiguous and unique;
-- arithmetic, comparison, logical, unary, and equality operations obey primitive type rules;
-- local loads/stores have the required payload and operand shape;
-- conditional branch targets exist and their condition is boolean;
-- branch targets exist;
-- return values match the function return type.
+## Optimization passes
 
-`ir_verify.zig` adds a second verification pass for entry reachability and classical iterative SSA dominators. It rejects unreachable blocks and cross-block uses whose definitions do not dominate their use. Phi-node correctness, ownership transitions, effect legality, and source-AST equivalence remain unverified. Forward uses are rejected. `ir_lower.zig` now lowers literal, unary, and supported binary expression ASTs into verified single-block IR functions. Resolved identifiers now lower to typed local loads using the lexical scope-parent graph. Functions lower parameters, local declarations, expression statements, returns, if/else branches, and while loops into verified CFG IR. The `compile.zig` pipeline integrates front-end analysis with per-function lowering, then automatically runs constant folding and SSA dead-code elimination. It reports the number of folded expressions and removed instructions. Calls, phi nodes, and The first C99 source backend now emits primitive operations, locals, parameters, calls to builtin print, labels, branches, and returns. It emits source, not a native executable; user-defined calls and phi nodes remain unsupported.
+- Constant folding for numeric arithmetic, comparisons, equality, and boolean operators.
+- Constant branch simplification and unreachable basic-block pruning.
+- SSA-aware dead-code elimination with value renumbering.
+- Side-effect preservation for local stores and calls.
+- Division by zero is not folded.
 
-## Opcode families
+The compile pipeline runs these passes automatically and records folded constants, removed instructions, and removed blocks.
 
-- Constants and inputs: `constant`, `parameter`
-- Local storage: `local_load`, `local_store` (parameter values are explicit inputs, then stored into their local slots)
-- Unary: `negate`, `logical_not`
-- Numeric: `add`, `subtract`, `multiply`, `divide`
-- Comparisons: `less`, `less_equal`, `greater`, `greater_equal`, `equal`, `not_equal`
-- Boolean: `logical_and`, `logical_or`
-- Calls and expression disposal: `call`, `discard`; the built-in `print` uses the reserved function ID `u32.max`.
+## Native backend and limitations
 
-Call arguments are represented by a contiguous range in the function operand table. A call's function payload is a module function index; signature validation remains a responsibility of semantic analysis and the future IR verifier integration.
+The current backend emits C99 source for primitive values, parameters, local slots, arithmetic, comparisons, boolean operations, CFG labels and branches, returns, and builtin print. The native build driver compiles the AIL compiler with Zig 0.14.1 and invokes a host C99 compiler on the generated source.
 
-## Next implementation gates
+CI builds and runs both the Hello AIL example and a control-flow example. These tests establish a working experimental host-native slice, not a production-ready universal compiler.
 
-1. Extend CFG verification with phi-node correctness, loop-carried values, and more precise unreachable-block policy.
-2. SSA-aware dead-code elimination is implemented: observable stores/calls and terminator inputs are roots; unused pure computations are removed and surviving values are renumbered.
-2. Constant folding is implemented in `ir_opt.zig` for literal arithmetic, comparisons, and boolean operators; division by zero is left unchanged.
-3. Lower parsed expressions into typed instructions using resolved symbol IDs.
-4. Lower blocks, if/else, loops, and returns into explicit CFG edges.
-6. Verify source-level return-path completeness against generated terminators.
-7. Add ownership/effect metadata and verifier rules.
-8. Extend correctness-preserving optimization passes.
-9. Feed verified IR into a real executable backend.
+Not yet supported end to end:
+- user-defined function calls and whole-module call graph lowering;
+- phi nodes and branch-result merging;
+- complete return-path analysis and a finalized error model;
+- ownership/borrowing, aggregates, generics, modules, concurrency, and runtime libraries;
+- direct native machine-code generation without the C intermediary;
+- cross-compilation and real ARM/mobile runtime validation;
+- performance, memory, startup, binary-size, and energy benchmarks.
 
-A module is not considered IR-lowered until all accepted source functions have verified IR and every unsupported construct is rejected with a source diagnostic.
+A successful compilation means every accepted function in the supported subset has verified IR and generated C. Unsupported constructs must fail rather than be silently omitted.
