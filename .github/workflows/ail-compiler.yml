@@ -33,3 +33,4 @@ jobs:
           zig test compiler/ir_opt.zig
           zig test compiler/ir_lower.zig
           zig test compiler/ir_verify.zig
+          zig test compiler/ir_dce.zig
