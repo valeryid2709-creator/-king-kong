@@ -9,6 +9,7 @@ The front end is assembled in `frontend.zig`.
 3. For each successfully parsed function, the front end extracts its body token range and appends a synthetic EOF token.
 4. `statements.parse` builds a statement tree for the function body.
 5. `symbols.analyzeWithParameters` registers function parameters in the root lexical scope and resolves local variable references in source order.
+6. `function_calls.validate` checks calls against declared top-level functions; `print` is recognized as a variadic built-in.
 
 ## Verified semantic behavior
 
@@ -19,7 +20,10 @@ The front end is assembled in `frontend.zig`.
 - Nested blocks can read declarations from parent scopes; sibling blocks have independent scopes.
 - References to unknown identifiers are rejected.
 - References before a local declaration are currently rejected as unresolved names.
-- Function-call targets are skipped by local variable resolution and are awaiting a separate function-signature pass.
+- Function-call targets are skipped by local variable resolution and checked by the function-signature pass.
+- Calls to undeclared functions are rejected.
+- Calls with incorrect argument counts are rejected.
+- The built-in `print` accepts any number of arguments.
 
 ## Result ownership and errors
 
