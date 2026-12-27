@@ -1,0 +1,13 @@
+project "InterproceduralConstants"
+
+fn double(value: number) -> number {
+    return value * 2
+}
+
+fn triple(value: number) -> number {
+    return value * 3
+}
+
+fn main() {
+    print("constant result", triple(double(7)))
+}
