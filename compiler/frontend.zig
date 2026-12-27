@@ -9,6 +9,7 @@ pub const FunctionBody = struct {
     function_index: usize,
     tree: statements.Tree,
     resolved_symbols: []symbols.Symbol,
+    scope_parents: []?usize = &.{},
 };
 
 pub const Result = struct {
@@ -26,7 +27,7 @@ pub const Result = struct {
     call_error_offset: usize = 0,
 
     pub fn deinit(self: *Result, allocator: std.mem.Allocator) void {
-        for (self.bodies) |*body| { body.tree.deinit(allocator); allocator.free(body.resolved_symbols); }
+        for (self.bodies) |*body| { body.tree.deinit(allocator); allocator.free(body.resolved_symbols); allocator.free(body.scope_parents); }
         allocator.free(self.bodies);
         self.module.deinit(allocator);
         allocator.free(self.lexed.tokens);
@@ -121,7 +122,10 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
                 };
             }
             const resolved_symbols = try allocator.dupe(symbols.Symbol, semantic.symbols);
-            try bodies.append(.{ .function_index = function_index, .tree = tree, .resolved_symbols = resolved_symbols });
+            errdefer allocator.free(resolved_symbols);
+            const scope_parents = try allocator.dupe(?usize, semantic.scope_parents);
+            errdefer allocator.free(scope_parents);
+            try bodies.append(.{ .function_index = function_index, .tree = tree, .resolved_symbols = resolved_symbols, .scope_parents = scope_parents });
         }
     }
 
