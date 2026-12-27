@@ -3,6 +3,8 @@ const lexer = @import("lexer.zig");
 const frontend = @import("frontend.zig");
 const ir = @import("ir.zig");
 const ir_lower = @import("ir_lower.zig");
+const ir_opt = @import("ir_opt.zig");
+const ir_dce = @import("ir_dce.zig");
 
 pub const Status = enum {
     success,
@@ -18,6 +20,8 @@ pub const Compilation = struct {
     status: Status,
     failed_function: ?usize = null,
     lower_error: ?anyerror = null,
+    folded_constants: usize = 0,
+    removed_instructions: usize = 0,
 
     pub fn deinit(self: *Compilation, allocator: std.mem.Allocator) void {
         for (self.functions) |*function| function.deinit(allocator);
@@ -71,6 +75,8 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         lowered_functions.deinit();
     }
 
+    var folded_constants: usize = 0;
+    var removed_instructions: usize = 0;
     for (analyzed.module.functions, 0..) |declaration, function_index| {
         const body = analyzed.bodies[function_index];
         const open = declaration.body_token_start - 1;
@@ -82,7 +88,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         const end_offset = analyzed.lexed.tokens[close].end;
         body_tokens[body_token_count] = .{ .kind = .eof, .start = end_offset, .end = end_offset };
 
-        const function = ir_lower.lowerFunction(
+        var function = ir_lower.lowerFunction(
             allocator,
             source,
             body_tokens,
@@ -102,6 +108,9 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
                 .lower_error = err,
             };
         };
+        errdefer function.deinit(allocator);
+        folded_constants += try ir_opt.foldConstants(&function, allocator);
+        removed_instructions += try ir_dce.eliminateDeadCode(&function, allocator);
         try lowered_functions.append(function);
     }
 
@@ -109,6 +118,8 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         .frontend_result = analyzed,
         .functions = try lowered_functions.toOwnedSlice(),
         .status = .success,
+        .folded_constants = folded_constants,
+        .removed_instructions = removed_instructions,
     };
 }
 
@@ -132,4 +143,17 @@ test "does not report success when an expression is not yet lowerable" {
     try std.testing.expectEqual(Status.lowering_error, result.status);
     try std.testing.expectEqual(@as(?usize, 0), result.failed_function);
     try std.testing.expectEqual(@as(usize, 0), result.functions.len);
+}
+
+
+test "runs constant folding and dead-code elimination in the compile pipeline" {
+    const source = "fn compute() -> number { return 1 + 2 }";
+    var result = try compileSource(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(Status.success, result.status);
+    try std.testing.expectEqual(@as(usize, 1), result.folded_constants);
+    try std.testing.expectEqual(@as(usize, 2), result.removed_instructions);
+    try std.testing.expectEqual(@as(usize, 1), result.functions[0].instructions.len);
+    try std.testing.expectEqual(ir.Opcode.constant, result.functions[0].instructions[0].opcode);
+    try std.testing.expectEqual(@as(f64, 3), result.functions[0].instructions[0].payload.number);
 }
