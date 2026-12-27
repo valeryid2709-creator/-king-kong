@@ -1,63 +1,65 @@
 # AIL CORE SPECIFICATION
-VERSION=0.2.0-draft
+VERSION=0.3.0-draft
 STATUS=EXPERIMENTAL
-TARGET=AI_GENERATED_PROGRAMS
-PRIORITY=AI_GENERATION_EFFICIENCY
-HUMAN_READABILITY=NON_GOAL_FOR_CURRENT_PHASE
-SYNTAX_MODEL=ONE_SHARED_SOURCE_LANGUAGE
+TARGET=AI_GENERATED_PROGRAMS_ONLY
+PRIMARY_DISTRIBUTION=DETERMINISTIC_AI_ZIP
+PRIORITY=AI_GENERATION_AND_EXECUTION_EFFICIENCY
+HUMAN_READABILITY=NON_GOAL
+SYNTAX_MODEL=ONE_CANONICAL_LANGUAGE
 IMPLEMENTATION_CORE=ZIG
 SUPPORT_TOOLING=PYTHON
+RUNTIME_GOAL=RUST_CLASS_PERFORMANCE_REFERENCE
+DEVICE_TARGETS=AARCH64,ARMV7,X86_64,WASM32
 
 ## 1. Design objective
-AIL is a universal programming language whose primary author is an AI model. The language and its tooling must minimize ambiguity, context required per task, invalid generations, repair iterations, and runtime cost. Human-friendly syntax is not a design constraint in this phase. Do not add English-like syntax or familiar conventions solely for human comfort.
+AIL is exclusively designed for AI-authored software. Minimize ambiguity, context required per task, invalid generations, repair iterations, runtime cost, memory use, startup time, and binary size. Human-friendly syntax must not override correctness or measured efficiency.
 
-## 2. Optimization targets
-Optimize in this order:
-1. Semantic determinism: equivalent input must have predictable meaning.
-2. Generation reliability: grammar should be hard for models to misuse.
-3. Validation efficiency: compiler diagnostics should identify exact failure locations and stable error codes.
-4. Context efficiency: AI should retrieve only required specification sections, symbols, dependencies, and source ranges.
-5. Runtime performance and resource efficiency.
-6. Token efficiency, measured with named model tokenizers; never inferred from character count.
-7. Human readability is deferred and must not override items 1-6.
+The main distributable and AI handoff is one deterministic ZIP containing startup instructions, a machine-readable index, specifications, implementation status, examples, compiler sources, and validation instructions.
+
+## 2. Dual optimization targets
+AIL has two separate optimization targets:
+1. AI generation: semantic determinism, generation reliability, validation efficiency, minimal relevant context, measured tokenizer cost, and fewer repair iterations.
+2. Execution: CPU performance, memory use, allocation behavior, startup time, binary size, and device energy use.
+
+Correctness and safety invariants outrank both. Never infer token savings from character count or runtime gains from design intent.
 
 ## 3. Language constraints
 - One canonical syntax; no separate AI and human modes.
 - Static checking is mandatory. Inference is allowed only where rules are deterministic.
 - Unknown/dynamic values must be explicit and bounded.
 - No implicit behavior that changes meaning based on formatting or vague context.
-- Every construct must have a formal grammar rule, semantic rule, diagnostics, and tests before it is considered implemented.
-- Surface syntax is provisional until the parser and semantic tests enforce it.
+- Every construct needs a grammar rule, semantic rule, diagnostics, and tests before implementation status is granted.
+- Unsupported features must be rejected, not silently approximated.
 
 ## 4. Typing direction
 Gradual syntax with static checking was selected. Inferred local types are allowed when unambiguous. Public interfaces should carry explicit signatures. Incompatible operations must be rejected before execution. Exact numeric types, conversions, generics, nullability, and inference boundaries remain unresolved.
 
 ## 5. Compiler pipeline
-SOURCE -> LEX -> PARSE -> RESOLVE -> TYPECHECK -> VALIDATE -> IR -> OPTIMIZE -> BACKEND
-The IR must be independent of surface syntax. Each stage must expose structured output suitable for machine consumption. A stage must not silently recover by changing program meaning.
+SOURCE -> LEX -> PARSE -> RESOLVE -> TYPECHECK -> OWNERSHIP_CHECK -> VALIDATE -> TYPED_IR -> OPTIMIZE -> TARGET_BACKEND
+The IR is independent of surface syntax and exposes explicit types, ownership, effects, control flow, and source mappings. Every stage exposes structured output. No stage silently changes program meaning.
 
-## 6. AI-native project model
-Build a compact index containing:
-- module/file identifiers
-- declarations and symbol IDs
-- signatures and inferred/declared types
-- imports and dependency edges
-- source byte ranges
-- diagnostics and test ownership
-- public interfaces and change impact
+## 6. Memory and runtime direction
+The design baseline is Rust-inspired static ownership with compiler-inferred borrow regions, explicit cloning, deterministic destruction, and no default garbage collector. Copy values are copied; owned non-Copy values move; immutable borrows may alias; mutable borrows are exclusive. Ambiguous ownership is rejected rather than guessed. This design is documented in OPTIMIZATION_ARCHITECTURE.txt and is not implemented yet.
+
+Rust is a safety and performance reference, not a performance guarantee. AIL must establish reproducible results.
+
+## 7. AI-native project and ZIP model
+The ZIP package contains a machine-readable INDEX.json. Every indexed file has a stable ID, role, load priority, and dependency list. The AI reads bootstrap and index first, then retrieves only task-relevant specification, source, and dependencies.
 
 AI workflow:
-QUERY -> RETRIEVE_MINIMAL_CONTEXT -> PLAN -> PATCH -> VALIDATE -> DIAGNOSTIC_FEEDBACK -> REPAIR
-Never send the whole repository when a verified smaller context is sufficient. Never omit dependencies that can change semantics.
+BOOT -> INDEX -> QUERY -> RETRIEVE_MINIMAL_CONTEXT -> PLAN -> PATCH -> VALIDATE -> DIAGNOSTIC_FEEDBACK -> REPAIR
 
-## 7. Diagnostics contract
-Diagnostics require stable machine codes, severity, file/module ID, byte start/end, optional related spans, and optional machine-applicable fix. Human prose is secondary; structured fields are authoritative. Diagnostics must be deterministic and suitable for automated repair loops.
+## 8. Device and backend targets
+Target priority: AArch64 first, ARMv7 as a conditional secondary target, x86_64 for development/desktop, and WASM32 after an executable backend exists. Goals include low peak memory, small binaries, fast cold start, predictable resource use, and minimal runtime dependencies. A target is supported only after it builds and passes runtime tests on that target.
 
-## 8. Implementation split
-Zig owns compiler, semantic analysis, IR, optimization, runtime-critical code, and backends. Python owns prototypes, orchestration, benchmarks, package generation, and AI adapters. Python must not be a required runtime dependency for compiled programs.
+## 9. Implementation split
+Zig owns compiler, semantic analysis, typed IR, ownership analysis, optimizer, runtime-critical code, and backends. Python owns orchestration, package/index generation, tokenizer benchmarks, test orchestration, benchmark analysis, and AI adapters. Python is not a required runtime dependency.
 
-## 9. Evidence policy
-No performance, token, correctness, or productivity claim is accepted without reproducible tests. Benchmarks must record model/tokenizer version, exact task, context, output, correctness criteria, repair count, runtime, memory, and binary size where applicable.
+## 10. Diagnostics contract
+Diagnostics require stable machine codes, severity, file/module ID, byte start/end, optional related spans, and optional machine-applicable fix. Structured fields are authoritative and deterministic.
 
-## 10. Unresolved semantics
-Memory and ownership, error propagation, concurrency, generics, compile-time execution, module/package resolution, numeric widths/conversions, and backend selection remain open. Do not invent final semantics. Implement one vertical slice with tests before expanding the language.
+## 11. Evidence policy
+No performance, token, correctness, or productivity claim is accepted without reproducible tests. Record model/tokenizer version, exact task, context, output, correctness criteria, repair count, runtime, memory, binary size, target, and compiler version where applicable.
+
+## 12. Unresolved semantics
+Exact numeric widths/conversions, error propagation, concurrency, generics, compile-time execution, module/package resolution, and backend selection remain open. The ownership baseline requires a formal grammar, checker, diagnostics, and tests before implementation.
