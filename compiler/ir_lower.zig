@@ -156,7 +156,7 @@ pub fn lowerExpressionWithSymbols(
     if (tree.parse_error != null or tree.root == null) return LowerError.InvalidExpression;
 
     const capacity = @max(tree.nodes.len, 1);
-    var builder = try ir.Builder.init(allocator, capacity, capacity * 2, 1);
+    const builder = try ir.Builder.init(allocator, capacity, capacity * 2, 1);
     var lowerer = Lowerer{ .allocator = allocator, .source = source, .tree = tree, .builder = builder, .symbols = resolved_symbols, .scope_parents = scope_parents, .scope_id = scope_id };
     defer lowerer.builder.deinit();
     _ = try lowerer.builder.addBlock();
