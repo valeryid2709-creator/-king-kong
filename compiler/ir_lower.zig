@@ -3,6 +3,7 @@ const lexer = @import("lexer.zig");
 const expression = @import("expression.zig");
 const ir = @import("ir.zig");
 const ir_verify = @import("ir_verify.zig");
+const symbol_table = @import("symbols.zig");
 
 pub const LowerError = error{
     InvalidExpression,
@@ -20,6 +21,9 @@ const Lowerer = struct {
     source: []const u8,
     tree: expression.Expression,
     builder: ir.Builder,
+    symbols: []const symbol_table.Symbol = &.{},
+    scope_parents: []const ?usize = &.{},
+    scope_id: usize = 0,
 
     fn emit(self: *Lowerer, opcode: ir.Opcode, result_type: ir.Type, operands: []const ir.ValueId, payload: ir.Payload, span: ir.Span) !ir.ValueId {
         return (try self.builder.emit(opcode, result_type, operands, payload, span)) orelse LowerError.InvalidIr;
@@ -45,7 +49,30 @@ const Lowerer = struct {
                 const id = try self.emit(.constant, .string, &.{}, .{ .source_span = span }, span);
                 return .{ .value = id, .value_type = .string };
             },
-            .identifier, .call => return LowerError.UnsupportedExpression,
+            .identifier => {
+                var scope: ?usize = self.scope_id;
+                while (scope) |active_scope| {
+                    var selected: ?usize = null;
+                    for (self.symbols, 0..) |symbol, symbol_index| {
+                        if (symbol.scope_id != active_scope or symbol.name_start > node.start) continue;
+                        if (!std.mem.eql(u8, self.source[symbol.name_start..symbol.name_end], self.source[node.start..node.end])) continue;
+                        if (selected == null or symbol.name_start > self.symbols[selected.?].name_start) selected = symbol_index;
+                    }
+                    if (selected) |symbol_index| {
+                        const value_type: ir.Type = switch (self.symbols[symbol_index].value_type) {
+                            .number => .number,
+                            .string => .string,
+                            .boolean => .boolean,
+                            .unknown => return LowerError.UnsupportedExpression,
+                        };
+                        const id = try self.emit(.local_load, value_type, &.{}, .{ .local = @intCast(symbol_index) }, span);
+                        return .{ .value = id, .value_type = value_type };
+                    }
+                    scope = if (active_scope < self.scope_parents.len) self.scope_parents[active_scope] else null;
+                }
+                return LowerError.UnsupportedExpression;
+            },
+            .call => return LowerError.UnsupportedExpression,
             .unary => {
                 const child_id = node.left orelse return LowerError.InvalidExpression;
                 const child = try self.lowerNode(child_id);
@@ -101,6 +128,21 @@ pub fn lowerExpression(
     function_name: ir.Span,
     expected_return_type: ?ir.Type,
 ) !ir.Function {
+    return lowerExpressionWithSymbols(allocator, source, tokens, token_start, token_end, function_name, expected_return_type, &.{}, &.{}, 0);
+}
+
+pub fn lowerExpressionWithSymbols(
+    allocator: std.mem.Allocator,
+    source: []const u8,
+    tokens: []const lexer.Token,
+    token_start: usize,
+    token_end: usize,
+    function_name: ir.Span,
+    expected_return_type: ?ir.Type,
+    resolved_symbols: []const symbol_table.Symbol,
+    scope_parents: []const ?usize,
+    scope_id: usize,
+) !ir.Function {
     if (token_start >= token_end or token_end > tokens.len) return LowerError.InvalidExpression;
     const expression_len = token_end - token_start;
     const expression_tokens = try allocator.alloc(lexer.Token, expression_len + 1);
@@ -115,7 +157,7 @@ pub fn lowerExpression(
 
     const capacity = @max(tree.nodes.len, 1);
     var builder = try ir.Builder.init(allocator, capacity, capacity * 2, 1);
-    var lowerer = Lowerer{ .allocator = allocator, .source = source, .tree = tree, .builder = builder };
+    var lowerer = Lowerer{ .allocator = allocator, .source = source, .tree = tree, .builder = builder, .symbols = resolved_symbols, .scope_parents = scope_parents, .scope_id = scope_id };
     defer lowerer.builder.deinit();
     _ = try lowerer.builder.addBlock();
     const lowered = try lowerer.lowerNode(tree.root.?);
@@ -164,4 +206,27 @@ test "rejects identifiers until symbol IDs are connected to lowering" {
     const lexed = try lexer.tokenize(std.testing.allocator, source);
     defer std.testing.allocator.free(lexed.tokens);
     try std.testing.expectError(LowerError.UnsupportedExpression, lowerExpression(std.testing.allocator, source, lexed.tokens, 0, lexed.tokens.len - 1, .{ .start = 0, .end = 4 }, .number));
+}
+
+
+test "lowers a resolved local identifier into a typed local load" {
+    const source = "amount + 1";
+    const lexed = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(lexed.tokens);
+    const resolved = [_]symbol_table.Symbol{.{
+        .name_start = 0,
+        .name_end = 6,
+        .kind = .variable,
+        .scope_depth = 0,
+        .scope_id = 0,
+        .parent_scope_id = null,
+        .declaration_order = 0,
+        .value_type = .number,
+    }};
+    const parents = [_]?usize{null};
+    var function = try lowerExpressionWithSymbols(std.testing.allocator, source, lexed.tokens, 0, lexed.tokens.len - 1, .{ .start = 0, .end = 4 }, .number, &resolved, &parents, 0);
+    defer function.deinit(std.testing.allocator);
+    try std.testing.expectEqual(ir.Opcode.local_load, function.instructions[0].opcode);
+    try std.testing.expectEqual(@as(u32, 0), function.instructions[0].payload.local);
+    try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(function));
 }
