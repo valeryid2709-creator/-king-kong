@@ -144,7 +144,16 @@ def verify() -> None:
         content_order = [name for name in names if name not in {INDEX_NAME, MANIFEST_NAME}]
         validate_index(index, set(content_order), content_order)
 
-    print(f"PASS: deterministic ZIP, {len(names)} entries, safe paths, acyclic index, and SHA-256 verified")
+    # Exercise the generated symbol index against the actual packaged source hashes.
+    sys.path.insert(0, str(ROOT / "tools"))
+    from ail_context import retrieve_context
+    context = retrieve_context(str(PACKAGE), "main", max_tokens=2000)
+    if not context["items"]:
+        fail("symbol retrieval returned no main function snippets")
+    if context["estimated_tokens"] > 2000:
+        fail("context retrieval exceeded its token budget")
+
+    print(f"PASS: deterministic ZIP, {len(names)} entries, safe paths, acyclic index, SHA-256, and symbol retrieval verified")
 
 
 if __name__ == "__main__":

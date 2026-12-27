@@ -16,6 +16,13 @@ jobs:
         uses: actions/checkout@v4
       - name: Build deterministic package
         run: python3 tools/build_ai_package.py
+      - name: Test AI context index and retrieval
+        run: python3 -m unittest discover -s tools -p "test_ail_context.py"
+      - name: Smoke test packaged and live-project context CLI
+        run: |
+          python3 tools/ail_context.py query --archive dist/AIL_AI_PACKAGE.zip --query main --max-tokens 2000 > /tmp/ail-archive-context.json
+          python3 tools/ail_context.py build --root examples --output /tmp/ail-project-index.json
+          python3 tools/ail_context.py query --root examples --index /tmp/ail-project-index.json --query main --max-tokens 2000 > /tmp/ail-project-context.json
       - name: Verify deterministic package and checksums
         run: python3 tools/test_ai_package.py
       - name: Upload ZIP package

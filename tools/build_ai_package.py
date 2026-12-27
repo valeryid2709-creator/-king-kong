@@ -3,15 +3,19 @@ from hashlib import sha256
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from ail_context import build_symbol_index
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist" / "AIL_AI_PACKAGE.zip"
 FILES = [
     ("AI_BOOT.txt", "package/AI_BOOT.txt"),
+    ("SYMBOLS.json", None),
     ("START_HERE.txt", "package/START_HERE.txt"),
     ("LANGUAGE_SPEC.txt", "docs/CORE_SPEC.md"),
     ("OPTIMIZATION_ARCHITECTURE.txt", "docs/OPTIMIZATION_ARCHITECTURE.md"),
     ("SYNTAX_DRAFT.txt", "docs/SYNTAX_DRAFT.md"),
     ("AI_RULES.txt", "AI_RULES.md"),
+    ("CONTEXT_ENGINE.txt", "docs/AI_CONTEXT_ENGINE.md"),
     ("ROADMAP.txt", "ROADMAP.md"),
     ("FRONTEND_STATUS.txt", "compiler/FRONTEND.md"),
     ("DIAGNOSTICS.txt", "docs/DIAGNOSTICS.md"),
@@ -40,15 +44,18 @@ FILES = [
     ("COMPILER/c_backend.zig", "compiler/c_backend.zig"),
     ("IR_STATUS.txt", "compiler/IR.md"),
     ("COMPILER/COMPILER_BUILD.txt", "package/COMPILER_BUILD.txt"),
+    ("TOOLS/ail_context.py", "tools/ail_context.py"),
 ]
 
 ROLE = {
     "AI_BOOT.txt": ("bootstrap", 0, []),
-    "START_HERE.txt": ("package_protocol", 1, ["AI_BOOT.txt", "INDEX.json"]),
+    "SYMBOLS.json": ("symbol_index", 1, []),
+    "START_HERE.txt": ("package_protocol", 1, ["AI_BOOT.txt", "INDEX.json", "SYMBOLS.json"]),
     "LANGUAGE_SPEC.txt": ("language_specification", 2, []),
     "OPTIMIZATION_ARCHITECTURE.txt": ("compiler_and_ai_architecture", 2, ["LANGUAGE_SPEC.txt"]),
     "SYNTAX_DRAFT.txt": ("provisional_syntax", 3, ["LANGUAGE_SPEC.txt"]),
     "AI_RULES.txt": ("agent_protocol", 2, ["AI_BOOT.txt"]),
+    "CONTEXT_ENGINE.txt": ("ai_context_retrieval_protocol", 2, ["AI_BOOT.txt", "SYMBOLS.json", "TOOLS/ail_context.py"]),
     "ROADMAP.txt": ("implementation_roadmap", 5, []),
     "FRONTEND_STATUS.txt": ("implementation_status", 3, []),
     "DIAGNOSTICS.txt": ("diagnostic_contract", 3, []),
@@ -77,6 +84,7 @@ ROLE = {
     "COMPILER/c_backend.zig": ("compiler_source", 5, ["COMPILER/ir.zig", "COMPILER/ir_verify.zig"]),
     "IR_STATUS.txt": ("typed_ir_contract", 3, ["LANGUAGE_SPEC.txt", "OPTIMIZATION_ARCHITECTURE.txt", "COMPILER/ir.zig"]),
     "COMPILER/COMPILER_BUILD.txt": ("build_and_validation_guide", 3, ["FRONTEND_STATUS.txt", "IR_STATUS.txt"]),
+    "TOOLS/ail_context.py": ("ai_context_retrieval_tool", 3, ["SYMBOLS.json"]),
 }
 
 def make_index():
@@ -98,12 +106,28 @@ def make_index():
     }
 
 def main():
-    payloads = []
+    source_payloads = {}
     for archive_name, source_name in FILES:
+        if source_name is None:
+            continue
         source = ROOT / source_name
         if not source.is_file():
             raise SystemExit(f"Required package input missing: {source_name}")
-        payloads.append((archive_name, source.read_bytes()))
+        source_payloads[source_name] = source.read_bytes()
+
+    symbol_sources = [
+        (archive_name, source_payloads[source_name])
+        for archive_name, source_name in FILES
+        if source_name is not None and archive_name.lower().endswith(".ail")
+    ]
+    symbols_data = (json.dumps(
+        build_symbol_index(symbol_sources), ensure_ascii=False, sort_keys=True, indent=2
+    ) + "\n").encode("utf-8")
+
+    payloads = []
+    for archive_name, source_name in FILES:
+        data = symbols_data if source_name is None else source_payloads[source_name]
+        payloads.append((archive_name, data))
 
     index_data = (json.dumps(make_index(), ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
     payloads.insert(1, ("INDEX.json", index_data))

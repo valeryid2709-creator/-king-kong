@@ -38,12 +38,16 @@
 ## Phase 3 — AI tooling and ZIP context engine
 - [x] Deterministic ZIP builder and SHA-256 manifest
 - [x] Machine-readable ZIP index with file roles, priorities, and dependency edges
-- [ ] Project symbol index
-- [ ] Query-based context retrieval
-- [ ] Targeted patch format
-- [ ] Stale-patch detection
-- [ ] Validation feedback
-- [ ] Tokenizer-specific context and repair benchmarks
+- [x] Generated function-level symbol index with UTF-8 byte/line ranges and source hashes
+- [x] Query-based context retrieval with ranked symbol matches
+- [x] Same-project function-call dependency expansion
+- [x] Context budget enforcement with explicit omission reporting
+- [x] Stale source-index detection before retrieval
+- [x] Hash-bound targeted patch format with line-range checks
+- [x] Stale-patch detection using whole-file and target-range SHA-256
+- [x] Dry-run validation and atomic single-file patch application
+- [ ] Compiler-driven validation feedback and automatic repair loop
+- [ ] Tokenizer-specific context and repair benchmarks (requires target-model tokenizer and representative task corpus)
 
 ## Phase 4 — IR, optimization, and backends
 - [x] Typed IR data model, bounded builder, explicit basic blocks and terminators, primitive verifier

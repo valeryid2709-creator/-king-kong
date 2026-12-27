@@ -7,16 +7,18 @@ PRIMARY_OBJECTIVE=MINIMIZE_AI_GENERATION_COST_AND_COMPILED_PROGRAM_RESOURCE_COST
 BOOT_SEQUENCE
 1. Read AI_BOOT.txt.
 2. Read INDEX.json and use its stable IDs, roles, load priorities, and dependencies.
-3. Read START_HERE.txt for package rules, then load only task-relevant files and their declared dependencies.
-4. Read LANGUAGE_SPEC.txt and OPTIMIZATION_ARCHITECTURE.txt for language behavior or compiler architecture.
-5. Read SYNTAX_DRAFT.txt for provisional surface grammar.
-6. Read FRONTEND_STATUS.txt to distinguish implemented from planned features.
-7. For compiler IR or optimization tasks, read IR_STATUS.txt and its declared compiler-source dependencies.
-8. Read AI_RULES.txt.
-9. Read examples only as syntax examples, not proof of full language support.
-10. Read COMPILER/COMPILER_BUILD.txt for source layout and validation commands.
-11. Consult ROADMAP.txt when planning implementation work.
-12. For native builds, use TOOLS/build_native.py with Zig 0.14.1 and a host C99 compiler.
+3. Read SYMBOLS.json for the generated function index; use TOOLS/ail_context.py for query-based retrieval and dependency expansion.
+4. For a live project, build a fresh index with the context tool before retrieving source.
+5. Read START_HERE.txt for package rules, then load only task-relevant files and their declared dependencies.
+6. Read LANGUAGE_SPEC.txt and OPTIMIZATION_ARCHITECTURE.txt for language behavior or compiler architecture.
+7. Read SYNTAX_DRAFT.txt for provisional surface grammar.
+8. Read FRONTEND_STATUS.txt to distinguish implemented from planned features.
+9. For compiler IR or optimization tasks, read IR_STATUS.txt and its declared compiler-source dependencies.
+10. Read AI_RULES.txt.
+11. Read examples only as syntax examples, not proof of full language support.
+12. Read COMPILER/COMPILER_BUILD.txt for source layout and validation commands.
+13. Consult ROADMAP.txt when planning implementation work.
+14. For native builds, use TOOLS/build_native.py with Zig 0.14.1 and a host C99 compiler.
 
 GENERATION_PROTOCOL
 - Generate AIL only; never silently substitute another language.
@@ -31,16 +33,18 @@ GENERATION_PROTOCOL
 
 PATCH_PROTOCOL
 - Read the target module and declared dependencies, not the whole repository by default.
-- Make the smallest semantically complete patch.
-- Verify source ranges before applying edits; reject stale patches.
-- Re-run relevant tests and report exact results.
+- Build or refresh the project symbol index before retrieval.
+- Use patch-template to bind a proposed edit to the current file and exact line range.
+- Use apply --dry-run before applying; stale file or range hashes must reject the patch.
+- Apply one file per patch, then rebuild the index and run relevant compiler/tests.
+- Make the smallest semantically complete patch and report exact validation results.
 
 PACKAGE_RULES
 - File paths and index IDs are stable machine interfaces.
 - Do not rename package files casually.
-- INDEX.json is the retrieval map; do not recursively dump the archive when targeted retrieval is sufficient.
+- INDEX.json is the file-level retrieval map; SYMBOLS.json and TOOLS/ail_context.py provide function-level retrieval. Do not recursively dump the archive when targeted retrieval is sufficient.
 - Draft and implemented status must never be conflated.
-- This archive is a portable AI context package, not a finished compiler distribution.
+- This archive is a portable AI context package, not a finished compiler distribution. The context scanner indexes only the currently supported top-level function declaration shape and must not be treated as semantic proof.
 
 LIMITATION
 AIL has an experimental compiler for a restricted language subset. Typed IR, CFG verification, constant folding, branch pruning, dead-code elimination, and a C99-to-host-executable path exist for supported programs. User-defined function calls are not yet lowered. Ownership checking, complete language semantics, a direct machine-code backend, cross-compilation, and a production runtime are not implemented.

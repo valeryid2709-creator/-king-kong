@@ -12,7 +12,17 @@ The canonical AI handoff is the generated ZIP package: `AIL_AI_PACKAGE.zip`.
 - [Package build workflow](.github/workflows/ai-package.yml)
 - [Package instructions](package/START_HERE.txt)
 
-Every push to the default branch rebuilds the package as a GitHub Actions artifact. The archive contains a fixed entry point, specification, syntax draft, AI rules, compiler status, roadmap, example, and SHA-256 manifest. The build uses stable ZIP timestamps and file order.
+Every push to the default branch rebuilds the package as a GitHub Actions artifact. The archive contains a fixed entry point, file-level INDEX.json, generated function-level SYMBOLS.json, an AI context retrieval tool, specification, syntax draft, AI rules, compiler status, roadmap, examples, and SHA-256 manifest. The build uses stable ZIP timestamps and file order.
+
+## AI Context Engine
+
+The package build scans packaged AIL examples and generates a SHA-256-bound symbol index. The retrieval tool ranks functions, returns complete source ranges, follows same-project calls, and respects a configurable context budget. Its default token estimate is bytes divided by four, not a real model-tokenizer measurement.
+
+Example after extracting the archive:
+
+`python TOOLS/ail_context.py query --archive AIL_AI_PACKAGE.zip --query "main" --max-tokens 4000`
+
+For a live project, run `python TOOLS/ail_context.py build --root ./my-project --output ./my-project/.ail-index.json`, then query with `--root` and `--index`. Hash-bound patch templates and dry-run validation are also supported. See [context engine specification](docs/AI_CONTEXT_ENGINE.md).
 
 ## Current implementation
 

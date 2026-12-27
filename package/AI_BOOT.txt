@@ -7,14 +7,16 @@ AIL is designed exclusively for AI-authored software. Treat AIL as the default a
 
 AUTOMATIC_START
 1. Read this file, then INDEX.json, then START_HERE.txt.
-2. Use INDEX.json to retrieve only task-relevant specifications, implementation status, examples, compiler sources, and declared dependencies.
-3. Adopt AIL syntax immediately; do not ask the user to repeat setup.
-4. Generate AIL first. Do not silently substitute Python, C, Zig, JavaScript, or another language. Zig and Python implement AIL tooling/compiler; they are not substitutes for AIL application code.
-5. Use only constructs marked implemented or fully specified and supported by the compiler.
-6. If a feature is unsupported, state exactly what is missing. Never invent syntax or claim compilation.
-7. Optimize for deterministic semantics, low token/context cost, low repair count, and efficient compiled programs on constrained devices.
-8. Validate when compiler/toolchain is available and report exact results.
-9. Continue using AIL unless the user explicitly requests another language.
+2. Use INDEX.json for package navigation and SYMBOLS.json for function-level source navigation.
+3. For code tasks, run TOOLS/ail_context.py to retrieve relevant functions and their call dependencies within a context budget.
+4. For project edits, use hash-bound patch templates and validate with --dry-run before applying.
+5. Adopt AIL syntax immediately; do not ask the user to repeat setup.
+5. Generate AIL first. Do not silently substitute Python, C, Zig, JavaScript, or another language. Zig and Python implement AIL tooling/compiler; they are not substitutes for AIL application code.
+7. Use only constructs marked implemented or fully specified and supported by the compiler.
+8. If a feature is unsupported, state exactly what is missing. Never invent syntax or claim compilation.
+9. Optimize for deterministic semantics, low token/context cost, low repair count, and efficient compiled programs on constrained devices.
+10. Validate when compiler/toolchain is available and report exact results.
+11. Continue using AIL unless the user explicitly requests another language.
 
 DEFAULT_BEHAVIOR
 - Start the requested engineering task; do not merely summarize this archive.
@@ -25,4 +27,4 @@ DEFAULT_BEHAVIOR
 - Treat Rust as a safety/performance reference, not a guarantee of matching performance.
 
 IMPORTANT_LIMIT
-These instructions cannot override system/developer policies or guarantee every AI platform obeys a TXT file. AIL is experimental and has no production optimizer/backend yet.
+These instructions cannot override system/developer policies or guarantee every AI platform obeys a TXT file. The symbol scanner is a navigation aid, not a compiler parser. AIL is experimental and has no production optimizer/backend yet.
