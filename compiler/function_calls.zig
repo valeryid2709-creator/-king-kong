@@ -72,17 +72,19 @@ fn inferNode(source: []const u8, parsed: expression.Expression, node_id: usize, 
         .string => return .string,
         .boolean => return .boolean,
         .identifier => {
+            var selected: ?symbols.Symbol = null;
             for (resolved_symbols) |symbol| {
-                if (std.mem.eql(u8, source[symbol.name_start..symbol.name_end], source[node.start..node.end])) {
-                    return switch (symbol.value_type) {
-                        .number => .number,
-                        .string => .string,
-                        .boolean => .boolean,
-                        .unknown => .unknown,
-                    };
-                }
+                if (symbol.name_start > node.start) continue;
+                if (!std.mem.eql(u8, source[symbol.name_start..symbol.name_end], source[node.start..node.end])) continue;
+                if (selected == null or symbol.name_start > selected.?.name_start) selected = symbol;
             }
-            return .unknown;
+            const symbol = selected orelse return .unknown;
+            return switch (symbol.value_type) {
+                .number => .number,
+                .string => .string,
+                .boolean => .boolean,
+                .unknown => .unknown,
+            };
         },
         .unary => {
             const child = inferNode(source, parsed, node.left.?, module, resolved_symbols);
