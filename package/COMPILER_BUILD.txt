@@ -52,7 +52,8 @@ zig test COMPILER/c_backend.zig
 For a complete repository checkout, GitHub Actions is the authoritative integration check. Do not claim tests passed unless results are available.
 
 NATIVE_BUILD
-- Build the example executable from the repository root with: `python tools/build_native.py examples/hello.ail -o hello`
+- Build the Hello example with: `python tools/build_native.py examples/hello.ail -o hello`.
+- Build the control-flow example with: `python tools/build_native.py examples/control_flow.ail -o control-flow`.
 - Requires Zig 0.14.1 and a C99 compiler (`cc`/GCC/Clang). The current backend supports only the implemented IR subset.
 
 LIMITS
