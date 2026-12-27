@@ -18,7 +18,7 @@
 - [x] Stable diagnostic data structure and source-location mapping
 - [ ] Unified diagnostic emission from all compiler stages
 - [x] End-to-end source-to-verified-IR pipeline for supported functions
-- [ ] First executable example / runnable compiler command
+- [x] First executable example / runnable compiler command (CI builds and runs Hello AIL and control-flow smoke tests)
 
 ## Phase 2 — Static semantics
 - [x] Lexical symbol table and nested scope resolution
