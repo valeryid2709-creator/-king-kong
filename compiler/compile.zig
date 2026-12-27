@@ -5,6 +5,7 @@ const ir = @import("ir.zig");
 const ir_lower = @import("ir_lower.zig");
 const ir_opt = @import("ir_opt.zig");
 const ir_dce = @import("ir_dce.zig");
+const c_backend = @import("c_backend.zig");
 
 pub const Status = enum {
     success,
@@ -17,6 +18,7 @@ pub const Status = enum {
 pub const Compilation = struct {
     frontend_result: frontend.Result,
     functions: []ir.Function,
+    c_source: []u8,
     status: Status,
     failed_function: ?usize = null,
     lower_error: ?anyerror = null,
@@ -26,6 +28,7 @@ pub const Compilation = struct {
     pub fn deinit(self: *Compilation, allocator: std.mem.Allocator) void {
         for (self.functions) |*function| function.deinit(allocator);
         allocator.free(self.functions);
+        allocator.free(self.c_source);
         self.frontend_result.deinit(allocator);
         self.* = undefined;
     }
@@ -64,6 +67,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         return .{
             .frontend_result = analyzed,
             .functions = try allocator.alloc(ir.Function, 0),
+            .c_source = try allocator.alloc(u8, 0),
             .status = failure,
             .failed_function = failed_function,
         };
@@ -105,6 +109,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
             return .{
                 .frontend_result = analyzed,
                 .functions = try allocator.alloc(ir.Function, 0),
+                .c_source = try allocator.alloc(u8, 0),
                 .status = .lowering_error,
                 .failed_function = function_index,
                 .lower_error = err,
@@ -116,9 +121,21 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         try lowered_functions.append(function);
     }
 
+    var c_buffer = std.ArrayList(u8).init(allocator);
+    defer c_buffer.deinit();
+    for (lowered_functions.items) |function| {
+        const generated = try c_backend.emitFunction(allocator, source, function);
+        defer allocator.free(generated);
+        try c_buffer.appendSlice(generated);
+        try c_buffer.append('\n');
+    }
+    const owned_c_source = try c_buffer.toOwnedSlice();
+    errdefer allocator.free(owned_c_source);
+    const owned_functions = try lowered_functions.toOwnedSlice();
     return .{
         .frontend_result = analyzed,
-        .functions = try lowered_functions.toOwnedSlice(),
+        .functions = owned_functions,
+        .c_source = owned_c_source,
         .status = .success,
         .folded_constants = folded_constants,
         .removed_instructions = removed_instructions,
@@ -133,6 +150,8 @@ test "compiles a multi-function source file through verified typed IR" {
     defer result.deinit(std.testing.allocator);
     try std.testing.expectEqual(Status.success, result.status);
     try std.testing.expectEqual(@as(usize, 2), result.functions.len);
+    try std.testing.expect(std.mem.indexOf(u8, result.c_source, "ail_fn_add") != null);
+    try std.testing.expect(std.mem.indexOf(u8, result.c_source, "ail_fn_choose") != null);
     for (result.functions) |function| {
         try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(function));
     }
@@ -158,6 +177,7 @@ test "lowers the builtin print call as a retained side effect" {
         if (instruction.opcode == .call and instruction.payload.function == std.math.maxInt(u32)) found_call = true;
     }
     try std.testing.expect(found_call);
+    try std.testing.expect(std.mem.indexOf(u8, result.c_source, "printf(") != null);
 }
 
 test "runs constant folding and dead-code elimination in the compile pipeline" {
