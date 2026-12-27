@@ -12,6 +12,7 @@ pub const Span = struct {
 
 pub const Opcode = enum {
     constant,
+    parameter,
     local_load,
     local_store,
     negate,
@@ -159,6 +160,10 @@ fn verifyInstruction(function: Function, instruction: Instruction, index: usize)
                 .void => false,
             };
             if (!valid) return .type_mismatch;
+        },
+        .parameter => {
+            if (instruction.operand_count != 0 or instruction.result_type == .void or std.meta.activeTag(instruction.payload) != .local)
+                return .invalid_result_shape;
         },
         .local_load => {
             if (instruction.operand_count != 0 or instruction.result_type == .void or std.meta.activeTag(instruction.payload) != .local)
