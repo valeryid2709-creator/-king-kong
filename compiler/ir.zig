@@ -151,15 +151,15 @@ fn verifyInstruction(function: Function, instruction: Instruction, index: usize)
         .constant => {
             if (instruction.operand_count != 0) return .invalid_operand_count;
             const valid = switch (instruction.result_type) {
-                .number => instruction.payload == .number or instruction.payload == .source_span,
+                .number => std.meta.activeTag(instruction.payload) == .number or std.meta.activeTag(instruction.payload) == .source_span,
                 .string => instruction.payload == .source_span,
-                .boolean => instruction.payload == .boolean,
+                .boolean => std.meta.activeTag(instruction.payload) == .boolean,
                 .void => false,
             };
             if (!valid) return .type_mismatch;
         },
         .local_load => {
-            if (instruction.operand_count != 0 or instruction.result_type == .void or instruction.payload != .local)
+            if (instruction.operand_count != 0 or instruction.result_type == .void or std.meta.activeTag(instruction.payload) != .local)
                 return .invalid_result_shape;
         },
         .local_store => {
@@ -192,7 +192,7 @@ fn verifyInstruction(function: Function, instruction: Instruction, index: usize)
                 return .type_mismatch;
         },
         .call => {
-            if (instruction.payload != .function or instruction.result_type == .void and instruction.result != null)
+            if (std.meta.activeTag(instruction.payload) != .function or instruction.result_type == .void and instruction.result != null)
                 return .invalid_result_shape;
         },
         .discard => {
@@ -215,7 +215,7 @@ pub fn verify(function: Function) ?VerifyError {
             block.instruction_count > function.instructions.len - @min(block.first_instruction, function.instructions.len))
             return .invalid_instruction_range;
         expected_first += block.instruction_count;
-        if (block.terminator == .unset) return .unterminated_block;
+        if (std.meta.activeTag(block.terminator) == .unset) return .unterminated_block;
     }
     if (expected_first != function.instructions.len) return .invalid_instruction_range;
 
@@ -333,7 +333,7 @@ pub const Builder = struct {
 
     pub fn terminate(self: *Builder, terminator: Terminator) !void {
         const block_id = self.current_block orelse return error.NoCurrentBlock;
-        if (self.blocks[block_id].terminator != .unset) return error.BlockAlreadyTerminated;
+        if (std.meta.activeTag(self.blocks[block_id].terminator) != .unset) return error.BlockAlreadyTerminated;
         self.blocks[block_id].terminator = terminator;
     }
 
