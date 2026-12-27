@@ -1,20 +1,19 @@
 # AIL Roadmap
 
-## Phase 0 — Language design
-- [x] Name and project goal
-- [x] One shared syntax for humans and AI
-- [x] Gradual syntax with static checking as selected direction
+## Phase 0 — AI-first language and architecture
+- [x] AI-only product direction
+- [x] Single canonical syntax
+- [x] Gradual syntax with mandatory static checking
+- [x] Deterministic ZIP as primary AI handoff
+- [x] Rust-inspired ownership design baseline documented
+- [x] AI generation and runtime optimization separated into measurable budgets
 - [ ] Freeze lexical rules
-- [x] Define initial expression precedence draft
-- [x] Define initial declarations, scopes, and function syntax
 - [ ] Decide numeric types and conversions
-- [ ] Decide memory and error models
+- [ ] Formalize error propagation and concurrency
 
 ## Phase 1 — First compiler slice
-- [x] Zig lexer with source positions
-- [x] Lexer tests
-- [x] Top-level function parser and compact declaration AST
-- [x] Parser tests
+- [x] Zig lexer with source positions and tests
+- [x] Top-level function parser and compact declaration AST with tests
 - [x] Function-body statement parser (blocks, variables, return, if, while, expression statements)
 - [x] Stable diagnostic data structure and source-location mapping
 - [ ] Unified diagnostic emission from all compiler stages
@@ -29,24 +28,32 @@
 - [ ] Integrate type checking with local symbols and annotations
 - [x] Duplicate top-level function name validation
 - [x] Function existence and argument-count validation
+- [ ] Function argument type validation
 - [ ] Return type and control-flow validation
+- [ ] Ownership and borrow checker
 - [x] Negative tests for duplicate names, unknown functions, and wrong argument counts
 - [ ] Broader negative tests across the integrated pipeline
 
-## Phase 3 — AI tooling
+## Phase 3 — AI tooling and ZIP context engine
+- [x] Deterministic ZIP builder and SHA-256 manifest
+- [x] Machine-readable ZIP index with file roles, priorities, and dependency edges
 - [ ] Project symbol index
-- [ ] Dependency lookup
-- [ ] Context retrieval
+- [ ] Query-based context retrieval
 - [ ] Targeted patch format
 - [ ] Stale-patch detection
 - [ ] Validation feedback
+- [ ] Tokenizer-specific context and repair benchmarks
 
-## Phase 4 — Backends and benchmarks
-- [ ] Select first backend based on implementation cost
-- [ ] Runtime tests
-- [ ] Native/WebAssembly evaluation
-- [ ] Token benchmark against a baseline
-- [ ] Correctness and repair-rate benchmark
-- [ ] Performance and binary-size benchmarks
+## Phase 4 — IR, optimization, and backends
+- [ ] Typed, control-flow-aware IR
+- [ ] Ownership/effect metadata in IR
+- [ ] Constant folding and dead-code elimination
+- [ ] Native backend selection and executable example
+- [ ] AArch64 build and device runtime tests
+- [ ] x86_64 build and runtime tests
+- [ ] ARMv7 feasibility decision
+- [ ] WASM32 backend evaluation
+- [ ] Runtime, memory, startup, binary-size, and energy benchmarks
+- [ ] Compare AIL against Rust, Zig, C, and Python on equivalent workloads
 
-A checkbox means the corresponding artifact exists and its tests have passed in CI. The front end remains experimental; checked semantic items do not imply a complete executable language.
+A checkbox means the corresponding artifact exists and its tests have passed in CI, or a design artifact is explicitly documented. Documentation does not imply compiler support. The front end remains experimental; there is no production optimizer or executable backend yet.
