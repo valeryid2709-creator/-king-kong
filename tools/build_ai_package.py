@@ -28,6 +28,7 @@ FILES = [
     ("COMPILER/ir.zig", "compiler/ir.zig"),
     ("COMPILER/ir_opt.zig", "compiler/ir_opt.zig"),
     ("COMPILER/ir_lower.zig", "compiler/ir_lower.zig"),
+    ("COMPILER/ir_verify.zig", "compiler/ir_verify.zig"),
     ("IR_STATUS.txt", "compiler/IR.md"),
     ("COMPILER/COMPILER_BUILD.txt", "package/COMPILER_BUILD.txt"),
 ]
@@ -54,7 +55,8 @@ ROLE = {
     "COMPILER/frontend.zig": ("compiler_source", 6, ["COMPILER/lexer.zig", "COMPILER/parser.zig", "COMPILER/statements.zig", "COMPILER/symbols.zig", "COMPILER/function_calls.zig"]),
     "COMPILER/ir.zig": ("compiler_source", 6, ["COMPILER/diagnostic.zig"]),
     "COMPILER/ir_opt.zig": ("compiler_source", 6, ["COMPILER/ir.zig"]),
-    "COMPILER/ir_lower.zig": ("compiler_source", 6, ["COMPILER/lexer.zig", "COMPILER/expression.zig", "COMPILER/ir.zig"]),
+    "COMPILER/ir_lower.zig": ("compiler_source", 6, ["COMPILER/lexer.zig", "COMPILER/expression.zig", "COMPILER/ir.zig", "COMPILER/ir_verify.zig"]),
+    "COMPILER/ir_verify.zig": ("compiler_source", 6, ["COMPILER/ir.zig"]),
     "IR_STATUS.txt": ("typed_ir_contract", 3, ["LANGUAGE_SPEC.txt", "OPTIMIZATION_ARCHITECTURE.txt", "COMPILER/ir.zig"]),
     "COMPILER/COMPILER_BUILD.txt": ("build_and_validation_guide", 3, ["FRONTEND_STATUS.txt", "IR_STATUS.txt"]),
 }
