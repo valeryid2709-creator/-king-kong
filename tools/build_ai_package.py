@@ -21,6 +21,7 @@ FILES = [
     ("COMPILER/symbols.zig", "compiler/symbols.zig"),
     ("COMPILER/typecheck.zig", "compiler/typecheck.zig"),
     ("COMPILER/diagnostic.zig", "compiler/diagnostic.zig"),
+    ("COMPILER/function_calls.zig", "compiler/function_calls.zig"),
     ("COMPILER/frontend.zig", "compiler/frontend.zig"),
     ("COMPILER/COMPILER_BUILD.txt", "package/COMPILER_BUILD.txt"),
 ]
