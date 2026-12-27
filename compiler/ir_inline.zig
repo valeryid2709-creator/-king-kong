@@ -266,24 +266,39 @@ test "inlines a pure function with a runtime argument and remaps locals" {
     module[1].deinit(std.testing.allocator);
 }
 
-test "keeps effectful calls and calls into control flow intact" {
-    var callee_builder = try ir.Builder.init(std.testing.allocator, 2, 0, 1);
-    defer callee_builder.deinit();
-    _ = try callee_builder.addBlock();
-    try callee_builder.terminate(.{ .ret = null });
-    var callee = try callee_builder.finish(.{ .start = 0, .end = 1 }, .void);
-    defer callee.deinit(std.testing.allocator);
+test "keeps effectful and control-flow callees intact" {
+    var effect_builder = try ir.Builder.init(std.testing.allocator, 2, 1, 1);
+    defer effect_builder.deinit();
+    _ = try effect_builder.addBlock();
+    _ = try effect_builder.emit(.call, .void, &.{}, .{ .function = std.math.maxInt(u32) }, .{ .start = 0, .end = 1 });
+    try effect_builder.terminate(.{ .ret = null });
+    var effectful = try effect_builder.finish(.{ .start = 0, .end = 1 }, .void);
+    defer effectful.deinit(std.testing.allocator);
 
-    var caller_builder = try ir.Builder.init(std.testing.allocator, 2, 0, 1);
+    var cfg_builder = try ir.Builder.init(std.testing.allocator, 2, 1, 3);
+    defer cfg_builder.deinit();
+    const entry = try cfg_builder.addBlock();
+    const condition = (try cfg_builder.emit(.constant, .boolean, &.{}, .{ .boolean = true }, .{ .start = 0, .end = 1 })).?;
+    const yes = try cfg_builder.addBlock();
+    try cfg_builder.terminate(.{ .ret = null });
+    const no = try cfg_builder.addBlock();
+    try cfg_builder.terminate(.{ .ret = null });
+    cfg_builder.blocks[entry].terminator = .{ .conditional = .{ .condition = condition, .then_block = yes, .else_block = no } };
+    var control_flow = try cfg_builder.finish(.{ .start = 0, .end = 1 }, .void);
+    defer control_flow.deinit(std.testing.allocator);
+
+    var caller_builder = try ir.Builder.init(std.testing.allocator, 4, 0, 1);
     defer caller_builder.deinit();
     _ = try caller_builder.addBlock();
     _ = try caller_builder.emit(.call, .void, &.{}, .{ .function = 0 }, .{ .start = 0, .end = 1 });
+    _ = try caller_builder.emit(.call, .void, &.{}, .{ .function = 1 }, .{ .start = 0, .end = 1 });
     try caller_builder.terminate(.{ .ret = null });
     var caller = try caller_builder.finish(.{ .start = 0, .end = 1 }, .void);
     defer caller.deinit(std.testing.allocator);
 
-    var module = [_]ir.Function{callee, caller};
-    const not_removable = [_]bool{ false, false };
-    try std.testing.expectEqual(@as(usize, 0), try inlineSmallFunctions(&module, &not_removable, std.testing.allocator));
-    try std.testing.expectEqual(ir.Opcode.call, module[1].instructions[0].opcode);
+    var module = [_]ir.Function{ effectful, control_flow, caller };
+    const removable = [_]bool{ false, true, false };
+    try std.testing.expectEqual(@as(usize, 0), try inlineSmallFunctions(&module, &removable, std.testing.allocator));
+    try std.testing.expectEqual(ir.Opcode.call, module[2].instructions[0].opcode);
+    try std.testing.expectEqual(ir.Opcode.call, module[2].instructions[1].opcode);
 }
