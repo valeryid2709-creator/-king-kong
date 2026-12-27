@@ -2,6 +2,7 @@ const std = @import("std");
 const lexer = @import("lexer.zig");
 const expression = @import("expression.zig");
 const ir = @import("ir.zig");
+const ir_verify = @import("ir_verify.zig");
 
 pub const LowerError = error{
     InvalidExpression,
@@ -123,6 +124,7 @@ pub fn lowerExpression(
     var function = try lowerer.builder.finish(function_name, lowered.value_type);
     errdefer function.deinit(allocator);
     if (ir.verify(function) != null) return LowerError.InvalidIr;
+    if (try ir_verify.verifyControlFlow(function, allocator) != null) return LowerError.InvalidIr;
     return function;
 }
 
