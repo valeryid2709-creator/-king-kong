@@ -223,7 +223,12 @@ def _safe_project_path(root: Path, relative_path: str) -> Path:
     if parsed.is_absolute() or "\\" in relative_path or any(part in ("", ".", "..") for part in parsed.parts):
         raise ValueError(f"unsafe project path: {relative_path}")
     root_resolved = root.resolve()
-    target = root.joinpath(*parsed.parts).resolve()
+    candidate = root_resolved
+    for part in parsed.parts:
+        candidate = candidate / part
+        if candidate.is_symlink():
+            raise ValueError(f"symlink paths are not allowed: {relative_path}")
+    target = candidate.resolve()
     if target != root_resolved and root_resolved not in target.parents:
         raise ValueError(f"project path escapes root: {relative_path}")
     return target

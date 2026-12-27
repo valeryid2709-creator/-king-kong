@@ -111,10 +111,18 @@ def _context_for_failure(root: Path, validation: dict, max_tokens: int) -> dict:
     query = " ".join(pieces)
     if not query.strip():
         query = "main"
-    return _retrieve_index(
+    result = _retrieve_index(
         index, query, max_tokens, True,
         lambda relative: _safe_project_path(root, relative).read_bytes(),
     )
+    if not result["items"] and index["symbols"]:
+        fallback = index["symbols"][0]["name"]
+        result = _retrieve_index(
+            index, fallback, max_tokens, True,
+            lambda relative: _safe_project_path(root, relative).read_bytes(),
+        )
+        result["fallback_query"] = fallback
+    return result
 
 
 def prepare_request(root_path: str, config_path: str | None, output_path: str, max_tokens: int) -> dict:
