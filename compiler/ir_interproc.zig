@@ -244,7 +244,7 @@ test "evaluates a pure parameterized function at a constant call site" {
 }
 
 test "does not evaluate a function with control flow" {
-    var builder = try ir.Builder.init(std.testing.allocator, 4, 2, 2);
+    var builder = try ir.Builder.init(std.testing.allocator, 4, 2, 3);
     defer builder.deinit();
     const entry = try builder.addBlock();
     const condition = (try builder.emit(.constant, .boolean, &.{}, .{ .boolean = true }, .{ .start = 0, .end = 4 })).?;
