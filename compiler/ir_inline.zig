@@ -256,7 +256,7 @@ test "inlines a pure function with a runtime argument and remaps locals" {
     const input = (try caller_builder.emit(.parameter, .number, &.{}, .{ .local = 0 }, .{ .start = 0, .end = 1 })).?;
     const call = (try caller_builder.emit(.call, .number, &.{input}, .{ .function = 0 }, .{ .start = 0, .end = 4 })).?;
     try caller_builder.terminate(.{ .ret = call });
-    var caller = try caller_builder.finish(.{ .start = 0, .end = 4 }, .number);
+    const caller = try caller_builder.finish(.{ .start = 0, .end = 4 }, .number);
     var module = [_]ir.Function{callee, caller};
     const removable = [_]bool{ true, false };
     try std.testing.expectEqual(@as(usize, 1), try inlineSmallFunctions(&module, &removable, std.testing.allocator));
