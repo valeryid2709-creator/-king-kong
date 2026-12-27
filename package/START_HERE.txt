@@ -55,7 +55,7 @@ PACKAGE_RULES
 - This archive is a portable AI context package, not a finished compiler distribution. The context scanner indexes only the currently supported top-level function declaration shape and must not be treated as semantic proof.
 
 LIMITATION
-AIL has an experimental compiler for a restricted language subset. Typed IR, CFG verification, constant folding, branch pruning, dead-code elimination, and a C99-to-host-executable path exist for supported programs. User-defined function calls are not yet lowered. Ownership checking, complete language semantics, a direct machine-code backend, cross-compilation, and a production runtime are not implemented.
+AIL has an experimental compiler for a restricted language subset. Typed IR, CFG verification, local and limited interprocedural constant folding, branch pruning, effect-aware dead-code elimination, and a C99-to-host-executable path exist for supported programs. User-defined function calls are not yet lowered. Ownership checking, complete language semantics, a direct machine-code backend, cross-compilation, and a production runtime are not implemented.
 
 FUNCTION_CALLS
 - Read EXAMPLES/function_calls.ail for the supported end-to-end function-call subset.
@@ -64,6 +64,6 @@ FUNCTION_CALLS
 
 
 FUNCTION_CALLS
-- See EXAMPLES/function_calls.ail for calls, return values, void calls, forward references, and recursion.
+- See EXAMPLES/function_calls.ail for calls, return values, void calls, forward references, and recursion.\n- See EXAMPLES/interprocedural_constants.ail for constant evaluation across nested pure calls; only straight-line primitive callees with fully known arguments qualify.
 - Non-void callees need explicit return annotations.
 - Function IDs in IR follow top-level declaration order; do not reorder the module function array without rewriting call targets.
