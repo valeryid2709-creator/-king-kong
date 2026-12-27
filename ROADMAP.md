@@ -17,6 +17,7 @@
 - [x] Function-body statement parser (blocks, variables, return, if, while, expression statements)
 - [x] Stable diagnostic data structure and source-location mapping
 - [ ] Unified diagnostic emission from all compiler stages
+- [x] End-to-end source-to-verified-IR pipeline for supported functions
 - [ ] First executable example / runnable compiler command
 
 ## Phase 2 — Static semantics
@@ -49,7 +50,8 @@
 - [x] Lower supported literal/unary/binary expressions into verified single-block typed IR
 - [x] Lower straight-line functions with typed parameters, scoped local loads/stores, expression statements, and returns
 - [x] CFG reachability and SSA dominance verifier
-- [ ] Typed, control-flow-aware IR (calls and if/while statement lowering remain pending)
+- [x] Lower if/else and while statements into explicit CFG blocks and loop backedges
+- [ ] Typed, control-flow-aware IR (calls, phi nodes, and whole-module function references remain pending)
 - [ ] Ownership/effect metadata in IR
 - [x] Typed IR local constant folding for numeric and boolean expressions
 - [x] SSA-aware dead-code elimination with side-effect preservation and value renumbering
