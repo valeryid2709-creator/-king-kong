@@ -23,12 +23,12 @@ The front end is assembled in `frontend.zig`.
 - Function-call targets are skipped by local variable resolution and checked by the function-signature pass.
 - Calls to undeclared functions are rejected.
 - Calls with incorrect argument counts are rejected.
-- Known argument types are checked for literals, numeric/boolean operators, and calls with declared return types; known mismatches are rejected.
+- Known argument types are checked for literals, numeric/boolean operators, calls with declared return types, and identifiers resolved to local variables or parameters; known mismatches are rejected.
 - Local initializers infer primitive types from literals, identifiers, unary expressions, and supported binary expressions.
 - Explicit local annotations are checked against the inferred type when it is known.
 - Arithmetic requires numeric operands; relational operators require numbers; logical operators require booleans; equality requires matching known operand types.
 - `if` and `while` conditions must be boolean whenever their type can be inferred.
-- Function-call expressions still produce an unknown type in local symbol inference; call-result propagation and identifier-derived argument validation remain pending.
+- Function-call expressions still produce an unknown type in local symbol inference; call-result propagation into local declarations remains pending.
 - Annotated return expressions are checked against inferred local and expression types; missing return values are separately rejected by the function-signature pass.
 - The built-in `print` accepts any number of arguments.
 
@@ -43,7 +43,7 @@ The returned `Result` owns the lexer token array, parsed function module, and su
 
 ## Not implemented yet
 
-- Full call argument type validation, including local identifier type propagation.
+- Full call argument type validation for unknown/dynamic expressions and complete call-result propagation into local declarations.
 - Full return-path completeness, including proving every control-flow path returns a value.
 - Unified diagnostic aggregation using stable diagnostic codes.
 - IR generation, optimization, and executable backends.
