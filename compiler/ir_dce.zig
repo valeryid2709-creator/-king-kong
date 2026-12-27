@@ -21,7 +21,7 @@ fn markValue(
 /// then rebuilds compact instruction/operand arrays and renumbers SSA values.
 /// CFG blocks and source spans remain stable.
 pub fn eliminateDeadCode(function: *ir.Function, allocator: std.mem.Allocator) !usize {
-    if (ir.verify(function) != null) return error.InvalidIr;
+    if (ir.verify(function.*) != null) return error.InvalidIr;
     if (try verifier.verifyControlFlow(function.*, allocator) != null) return error.InvalidIr;
 
     const value_count: usize = function.value_count;
