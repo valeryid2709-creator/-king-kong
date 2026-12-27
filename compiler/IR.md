@@ -50,7 +50,7 @@ The verifier currently checks:
 - Numeric: `add`, `subtract`, `multiply`, `divide`
 - Comparisons: `less`, `less_equal`, `greater`, `greater_equal`, `equal`, `not_equal`
 - Boolean: `logical_and`, `logical_or`
-- Calls and expression disposal: `call`, `discard`
+- Calls and expression disposal: `call`, `discard`; the built-in `print` uses the reserved function ID `u32.max`.
 
 Call arguments are represented by a contiguous range in the function operand table. A call's function payload is a module function index; signature validation remains a responsibility of semantic analysis and the future IR verifier integration.
 
