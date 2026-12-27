@@ -259,7 +259,7 @@ pub fn lowerFunction(
     try lowerBlockStatements(&lowerer, tokens, tree, root, scope_ids, expected_return_type, &inferred_return_type, &terminated);
     if (!terminated) {
         if (expected_return_type != null and expected_return_type.? != .void) return LowerError.ReturnTypeMismatch;
-        if (inferred_return_type.* != null and inferred_return_type.? != .void) return LowerError.ReturnTypeMismatch;
+        if (inferred_return_type != null and inferred_return_type.? != .void) return LowerError.ReturnTypeMismatch;
         try lowerer.builder.terminate(.{ .ret = null });
         inferred_return_type = .void;
     }
