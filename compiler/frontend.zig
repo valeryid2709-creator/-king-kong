@@ -93,7 +93,7 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
                     .semantic_error_offset = 0,
                 };
             }
-            var semantic = try symbols.analyzeWithParameters(
+            var semantic = try symbols.analyzeWithSignature(
                 allocator,
                 source,
                 body_tokens,
