@@ -40,3 +40,5 @@ jobs:
           zig test compiler/c_backend.zig
           python tools/build_native.py examples/hello.ail -o /tmp/ail-hello
           test "$(/tmp/ail-hello)" = "Hello, AIL!"
+          python tools/build_native.py examples/control_flow.ail -o /tmp/ail-control
+          test "$(/tmp/ail-control)" = "branch-yes"
