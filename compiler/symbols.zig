@@ -1,6 +1,7 @@
 const std = @import("std");
 const statements = @import("statements.zig");
 const lexer = @import("lexer.zig");
+const expression = @import("expression.zig");
 
 pub const SymbolKind = enum { variable, constant, parameter };
 pub const ValueType = enum { number, string, boolean, unknown };
@@ -45,18 +46,22 @@ const Analyzer = struct {
         return std.mem.eql(u8, self.source[symbol.name_start..symbol.name_end], self.source[start..end]);
     }
 
-    fn visible(self: *Analyzer, start: usize, end: usize, scope_id: usize, order: usize) bool {
+    fn visibleSymbol(self: *Analyzer, start: usize, end: usize, scope_id: usize, order: usize) ?Symbol {
         var scope: ?usize = scope_id;
         while (scope) |id| {
             var i = self.symbols.items.len;
             while (i > 0) {
                 i -= 1;
-                const s = self.symbols.items[i];
-                if (s.scope_id == id and s.declaration_order <= order and self.sameName(s, start, end)) return true;
+                const symbol = self.symbols.items[i];
+                if (symbol.scope_id == id and symbol.declaration_order <= order and self.sameName(symbol, start, end)) return symbol;
             }
             scope = self.scope_parents.items[id];
         }
-        return false;
+        return null;
+    }
+
+    fn visible(self: *Analyzer, start: usize, end: usize, scope_id: usize, order: usize) bool {
+        return self.visibleSymbol(start, end, scope_id, order) != null;
     }
 
     fn checkExpression(self: *Analyzer, start_token: ?usize, end_token: ?usize, scope_id: usize) void {
@@ -87,14 +92,70 @@ const Analyzer = struct {
         return .unknown;
     }
 
-    fn literalType(self: *Analyzer, start: ?usize, end: ?usize) ValueType {
-        if (start == null or end == null or start.? >= end.?) return .unknown;
-        const token = self.tokens[start.?];
-        if (token.kind == .number) return .number;
-        if (token.kind == .string) return .string;
-        if (token.kind == .keyword and (std.mem.eql(u8, self.source[token.start..token.end], "true") or std.mem.eql(u8, self.source[token.start..token.end], "false"))) return .boolean;
-        if (token.kind == .minus and start.? + 1 < end.? and self.tokens[start.? + 1].kind == .number) return .number;
-        return .unknown;
+    fn inferNode(self: *Analyzer, parsed: expression.Expression, node_id: usize, scope_id: usize) ValueType {
+        const node = parsed.nodes[node_id];
+        switch (node.kind) {
+            .number => return .number,
+            .string => return .string,
+            .boolean => return .boolean,
+            .identifier => {
+                const symbol = self.visibleSymbol(node.start, node.end, scope_id, self.order) orelse return .unknown;
+                return symbol.value_type;
+            },
+            .unary => {
+                const child_type = self.inferNode(parsed, node.left.?, scope_id);
+                if (child_type == .unknown) return .unknown;
+                if (node.token_kind == .minus and child_type == .number) return .number;
+                if (node.token_kind == .bang and child_type == .boolean) return .boolean;
+                self.error_kind = .type_mismatch;
+                self.error_offset = node.start;
+                return .unknown;
+            },
+            .binary => {
+                const left_type = self.inferNode(parsed, node.left.?, scope_id);
+                const right_type = self.inferNode(parsed, node.right.?, scope_id);
+                if (left_type == .unknown or right_type == .unknown) return .unknown;
+                if (left_type != right_type) {
+                    self.error_kind = .type_mismatch;
+                    self.error_offset = node.start;
+                    return .unknown;
+                }
+                return switch (node.token_kind) {
+                    .plus, .minus, .star, .slash => if (left_type == .number) .number else blk: {
+                        self.error_kind = .type_mismatch;
+                        self.error_offset = node.start;
+                        break :blk .unknown;
+                    },
+                    .less, .less_equal, .greater, .greater_equal => if (left_type == .number) .boolean else blk: {
+                        self.error_kind = .type_mismatch;
+                        self.error_offset = node.start;
+                        break :blk .unknown;
+                    },
+                    .equal_equal, .bang_equal => .boolean,
+                    .and_and, .or_or => if (left_type == .boolean) .boolean else blk: {
+                        self.error_kind = .type_mismatch;
+                        self.error_offset = node.start;
+                        break :blk .unknown;
+                    },
+                    else => .unknown,
+                };
+            },
+            .call => return .unknown,
+        }
+    }
+
+    fn inferRange(self: *Analyzer, start: ?usize, end: ?usize, scope_id: usize) !ValueType {
+        if (start == null or end == null or end.? <= start.?) return .unknown;
+        const token_count = end.? - start.?;
+        const local_tokens = try self.allocator.alloc(lexer.Token, token_count + 1);
+        defer self.allocator.free(local_tokens);
+        @memcpy(local_tokens[0..token_count], self.tokens[start.?..end.?]);
+        const eof_offset = local_tokens[token_count - 1].end;
+        local_tokens[token_count] = .{ .kind = .eof, .start = eof_offset, .end = eof_offset };
+        var parsed = try expression.parse(self.allocator, self.source, local_tokens);
+        defer parsed.deinit(self.allocator);
+        if (parsed.parse_error != null or parsed.root == null) return .unknown;
+        return self.inferNode(parsed, parsed.root.?, scope_id);
     }
 
     fn declare(self: *Analyzer, start: usize, end: usize, kind: SymbolKind, depth: usize, scope_id: usize, parent: ?usize, value_type: ValueType) !void {
@@ -135,7 +196,7 @@ const Analyzer = struct {
                 .variable => {
                     self.checkExpression(node.expression_start, node.expression_end, scope_id);
                     if (self.error_kind != null) return;
-                    const inferred_type = self.literalType(node.expression_start, node.expression_end);
+                    const inferred_type = try self.inferRange(node.expression_start, node.expression_end, scope_id);
                     var final_type = inferred_type;
                     if (node.type_start != null and node.type_end != null) {
                         const annotation_name = self.source[node.type_start.?..node.type_end.?];
