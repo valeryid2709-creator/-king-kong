@@ -40,7 +40,7 @@ The verifier currently checks:
 - branch targets exist;
 - return values match the function return type.
 
-`ir_verify.zig` adds a second verification pass for entry reachability and classical iterative SSA dominators. It rejects unreachable blocks and cross-block uses whose definitions do not dominate their use. Phi-node correctness, ownership transitions, effect legality, and source-AST equivalence remain unverified. Forward uses are rejected. `ir_lower.zig` now lowers literal, unary, and supported binary expression ASTs into verified single-block IR functions. Resolved identifiers now lower to typed local loads using the lexical scope-parent graph. Straight-line functions lower parameters, local declarations, expression statements, and returns into a verified single-block IR function. Calls and if/while statement lowering remain unsupported.
+`ir_verify.zig` adds a second verification pass for entry reachability and classical iterative SSA dominators. It rejects unreachable blocks and cross-block uses whose definitions do not dominate their use. Phi-node correctness, ownership transitions, effect legality, and source-AST equivalence remain unverified. Forward uses are rejected. `ir_lower.zig` now lowers literal, unary, and supported binary expression ASTs into verified single-block IR functions. Resolved identifiers now lower to typed local loads using the lexical scope-parent graph. Functions lower parameters, local declarations, expression statements, returns, if/else branches, and while loops into verified CFG IR. The `compile.zig` pipeline integrates front-end analysis with per-function lowering. Calls, phi nodes, and executable code generation remain unsupported.
 
 ## Opcode families
 
