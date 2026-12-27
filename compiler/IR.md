@@ -57,11 +57,12 @@ Call arguments are represented by a contiguous range in the function operand tab
 ## Next implementation gates
 
 1. Add dominance and CFG reachability analysis.
-2. Lower parsed expressions into typed instructions using resolved symbol IDs.
-3. Lower blocks, if/else, loops, and returns into explicit CFG edges.
-4. Verify source-level return-path completeness against generated terminators.
-5. Add ownership/effect metadata and verifier rules.
-6. Implement correctness-preserving optimization passes.
-7. Feed verified IR into a real executable backend.
+2. Constant folding is implemented in `ir_opt.zig` for literal arithmetic, comparisons, and boolean operators; division by zero is left unchanged.
+3. Lower parsed expressions into typed instructions using resolved symbol IDs.
+4. Lower blocks, if/else, loops, and returns into explicit CFG edges.
+5. Verify source-level return-path completeness against generated terminators.
+6. Add ownership/effect metadata and verifier rules.
+7. Extend correctness-preserving optimization passes.
+8. Feed verified IR into a real executable backend.
 
 A module is not considered IR-lowered until all accepted source functions have verified IR and every unsupported construct is rejected with a source diagnostic.
