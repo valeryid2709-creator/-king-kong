@@ -40,7 +40,7 @@ The verifier currently checks:
 - branch targets exist;
 - return values match the function return type.
 
-The verifier does not yet prove CFG dominance, reachability, phi-node correctness, ownership transitions, effect legality, or source-AST equivalence. Forward uses are rejected. `ir_lower.zig` now lowers literal, unary, and supported binary expression ASTs into verified single-block IR functions. Identifier and call expressions are explicitly rejected until symbol/function IDs are connected. Statement and multi-block CFG lowering are not implemented.
+`ir_verify.zig` adds a second verification pass for entry reachability and classical iterative SSA dominators. It rejects unreachable blocks and cross-block uses whose definitions do not dominate their use. Phi-node correctness, ownership transitions, effect legality, and source-AST equivalence remain unverified. Forward uses are rejected. `ir_lower.zig` now lowers literal, unary, and supported binary expression ASTs into verified single-block IR functions. Identifier and call expressions are explicitly rejected until symbol/function IDs are connected. Statement and multi-block CFG lowering are not implemented.
 
 ## Opcode families
 
@@ -56,7 +56,7 @@ Call arguments are represented by a contiguous range in the function operand tab
 
 ## Next implementation gates
 
-1. Add dominance and CFG reachability analysis.
+1. Extend CFG verification with phi-node correctness, loop-carried values, and more precise unreachable-block policy.
 2. Constant folding is implemented in `ir_opt.zig` for literal arithmetic, comparisons, and boolean operators; division by zero is left unchanged.
 3. Lower parsed expressions into typed instructions using resolved symbol IDs.
 4. Lower blocks, if/else, loops, and returns into explicit CFG edges.
