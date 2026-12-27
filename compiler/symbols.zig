@@ -445,7 +445,7 @@ test "requires boolean if and while conditions when type is known" {
 }
 
 test "accepts a boolean expression as a loop condition" {
-    const source = "{ let ready = true while ready { work() } }";
+    const source = "{ let ready = true\n while ready { work() } }";
     const l = try lexer.tokenize(std.testing.allocator, source);
     defer std.testing.allocator.free(l.tokens);
     var tree = try statements.parse(std.testing.allocator, source, l.tokens);
