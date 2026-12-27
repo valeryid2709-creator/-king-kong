@@ -13,6 +13,7 @@ pub const LowerError = error{
 };
 
 const LoweredValue = struct { value: ir.ValueId, value_type: ir.Type };
+const BinaryOperation = struct { opcode: ir.Opcode, left: ir.Type, right: ir.Type, result: ir.Type };
 
 const Lowerer = struct {
     allocator: std.mem.Allocator,
@@ -63,7 +64,7 @@ const Lowerer = struct {
                 const right_id = node.right orelse return LowerError.InvalidExpression;
                 const left = try self.lowerNode(left_id);
                 const right = try self.lowerNode(right_id);
-                const mapping = switch (node.token_kind) {
+                const mapping: BinaryOperation = switch (node.token_kind) {
                     .plus => .{ .opcode = ir.Opcode.add, .left = ir.Type.number, .right = ir.Type.number, .result = ir.Type.number },
                     .minus => .{ .opcode = ir.Opcode.subtract, .left = ir.Type.number, .right = ir.Type.number, .result = ir.Type.number },
                     .star => .{ .opcode = ir.Opcode.multiply, .left = ir.Type.number, .right = ir.Type.number, .result = ir.Type.number },
