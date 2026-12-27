@@ -160,6 +160,44 @@ fn localIndexForDeclaration(symbols: []const symbol_table.Symbol, name_start: us
     return null;
 }
 
+fn lowerExpressionStatement(
+    lowerer: *Lowerer,
+    tokens: []const lexer.Token,
+    token_start: usize,
+    token_end: usize,
+    source_span: ir.Span,
+) anyerror!void {
+    if (token_start >= token_end or token_end > tokens.len) return LowerError.InvalidExpression;
+    const token_count = token_end - token_start;
+    const expression_tokens = try lowerer.allocator.alloc(lexer.Token, token_count + 1);
+    defer lowerer.allocator.free(expression_tokens);
+    @memcpy(expression_tokens[0..token_count], tokens[token_start..token_end]);
+    const end_offset = expression_tokens[token_count - 1].end;
+    expression_tokens[token_count] = .{ .kind = .eof, .start = end_offset, .end = end_offset };
+    var tree = try expression.parse(lowerer.allocator, lowerer.source, expression_tokens);
+    defer tree.deinit(lowerer.allocator);
+    if (tree.parse_error != null or tree.root == null) return LowerError.InvalidExpression;
+    const root = tree.nodes[tree.root.?];
+    if (root.kind == .call) {
+        const callee_id = root.left orelse return LowerError.InvalidExpression;
+        const callee = tree.nodes[callee_id];
+        if (callee.kind != .identifier or !std.mem.eql(u8, lowerer.source[callee.start..callee.end], "print"))
+            return LowerError.UnsupportedExpression;
+        const first = root.first_argument orelse 0;
+        const arguments = try lowerer.allocator.alloc(ir.ValueId, root.argument_count);
+        defer lowerer.allocator.free(arguments);
+        for (0..root.argument_count) |index| {
+            const argument_node = tree.arguments[first + index];
+            const value = try lowerer.lowerNode(tree, argument_node);
+            arguments[index] = value.value;
+        }
+        _ = try lowerer.builder.emit(.call, .void, arguments, .{ .function = std.math.maxInt(u32) }, source_span);
+        return;
+    }
+    const value = try lowerer.lowerNode(tree, tree.root.?);
+    _ = try lowerer.builder.emit(.discard, .void, &.{value.value}, .none, source_span);
+}
+
 fn lowerBlockStatements(
     lowerer: *Lowerer,
     tokens: []const lexer.Token,
@@ -203,10 +241,13 @@ fn lowerBlockStatements(
                 }
                 terminated.* = true;
             },
-            .expression_stmt => {
-                const value = try lowerTokenRange(lowerer, tokens, node.expression_start orelse return LowerError.InvalidExpression, node.expression_end orelse return LowerError.InvalidExpression);
-                _ = try lowerer.builder.emit(.discard, .void, &.{value.value}, .none, .{ .start = node.start, .end = node.end });
-            },
+            .expression_stmt => try lowerExpressionStatement(
+                lowerer,
+                tokens,
+                node.expression_start orelse return LowerError.InvalidExpression,
+                node.expression_end orelse return LowerError.InvalidExpression,
+                .{ .start = node.start, .end = node.end },
+            ),
             .block => try lowerBlockStatements(lowerer, tokens, tree, node_id, scope_ids, expected_return_type, inferred_return_type, terminated),
             .if_stmt => try lowerIfStatement(lowerer, tokens, tree, node, scope_ids, expected_return_type, inferred_return_type, terminated),
             .while_stmt => try lowerWhileStatement(lowerer, tokens, tree, node, scope_ids, expected_return_type, inferred_return_type),
