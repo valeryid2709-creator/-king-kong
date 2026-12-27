@@ -43,3 +43,5 @@ jobs:
           test "$(/tmp/ail-hello)" = "Hello, AIL!"
           python tools/build_native.py examples/control_flow.ail -o /tmp/ail-control
           test "$(/tmp/ail-control)" = "branch-yes"
+          python tools/build_native.py examples/primitive_types.ail -o /tmp/ail-primitives
+          python -c "import subprocess; assert subprocess.check_output(['/tmp/ail-primitives'], text=True) == '3 1 AIL\\nNative\\n'"
