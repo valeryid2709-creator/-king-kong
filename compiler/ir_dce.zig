@@ -21,6 +21,23 @@ fn markValue(
 /// then rebuilds compact instruction/operand arrays and renumbers SSA values.
 /// CFG blocks and source spans remain stable.
 pub fn eliminateDeadCode(function: *ir.Function, allocator: std.mem.Allocator) !usize {
+    return eliminateDeadCodeWithEffects(function, allocator, &.{});
+}
+
+fn callIsPure(instruction: ir.Instruction, pure_functions: []const bool) bool {
+    if (instruction.opcode != .call) return false;
+    const target = switch (instruction.payload) {
+        .function => |value| value,
+        else => std.math.maxInt(u32),
+    };
+    return target != std.math.maxInt(u32) and @as(usize, target) < pure_functions.len and pure_functions[@as(usize, target)];
+}
+
+pub fn eliminateDeadCodeWithEffects(
+    function: *ir.Function,
+    allocator: std.mem.Allocator,
+    pure_functions: []const bool,
+) !usize {
     if (ir.verify(function.*) != null) return error.InvalidIr;
     if (try verifier.verifyControlFlow(function.*, allocator) != null) return error.InvalidIr;
 
@@ -44,7 +61,7 @@ pub fn eliminateDeadCode(function: *ir.Function, allocator: std.mem.Allocator) !
 
     // Observable operations are roots even when their return value is unused.
     for (function.instructions, 0..) |instruction, index| {
-        if (instruction.opcode == .local_store or instruction.opcode == .call) {
+        if (instruction.opcode == .local_store or (instruction.opcode == .call and !callIsPure(instruction, pure_functions))) {
             live_instructions[index] = true;
             for (0..instruction.operand_count) |operand_index| {
                 const value = function.operands[instruction.operand_start + operand_index];
@@ -201,4 +218,21 @@ test "retains calls even when their result is unused" {
 
     try std.testing.expectEqual(@as(usize, 0), try eliminateDeadCode(&function, std.testing.allocator));
     try std.testing.expectEqual(@as(usize, 1), function.instructions.len);
+}
+
+test "removes unused pure calls but retains effectful calls" {
+    var builder = try ir.Builder.init(std.testing.allocator, 8, 8, 1);
+    defer builder.deinit();
+    _ = try builder.addBlock();
+    const unused_arg = (try builder.emit(.constant, .number, &.{}, .{ .number = 7 }, .{ .start = 0, .end = 1 })).?;
+    _ = try builder.emit(.call, .number, &.{unused_arg}, .{ .function = 0 }, .{ .start = 0, .end = 4 });
+    _ = try builder.emit(.call, .void, &.{}, .{ .function = std.math.maxInt(u32) }, .{ .start = 5, .end = 10 });
+    try builder.terminate(.{ .ret = null });
+    var function = try builder.finish(.{ .start = 0, .end = 4 }, .void);
+    defer function.deinit(std.testing.allocator);
+    const pure_functions = [_]bool{true};
+    try std.testing.expectEqual(@as(usize, 2), try eliminateDeadCodeWithEffects(&function, std.testing.allocator, &pure_functions));
+    try std.testing.expectEqual(@as(usize, 1), function.instructions.len);
+    try std.testing.expectEqual(ir.Opcode.call, function.instructions[0].opcode);
+    try std.testing.expectEqual(std.math.maxInt(u32), function.instructions[0].payload.function);
 }

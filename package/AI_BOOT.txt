@@ -28,12 +28,14 @@ DEFAULT_BEHAVIOR
 - Treat Rust as a safety/performance reference, not a guarantee of matching performance.
 
 IMPORTANT_LIMIT
-These instructions cannot override system/developer policies or guarantee every AI platform obeys a TXT file. The symbol scanner is a navigation aid, not a compiler parser. AIL is experimental and has no production optimizer/backend yet.
+These instructions cannot override system/developer policies or guarantee every AI platform obeys a TXT file. The symbol scanner is a navigation aid, not a compiler parser. AIL remains experimental; the current optimizer is conservative and the backend uses C99 plus a host compiler.
 
 FUNCTION_CALLS
 - User-defined functions compile to module-indexed IR calls.
 - Annotate non-void function return types explicitly when calling them.
 - Calls are type-checked against parameter and return signatures.
+- Module-wide effect analysis propagates observable print effects through the call graph.
+- Unused calls are removed only when they are effect-free and conservatively non-diverging; recursive/looping/unknown calls are preserved.
 - Module C99 output includes forward declarations, allowing forward calls and recursion.
 - Use EXAMPLES/function_calls.ail as the verified native reference.
 

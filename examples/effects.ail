@@ -1,0 +1,26 @@
+project "InterproceduralEffects"
+
+fn pure_value(value: number) -> number {
+    return value * 2
+}
+
+fn pure_wrapper(value: number) -> number {
+    return pure_value(value)
+}
+
+fn unused_pure() {
+    pure_wrapper(21)
+}
+
+fn announce() {
+    print("effect retained")
+}
+
+fn effect_wrapper() {
+    announce()
+}
+
+fn main() {
+    unused_pure()
+    effect_wrapper()
+}

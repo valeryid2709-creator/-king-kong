@@ -51,10 +51,11 @@ The control-flow verifier performs entry reachability and iterative dominator an
 - Constant branch simplification and unreachable basic-block pruning.
 - SSA-aware dead-code elimination with value renumbering, including phi operand dependency propagation.
 - Phi-aware C99 edge lowering. CFG branch-pruning is conservatively skipped for functions containing phis until single-input phi collapse is implemented.
-- Side-effect preservation for local stores and calls.
+- Interprocedural call-graph effect summaries with transitive `print` propagation.
+- Dead-call elimination for unused, effect-free, non-recursive, loop-free functions; potentially diverging or unknown calls are retained.
 - Division by zero is not folded.
 
-The compile pipeline runs these passes automatically and records folded constants, removed instructions, and removed blocks.
+The compile pipeline computes module-wide call effects after lowering, then runs effect-aware DCE. Calls are removable only when the callee and its entire call chain are effect-free and conservatively non-diverging; recursive functions, functions with CFG backedges, builtin print, and unknown targets are retained. The pipeline records folded constants, removed instructions, and removed blocks.
 
 ## Native backend and limitations
 

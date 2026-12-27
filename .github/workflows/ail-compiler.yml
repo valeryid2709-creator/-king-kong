@@ -36,6 +36,7 @@ jobs:
           zig test compiler/ir_lower.zig
           zig test compiler/ir_verify.zig
           zig test compiler/ir_dce.zig
+          zig test compiler/ir_effects.zig
           zig test compiler/ir_cfg_opt.zig
           zig test compiler/compile.zig
           zig test compiler/c_backend.zig
@@ -47,5 +48,7 @@ jobs:
           python -c "import subprocess; assert subprocess.check_output(['/tmp/ail-primitives'], text=True) == '3 1 AIL\\nNative\\n'"
           python tools/build_native.py examples/string_equality.ail -o /tmp/ail-string-equality
           test "$(/tmp/ail-string-equality)" = "string-equal"
+          python tools/build_native.py examples/effects.ail -o /tmp/ail-effects
+          test "$(/tmp/ail-effects)" = "effect retained"
           python tools/build_native.py examples/function_calls.ail -o /tmp/ail-function-calls
           python -c "import subprocess; assert subprocess.check_output(['/tmp/ail-function-calls'], text=True) == 'sum 42\\nfunction calls work\\nfactorial 120\\n'"

@@ -6,6 +6,7 @@ const ir_lower = @import("ir_lower.zig");
 const ir_opt = @import("ir_opt.zig");
 const ir_dce = @import("ir_dce.zig");
 const ir_cfg_opt = @import("ir_cfg_opt.zig");
+const ir_effects = @import("ir_effects.zig");
 const c_backend = @import("c_backend.zig");
 
 pub const Status = enum {
@@ -180,8 +181,16 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         errdefer function.deinit(allocator);
         folded_constants += try ir_opt.foldConstants(&function, allocator);
         removed_blocks += try ir_cfg_opt.simplifyControlFlow(&function, allocator);
-        removed_instructions += try ir_dce.eliminateDeadCode(&function, allocator);
         try lowered_functions.append(function);
+    }
+
+    const effect_summaries = try ir_effects.analyze(lowered_functions.items, allocator);
+    defer allocator.free(effect_summaries);
+    const removable_functions = try allocator.alloc(bool, effect_summaries.len);
+    defer allocator.free(removable_functions);
+    for (effect_summaries, 0..) |summary, index| removable_functions[index] = summary.removable;
+    for (lowered_functions.items) |*function| {
+        removed_instructions += try ir_dce.eliminateDeadCodeWithEffects(function, allocator, removable_functions);
     }
 
     const owned_c_source = try c_backend.emitModule(allocator, source, lowered_functions.items);
@@ -319,4 +328,33 @@ test "supports recursive user-defined calls" {
     try std.testing.expectEqual(Status.success, result.status);
     try std.testing.expect(std.mem.indexOf(u8, result.c_source, "ail_fn_factorial(v") != null);
     try std.testing.expect(std.mem.indexOf(u8, result.c_source, "double ail_fn_factorial(double arg0);") != null);
+}
+
+test "uses transitive function effects to remove dead pure calls only" {
+    const source =
+        "fn pure_value(x: number) -> number { return x * 2 }\n" ++
+        "fn pure_wrapper(x: number) -> number { return pure_value(x) }\n" ++
+        "fn unused_pure() { pure_wrapper(21) }\n" ++
+        "fn announce() { print(\"effect retained\") }\n" ++
+        "fn effect_wrapper() { announce() }\n" ++
+        "fn main() { unused_pure()\n effect_wrapper() }";
+    var result = try compileSource(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(Status.success, result.status);
+    try std.testing.expectEqual(@as(usize, 6), result.functions.len);
+    var pure_call_in_main = false;
+    var effect_call_in_main = false;
+    for (result.functions[5].instructions) |instruction| {
+        if (instruction.opcode != .call) continue;
+        if (instruction.payload.function == 2) pure_call_in_main = true;
+        if (instruction.payload.function == 4) effect_call_in_main = true;
+    }
+    try std.testing.expect(!pure_call_in_main);
+    try std.testing.expect(effect_call_in_main);
+    var pure_call_in_unused = false;
+    for (result.functions[2].instructions) |instruction| {
+        if (instruction.opcode == .call and instruction.payload.function == 1) pure_call_in_unused = true;
+    }
+    try std.testing.expect(!pure_call_in_unused);
+    try std.testing.expect(std.mem.indexOf(u8, result.c_source, "effect retained") != null);
 }
