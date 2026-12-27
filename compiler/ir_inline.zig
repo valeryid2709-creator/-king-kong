@@ -142,6 +142,8 @@ fn valueType(function: ir.Function, value: ir.ValueId) !ir.Type {
 /// Inlines small, pure, straight-line callees into single-block callers.
 /// Calls with effects, recursion, control flow, Phi nodes, or nested calls
 /// are left intact. Each inlined instance receives a disjoint local-slot range.
+/// Each callee is capped at 16 IR instructions; total growth per caller is
+/// capped at max(8, twice the caller's original instruction count).
 pub fn inlineSmallFunctions(
     functions: []ir.Function,
     removable_functions: []const bool,
@@ -156,6 +158,8 @@ pub fn inlineSmallFunctions(
 
         var instruction_capacity = caller.instructions.len;
         var operand_capacity = caller.operands.len;
+        const growth_budget = @max(@as(usize, 8), caller.instructions.len * 2);
+        var planned_growth: usize = 0;
         var has_candidate = false;
         for (caller.instructions) |instruction| {
             if (instruction.opcode != .call) continue;
@@ -164,7 +168,10 @@ pub fn inlineSmallFunctions(
                 @as(usize, target) == caller_index or !removable_functions[target]) continue;
             const callee = functions[target];
             if (!inlineable(callee, instruction.operand_count, instruction.result_type)) continue;
-            instruction_capacity += callee.instructions.len;
+            const added = callee.instructions.len - parameterCount(callee);
+            if (planned_growth + added > growth_budget) continue;
+            planned_growth += added;
+            instruction_capacity += added;
             operand_capacity += callee.operands.len;
             has_candidate = true;
         }
@@ -183,6 +190,7 @@ pub fn inlineSmallFunctions(
         @memset(caller_map, null);
         var next_local = maxLocalSlot(caller);
 
+        var actual_growth: usize = 0;
         for (caller.instructions) |instruction| {
             if (instruction.opcode == .call) {
                 const target = switch (instruction.payload) { .function => |id| id, else => std.math.maxInt(u32) };
@@ -190,9 +198,13 @@ pub fn inlineSmallFunctions(
                     target != caller_index and removable_functions[target] and
                     inlineable(functions[target], instruction.operand_count, instruction.result_type))
                 {
-                    try appendInline(&builder, caller_map, caller, instruction, functions[target], allocator, &next_local);
-                    total_inlined += 1;
-                    continue;
+                    const added = functions[target].instructions.len - parameterCount(functions[target]);
+                    if (actual_growth + added <= growth_budget) {
+                        try appendInline(&builder, caller_map, caller, instruction, functions[target], allocator, &next_local);
+                        actual_growth += added;
+                        total_inlined += 1;
+                        continue;
+                    }
                 }
             }
 
