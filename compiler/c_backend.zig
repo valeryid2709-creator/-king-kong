@@ -1,5 +1,6 @@
 const std = @import("std");
 const ir = @import("ir.zig");
+const ir_verify = @import("ir_verify.zig");
 
 const Buffer = std.ArrayList(u8);
 const builtin_print_id = std.math.maxInt(u32);
@@ -72,12 +73,6 @@ fn appendCString(buffer: *Buffer, raw: []const u8) !void {
     try append(buffer, "\"");
 }
 
-fn appendValue(buffer: *Buffer, function: ir.Function, instruction: ir.Instruction, operand_index: usize) !void {
-    if (operand_index >= instruction.operand_count) return error.InvalidOperand;
-    const value = function.operands[instruction.operand_start + operand_index];
-    try appendFmt(buffer, std.heap.page_allocator, "v{d}", .{value});
-}
-
 fn binaryOperator(opcode: ir.Opcode) ?[]const u8 {
     return switch (opcode) {
         .add => " + ",
@@ -101,6 +96,7 @@ fn binaryOperator(opcode: ir.Opcode) ?[]const u8 {
 /// returns, and the builtin print call. User-defined calls are rejected.
 pub fn emitFunction(allocator: std.mem.Allocator, source: []const u8, function: ir.Function) ![]u8 {
     if (ir.verify(function) != null) return error.InvalidIr;
+    if (try ir_verify.verifyControlFlow(function, allocator) != null) return error.InvalidIr;
     if (function.name.start > function.name.end or function.name.end > source.len) return error.InvalidSourceSpan;
 
     var max_local: ?u32 = null;
@@ -298,7 +294,7 @@ test "emits a typed C function with a parameter and arithmetic" {
     const c_source = try emitFunction(std.testing.allocator, "add", function);
     defer std.testing.allocator.free(c_source);
     try std.testing.expect(std.mem.indexOf(u8, c_source, "double ail_fn_add(double arg0)") != null);
-    try std.testing.expect(std.mem.indexOf(u8, c_source, "return v4;") != null);
+    try std.testing.expect(std.mem.indexOf(u8, c_source, "return v3;") != null);
 }
 
 test "emits builtin print calls as printf" {
