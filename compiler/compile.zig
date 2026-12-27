@@ -98,6 +98,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
             .{ .start = declaration.name_start, .end = declaration.name_end },
             expectedType(source, declaration),
         ) catch |err| {
+            if (err == error.OutOfMemory or err == error.IrTooLarge) return err;
             for (lowered_functions.items) |*completed| completed.deinit(allocator);
             lowered_functions.clearRetainingCapacity();
             lowered_functions.deinit();
