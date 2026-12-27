@@ -220,7 +220,7 @@ const Analyzer = struct {
                         }
                         if (inferred_type != .unknown and inferred_type != declared_type) {
                             self.error_kind = .type_mismatch;
-                            self.error_offset = node.expression_start.?;
+                            self.error_offset = self.tokens[node.expression_start.?].start;
                             return;
                         }
                         final_type = declared_type;
