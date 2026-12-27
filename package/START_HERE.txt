@@ -7,7 +7,7 @@ PRIMARY_OBJECTIVE=MINIMIZE_AI_GENERATION_COST_AND_COMPILED_PROGRAM_RESOURCE_COST
 BOOT_SEQUENCE
 1. Read AI_BOOT.txt.
 2. Read INDEX.json and use its stable IDs, roles, load priorities, and dependencies.
-3. Load only relevant files for the current task; include declared semantic dependencies.
+3. Read START_HERE.txt for package rules, then load only task-relevant files and their declared dependencies.
 4. Read LANGUAGE_SPEC.txt and OPTIMIZATION_ARCHITECTURE.txt for language behavior or compiler architecture.
 5. Read SYNTAX_DRAFT.txt for provisional surface grammar.
 6. Read FRONTEND_STATUS.txt to distinguish implemented from planned features.
@@ -43,4 +43,4 @@ PACKAGE_RULES
 - This archive is a portable AI context package, not a finished compiler distribution.
 
 LIMITATION
-AIL currently has an experimental front end. Ownership checking, typed IR, optimizer, and production backends are not implemented.
+AIL has an experimental compiler for a restricted language subset. Typed IR, CFG verification, constant folding, branch pruning, dead-code elimination, and a C99-to-host-executable path exist for supported programs. User-defined function calls are not yet lowered. Ownership checking, complete language semantics, a direct machine-code backend, cross-compilation, and a production runtime are not implemented.

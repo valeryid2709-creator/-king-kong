@@ -1,53 +1,49 @@
-# Front-end pipeline
+# Front-end and compilation status
 
-The front end is assembled in `frontend.zig`.
+STATUS=EXPERIMENTAL_RESTRICTED_SUBSET
+SOURCE=AIL
+COMPILER=ZIG_0.14.1
+NATIVE_PATH=AIL_TO_TYPED_IR_TO_OPTIMIZED_CFG_TO_C99_TO_HOST_CC
 
-## Pipeline
+## Implemented pipeline
 
-1. `lexer.tokenize` scans source and produces byte-span tokens.
-2. `parser.parse` builds top-level function declarations with typed parameter ranges and optional return-type spans.
-3. For each successfully parsed function, the front end extracts its body token range and appends a synthetic EOF token.
-4. `statements.parse` builds a statement tree for the function body.
-5. `symbols.analyzeWithSignature` registers typed parameters, resolves local variable references in source order, and checks known return expressions against the declared return type.
-6. `function_calls.validate` checks calls against declared top-level functions; `print` is recognized as a variadic built-in.
+1. `lexer.tokenize` scans UTF-8 source bytes and emits compact tokens with half-open byte spans. Invalid tokens remain explicit.
+2. `parser.parse` accepts top-level `project`/`use` metadata followed by function declarations. It validates function names, parameter syntax, optional return annotations, and balanced bodies.
+3. `statements.parse` builds a flat node array with linked child/sibling relationships for blocks, local declarations, returns, expression statements, `if/else`, and `while`.
+4. `symbols.analyzeWithSignature` registers parameters, resolves lexical scopes and local references in source order, infers supported primitive types, checks known initializer/condition/return mismatches, and rejects duplicate or unknown names.
+5. `function_calls.validate` checks call targets, argument counts, known argument types, annotated return mismatches, and missing values in annotated returns. `print` is a variadic builtin.
+6. `compile.compileSource` lowers each accepted function into typed IR, verifies it, folds constants, prunes constant CFG branches, removes dead pure instructions, and emits C99.
+7. `tools/build_native.py` builds the Zig compiler and invokes a host C99 compiler to create an executable.
 
-## Verified semantic behavior
+## Implemented semantic subset
 
-- Duplicate top-level function names are rejected at the second declaration.
-- Function parameters are visible throughout the function body.
-- Local `let`/`const` declarations are registered in lexical scopes and symbol records retain primitive type metadata.
-- Duplicate declarations in the same scope are rejected.
-- Nested blocks can read declarations from parent scopes; sibling blocks have independent scopes.
-- References to unknown identifiers are rejected.
-- References before a local declaration are currently rejected as unresolved names.
-- Function-call targets are skipped by local variable resolution and checked by the function-signature pass.
-- Calls to undeclared functions are rejected.
-- Calls with incorrect argument counts are rejected.
-- Known argument types are checked for literals, numeric/boolean operators, calls with declared return types, and identifiers resolved to local variables or parameters; known mismatches are rejected.
-- Local initializers infer primitive types from literals, identifiers, unary expressions, and supported binary expressions.
-- Explicit local annotations are checked against the inferred type when it is known.
-- Arithmetic requires numeric operands; relational operators require numbers; logical operators require booleans; equality requires matching known operand types.
-- `if` and `while` conditions must be boolean whenever their type can be inferred.
-- Function-call expressions still produce an unknown type in local symbol inference; call-result propagation into local declarations remains pending.
-- Annotated return expressions are checked against inferred local and expression types; missing return values are separately rejected by the function-signature pass.
-- The built-in `print` accepts any number of arguments.
+- Primitive types: `number` (f64), `string`, and `boolean`.
+- Typed function parameters and optional return annotations.
+- Local `let`, `const`, and `var` declarations with supported inference and annotation checks.
+- Standalone expression statements are checked for known primitive operand mismatches.
+- Lexical nested scopes, shadowing, parent-scope reads, duplicate-name rejection, and use-before-declaration rejection.
+- Arithmetic, comparisons, equality, boolean operators, unary minus, and logical not for supported primitive operands.
+- Boolean `if/else` and `while` control flow.
+- Function declaration lookup, argument-count checking, and known primitive argument-type checking.
+- Builtin `print` with zero or more arguments.
+- Source-to-typed-IR lowering for the subset above, followed by IR and CFG verification.
+- Host-native smoke-tested output for Hello, primitive values, branches, and loops.
 
-## Result ownership and errors
+## Explicit limitations
 
-The returned `Result` owns the lexer token array, parsed function module, and successful statement trees. Call `deinit(allocator)` exactly once. The original source must remain alive while source ranges are used.
+- User-defined function calls are checked by the front end but are not lowered or emitted by the backend.
+- Function return-path completeness is not fully proven for all control-flow paths.
+- Function-call results are not fully propagated through local-variable inference.
+- Unknown/dynamic expression types are not accepted as proof of compatibility; some unresolved cases are deferred and must not be described as fully type-checked.
+- Assignment statements, phi nodes, aggregates, generics, modules/import resolution, ownership/borrowing, effects, concurrency, and standard libraries are not implemented end to end.
+- The standalone `typecheck.zig` module is a limited expression checker; integrated symbol-aware checks currently live in `symbols.zig` and `function_calls.zig`.
+- Diagnostic data types and stable code reservations exist, but compiler stages do not yet emit one unified structured diagnostic stream.
+- The native path emits C99 and delegates machine-code generation/linking to the host C compiler. It is not a direct machine-code backend and has not been validated on ARM devices.
 
-- Lexing preserves invalid tokens and an invalid-token count; lexical errors are not yet normalized into the diagnostic schema.
-- Top-level syntax and duplicate-function errors are exposed through `module.parse_error` and `module.error_offset`.
-- Body syntax errors are exposed through `body_error_function`, `body_parse_error`, and `body_error_offset`. The failing tree is discarded; earlier successful trees remain available.
-- Name-resolution errors are exposed through `semantic_error_function`, `semantic_error`, and `semantic_error_offset`. The failing tree is discarded; earlier successful trees remain available.
+## Ownership and memory
 
-## Not implemented yet
+`Result.deinit(allocator)` releases its owned token array, parsed module, statement trees, resolved symbols, and scope-parent arrays. The original source buffer must remain alive while source spans are used. Call each owning result's `deinit` exactly once.
 
-- Full call argument type validation for unknown/dynamic expressions and complete call-result propagation into local declarations.
-- Full return-path completeness, including proving every control-flow path returns a value.
-- Unified diagnostic aggregation using stable diagnostic codes.
-- Typed IR data model, bounded builder, explicit CFG terminators, and primitive verifier exist in `ir.zig`.
-- `ir_lower.zig` lowers expressions and straight-line function bodies, including parameters and scoped local variables, into verified single-block IR. It is not yet called automatically by `frontend.analyze`.
-- Call and branch/loop statement lowering, automatic frontend-to-IR integration, optimization expansion, and executable backends.
+## Newline rule
 
-The expression type checker now resolves known local symbols for supported expression forms. Function-call results and some dynamic/unknown expressions remain deferred rather than guessed.
+In the current statement parser, a newline ends an expression at parenthesis depth zero. Newlines inside parentheses do not end the expression. This is an intentional v0 grammar constraint; do not describe newlines as universally insignificant.

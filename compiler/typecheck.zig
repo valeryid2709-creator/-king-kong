@@ -16,8 +16,9 @@ pub const Result = struct {
     }
 };
 
-/// Minimal expression type checker. Names and calls remain unresolved until
-/// symbol tables and function signatures are introduced.
+/// Standalone expression-only checker retained for isolated tests and tooling.
+/// It does not resolve identifiers or calls and is not the integrated front-end
+/// type checker; symbol-aware checks live in symbols.zig and function_calls.zig.
 pub fn check(allocator: std.mem.Allocator, source: []const u8, expr: expression.Expression) !Result {
     const types = try allocator.alloc(Type, expr.nodes.len);
     errdefer allocator.free(types);

@@ -33,6 +33,14 @@ fn valueType(function: ir.Function, value: ir.ValueId) ?ir.Type {
     return null;
 }
 
+fn validIdentifier(name: []const u8) bool {
+    if (name.len == 0 or !(std.ascii.isAlphabetic(name[0]) or name[0] == '_')) return false;
+    for (name[1..]) |character| {
+        if (!(std.ascii.isAlphanumeric(character) or character == '_')) return false;
+    }
+    return true;
+}
+
 fn localId(payload: ir.Payload) ?u32 {
     return switch (payload) {
         .local => |id| id,
@@ -97,7 +105,8 @@ fn binaryOperator(opcode: ir.Opcode) ?[]const u8 {
 pub fn emitFunction(allocator: std.mem.Allocator, source: []const u8, function: ir.Function) ![]u8 {
     if (ir.verify(function) != null) return error.InvalidIr;
     if (try ir_verify.verifyControlFlow(function, allocator) != null) return error.InvalidIr;
-    if (function.name.start > function.name.end or function.name.end > source.len) return error.InvalidSourceSpan;
+    if (function.name.start >= function.name.end or function.name.end > source.len) return error.InvalidSourceSpan;
+    if (!validIdentifier(source[function.name.start..function.name.end])) return error.InvalidFunctionName;
 
     var max_local: ?u32 = null;
     var max_parameter: ?u32 = null;
@@ -142,7 +151,7 @@ pub fn emitFunction(allocator: std.mem.Allocator, source: []const u8, function: 
 
     var buffer = Buffer.init(allocator);
     errdefer buffer.deinit();
-    try append(&buffer, "#include <stdbool.h>\n#include <stdio.h>\n#include <math.h>\n\n");
+    try append(&buffer, "#include <stdbool.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <math.h>\n\n");
     try appendFmt(&buffer, allocator, "{s} ail_fn_{s}(", .{ cType(function.return_type), source[function.name.start..function.name.end] });
     if (parameter_count == 0) {
         try append(&buffer, "void");
@@ -157,7 +166,7 @@ pub fn emitFunction(allocator: std.mem.Allocator, source: []const u8, function: 
     for (local_types, 0..) |local_type, index| {
         const zero = switch (local_type.?) {
             .number => "0.0",
-            .string => "\" \"",
+            .string => "\"\"",
             .boolean => "false",
             .void => return error.InvalidLocalType,
         };
@@ -213,10 +222,22 @@ pub fn emitFunction(allocator: std.mem.Allocator, source: []const u8, function: 
                     const id = result orelse return error.InvalidResult;
                     try appendFmt(&buffer, allocator, "    {s} v{d} = {s}v{d};\n", .{ cType(instruction.result_type), id, if (instruction.opcode == .negate) "-" else "!", function.operands[instruction.operand_start] });
                 },
-                .add, .subtract, .multiply, .divide, .less, .less_equal, .greater, .greater_equal, .equal, .not_equal, .logical_and, .logical_or => {
+                .add, .subtract, .multiply, .divide, .less, .less_equal, .greater, .greater_equal, .logical_and, .logical_or => {
                     const id = result orelse return error.InvalidResult;
                     const op = binaryOperator(instruction.opcode) orelse return error.UnsupportedOpcode;
                     try appendFmt(&buffer, allocator, "    {s} v{d} = v{d}{s}v{d};\n", .{ cType(instruction.result_type), id, function.operands[instruction.operand_start], op, function.operands[instruction.operand_start + 1] });
+                },
+                .equal, .not_equal => {
+                    const id = result orelse return error.InvalidResult;
+                    const left = function.operands[instruction.operand_start];
+                    const right = function.operands[instruction.operand_start + 1];
+                    const operand_type = valueType(function, left) orelse return error.InvalidOperand;
+                    const comparison = if (instruction.opcode == .equal) "==" else "!=";
+                    if (operand_type == .string) {
+                        try appendFmt(&buffer, allocator, "    bool v{d} = (strcmp(v{d}, v{d}) {s} 0);\n", .{ id, left, right, comparison });
+                    } else {
+                        try appendFmt(&buffer, allocator, "    bool v{d} = (v{d} {s} v{d});\n", .{ id, left, comparison, right });
+                    }
                 },
                 .call => {
                     const function_id = switch (instruction.payload) {
@@ -270,7 +291,7 @@ pub fn emitFunction(allocator: std.mem.Allocator, source: []const u8, function: 
             .ret => |value| {
                 if (value) |id| try appendFmt(&buffer, allocator, "    return v{d};\n", .{id}) else try append(&buffer, "    return;\n");
             },
-            .trap => try append(&buffer, "    __builtin_trap();\n"),
+            .trap => try append(&buffer, "    abort();\n"),
         }
     }
 
@@ -295,6 +316,33 @@ test "emits a typed C function with a parameter and arithmetic" {
     defer std.testing.allocator.free(c_source);
     try std.testing.expect(std.mem.indexOf(u8, c_source, "double ail_fn_add(double arg0)") != null);
     try std.testing.expect(std.mem.indexOf(u8, c_source, "return v3;") != null);
+}
+
+test "compares strings by contents rather than pointer identity" {
+    const source = "check \"same\"";
+    var builder = try ir.Builder.init(std.testing.allocator, 3, 2, 1);
+    defer builder.deinit();
+    _ = try builder.addBlock();
+    const left = (try builder.emit(.constant, .string, &.{}, .{ .source_span = .{ .start = 6, .end = 12 } }, .{ .start = 6, .end = 12 })).?;
+    const right = (try builder.emit(.constant, .string, &.{}, .{ .source_span = .{ .start = 6, .end = 12 } }, .{ .start = 6, .end = 12 })).?;
+    const equal = (try builder.emit(.equal, .boolean, &.{ left, right }, .none, .{ .start = 0, .end = 6 })).?;
+    try builder.terminate(.{ .ret = equal });
+    var function = try builder.finish(.{ .start = 0, .end = 5 }, .boolean);
+    defer function.deinit(std.testing.allocator);
+    const generated = try emitFunction(std.testing.allocator, source, function);
+    defer std.testing.allocator.free(generated);
+    try std.testing.expect(std.mem.indexOf(u8, generated, "strcmp(v0, v1) == 0") != null);
+}
+
+test "rejects non-identifier function names before C emission" {
+    const source = "x); injected(); void y";
+    var builder = try ir.Builder.init(std.testing.allocator, 1, 0, 1);
+    defer builder.deinit();
+    _ = try builder.addBlock();
+    try builder.terminate(.{ .ret = null });
+    var function = try builder.finish(.{ .start = 0, .end = source.len }, .void);
+    defer function.deinit(std.testing.allocator);
+    try std.testing.expectError(error.InvalidFunctionName, emitFunction(std.testing.allocator, source, function));
 }
 
 test "emits builtin print calls as printf" {

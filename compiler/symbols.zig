@@ -243,7 +243,13 @@ const Analyzer = struct {
                         }
                     }
                 },
-                .expression_stmt, .if_stmt, .while_stmt => {
+                .expression_stmt => {
+                    self.checkExpression(node.expression_start, node.expression_end, scope_id);
+                    if (self.error_kind != null) return;
+                    _ = try self.inferRange(node.expression_start, node.expression_end, scope_id);
+                    if (self.error_kind != null) return;
+                },
+                .if_stmt, .while_stmt => {
                     self.checkExpression(node.expression_start, node.expression_end, scope_id);
                     if (self.error_kind != null) return;
                     if (node.kind == .if_stmt or node.kind == .while_stmt) {
@@ -323,6 +329,28 @@ test "records declarations with scope depth" {
     try std.testing.expectEqual(@as(usize, 2), result.symbols.len);
     try std.testing.expectEqual(@as(usize, 0), result.symbols[0].scope_depth);
     try std.testing.expectEqual(@as(usize, 1), result.symbols[1].scope_depth);
+}
+
+test "rejects known type mismatches in discarded expression statements" {
+    const source = "{ 1 + \"not-a-number\" }";
+    const lexed = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(lexed.tokens);
+    var tree = try statements.parse(std.testing.allocator, source, lexed.tokens);
+    defer tree.deinit(std.testing.allocator);
+    var result = try analyze(std.testing.allocator, source, lexed.tokens, tree);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(ErrorKind.type_mismatch, result.error_kind.?);
+}
+
+test "accepts a discarded expression with compatible primitive operands" {
+    const source = "{ 4 * (2 + 3) }";
+    const lexed = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(lexed.tokens);
+    var tree = try statements.parse(std.testing.allocator, source, lexed.tokens);
+    defer tree.deinit(std.testing.allocator);
+    var result = try analyze(std.testing.allocator, source, lexed.tokens, tree);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expect(result.error_kind == null);
 }
 
 test "reports duplicate declaration" {

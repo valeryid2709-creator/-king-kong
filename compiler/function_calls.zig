@@ -65,13 +65,79 @@ fn parameterType(source: []const u8, tokens: []const lexer.Token, declaration: p
     return .unknown;
 }
 
-fn inferNode(source: []const u8, parsed: expression.Expression, node_id: usize, module: parser.Module, resolved_symbols: []const symbols.Symbol) ValueType {
+fn assignBlockScopes(tree: statements.Tree, block_id: usize, next_scope: *usize, scope_ids: []usize) void {
+    scope_ids[block_id] = next_scope.*;
+    next_scope.* += 1;
+    var child = tree.nodes[block_id].first_child;
+    while (child) |child_id| {
+        const node = tree.nodes[child_id];
+        switch (node.kind) {
+            .block => assignBlockScopes(tree, child_id, next_scope, scope_ids),
+            .if_stmt, .while_stmt => {
+                var nested = node.first_child;
+                while (nested) |nested_id| {
+                    if (tree.nodes[nested_id].kind == .block)
+                        assignBlockScopes(tree, nested_id, next_scope, scope_ids);
+                    nested = tree.nodes[nested_id].next_sibling;
+                }
+            },
+            else => {},
+        }
+        child = node.next_sibling;
+    }
+}
+
+fn scopeAtOffset(tree: statements.Tree, scope_ids: []const usize, offset: usize) ?usize {
+    var selected: ?usize = null;
+    var selected_width: usize = std.math.maxInt(usize);
+    for (tree.nodes, 0..) |node, node_id| {
+        if (node.kind != .block or scope_ids[node_id] == std.math.maxInt(usize)) continue;
+        if (offset < node.start or offset > node.end) continue;
+        const width = node.end - node.start;
+        if (width <= selected_width) {
+            selected = scope_ids[node_id];
+            selected_width = width;
+        }
+    }
+    return selected;
+}
+
+fn inferNode(
+    source: []const u8,
+    parsed: expression.Expression,
+    node_id: usize,
+    module: parser.Module,
+    resolved_symbols: []const symbols.Symbol,
+    scope_id: ?usize,
+    scope_parents: []const ?usize,
+) ValueType {
     const node = parsed.nodes[node_id];
     switch (node.kind) {
         .number => return .number,
         .string => return .string,
         .boolean => return .boolean,
         .identifier => {
+            if (scope_id) |initial_scope| {
+                var active_scope: ?usize = initial_scope;
+                while (active_scope) |current_scope| {
+                    var selected: ?symbols.Symbol = null;
+                    for (resolved_symbols) |symbol| {
+                        if (symbol.scope_id != current_scope or symbol.name_start > node.start) continue;
+                        if (!std.mem.eql(u8, source[symbol.name_start..symbol.name_end], source[node.start..node.end])) continue;
+                        if (selected == null or symbol.name_start > selected.?.name_start) selected = symbol;
+                    }
+                    if (selected) |symbol| {
+                        return switch (symbol.value_type) {
+                            .number => .number,
+                            .string => .string,
+                            .boolean => .boolean,
+                            .unknown => .unknown,
+                        };
+                    }
+                    active_scope = if (current_scope < scope_parents.len) scope_parents[current_scope] else null;
+                }
+                return .unknown;
+            }
             var selected: ?symbols.Symbol = null;
             for (resolved_symbols) |symbol| {
                 if (symbol.name_start > node.start) continue;
@@ -87,14 +153,14 @@ fn inferNode(source: []const u8, parsed: expression.Expression, node_id: usize, 
             };
         },
         .unary => {
-            const child = inferNode(source, parsed, node.left.?, module, resolved_symbols);
+            const child = inferNode(source, parsed, node.left.?, module, resolved_symbols, scope_id, scope_parents);
             if (node.token_kind == .minus and child == .number) return .number;
             if (node.token_kind == .bang and child == .boolean) return .boolean;
             return .unknown;
         },
         .binary => {
-            const left = inferNode(source, parsed, node.left.?, module, resolved_symbols);
-            const right = inferNode(source, parsed, node.right.?, module, resolved_symbols);
+            const left = inferNode(source, parsed, node.left.?, module, resolved_symbols, scope_id, scope_parents);
+            const right = inferNode(source, parsed, node.right.?, module, resolved_symbols, scope_id, scope_parents);
             if (left != right or left == .unknown) return .unknown;
             return switch (node.token_kind) {
                 .plus, .minus, .star, .slash => if (left == .number) .number else .unknown,
@@ -126,8 +192,17 @@ pub fn validate(comptime Body: type,
     for (bodies) |body| {
         const function = module.functions[body.function_index];
         const body_global_start = function.body_token_start - 1;
+        const scope_ids = try allocator.alloc(usize, body.tree.nodes.len);
+        defer allocator.free(scope_ids);
+        @memset(scope_ids, std.math.maxInt(usize));
+        if (body.tree.root) |root| {
+            var next_scope: usize = 0;
+            assignBlockScopes(body.tree, root, &next_scope, scope_ids);
+        }
+        const scope_parents: []const ?usize = if (@hasField(Body, "scope_parents")) body.scope_parents else &.{};
 
         for (body.tree.nodes) |statement| {
+            const current_scope = scopeAtOffset(body.tree, scope_ids, statement.start);
             if (statement.kind == .return_stmt and function.return_type_start != null and statement.expression_start == null) {
                 return .{ .error_kind = .missing_return_value, .error_function = body.function_index, .error_offset = statement.start };
             }
@@ -158,7 +233,7 @@ pub fn validate(comptime Body: type,
 
             if (statement.kind == .return_stmt) {
                 const expected_return = namedType(source, function.return_type_start, function.return_type_end);
-                const actual_return = if (parsed.root) |root| inferNode(source, parsed, root, module, body.resolved_symbols) else .unknown;
+                const actual_return = if (parsed.root) |root| inferNode(source, parsed, root, module, body.resolved_symbols, current_scope, scope_parents) else .unknown;
                 if (expected_return != .unknown and actual_return != .unknown and expected_return != actual_return) {
                     return .{ .error_kind = .wrong_return_type, .error_function = body.function_index, .error_offset = parsed.nodes[parsed.root.?].start };
                 }
@@ -189,7 +264,7 @@ pub fn validate(comptime Body: type,
                     for (0..node.argument_count) |argument_index| {
                         const expected_type = parameterType(source, tokens, declaration, argument_index);
                         const actual_root = parsed.arguments[first_argument + argument_index];
-                        const actual_type = inferNode(source, parsed, actual_root, module, body.resolved_symbols);
+                        const actual_type = inferNode(source, parsed, actual_root, module, body.resolved_symbols, current_scope, scope_parents);
                         if (expected_type != .unknown and actual_type != .unknown and expected_type != actual_type) {
                             return .{ .error_kind = .wrong_argument_type, .error_function = body.function_index, .error_offset = parsed.nodes[actual_root].start };
                         }

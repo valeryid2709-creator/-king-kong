@@ -1,0 +1,9 @@
+project "StringEquality"
+
+fn main() {
+    if "AIL" == "AIL" {
+        print("string-equal")
+    } else {
+        print("string-mismatch")
+    }
+}

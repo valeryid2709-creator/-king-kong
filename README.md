@@ -33,7 +33,7 @@ Build and run the examples from the repository root:
 
 `./hello`
 
-The build requires Zig 0.14.1 and a host C99 compiler (`cc`, GCC, or Clang). CI builds and executes the Hello, control-flow, and primitive-type examples.
+The build requires Zig 0.14.1 and a host C99 compiler (`cc`, GCC, or Clang). CI builds and executes the Hello, control-flow, primitive-type, and string-equality examples.
 
 AIL is **still experimental and incomplete**. User-defined function calls, assignments, phi nodes, a complete type system, ownership/effect analysis, and a direct native backend are not implemented. The current native build works by emitting C99 and invoking the host C compiler; it is not yet a Rust-equivalent compiler. The compiler CI workflow is the verification source; do not infer passing status from source code alone.
 

@@ -25,6 +25,14 @@ def main() -> int:
     output = args.output.resolve()
     if not source.is_file():
         parser.error(f"source file does not exist: {source}")
+    if source == output:
+        parser.error("output path must not overwrite the AIL source file")
+    try:
+        zig_version = subprocess.check_output([args.zig, "version"], text=True).strip()
+    except (OSError, subprocess.CalledProcessError) as exc:
+        parser.error(f"cannot execute Zig compiler: {exc}")
+    if zig_version != "0.14.1":
+        parser.error(f"AIL currently requires Zig 0.14.1, found {zig_version}")
 
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="ail-build-") as temp_dir:

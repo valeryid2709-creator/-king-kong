@@ -54,7 +54,7 @@ The compile pipeline runs these passes automatically and records folded constant
 
 ## Native backend and limitations
 
-The current backend emits C99 source for primitive values, parameters, local slots, arithmetic, comparisons, boolean operations, CFG labels and branches, returns, and builtin print. The native build driver compiles the AIL compiler with Zig 0.14.1 and invokes a host C99 compiler on the generated source.
+The current backend emits C99 source for primitive values, parameters, local slots, arithmetic, comparisons (including string-content equality via `strcmp`), boolean operations, CFG labels and branches, returns, and builtin print. The native build driver compiles the AIL compiler with Zig 0.14.1 and invokes a host C99 compiler on the generated source.
 
 CI builds and runs both the Hello AIL example and a control-flow example. These tests establish a working experimental host-native slice, not a production-ready universal compiler.
 

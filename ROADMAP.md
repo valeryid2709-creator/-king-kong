@@ -61,7 +61,7 @@
 - [x] Native executable build driver using Zig CLI plus a system C99 compiler
 - [x] Runnable Hello AIL example smoke test in CI
 - [ ] AArch64 build and device runtime tests
-- [x] Host x86_64 native build and runtime smoke tests (Hello, primitive values, if/else, and while)
+- [x] Host x86_64 native build and runtime smoke tests (Hello, primitive values, string equality, if/else, and while)
 - [ ] ARMv7 feasibility decision
 - [ ] WASM32 backend evaluation
 - [ ] Runtime, memory, startup, binary-size, and energy benchmarks

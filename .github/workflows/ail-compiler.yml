@@ -13,14 +13,14 @@ on:
       - ".github/workflows/ail-compiler.yml"
 
 jobs:
-  lexer-tests:
+  compiler-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: mlugg/setup-zig@v2
         with:
           version: 0.14.1
-      - name: Test compiler front end
+      - name: Test compiler modules and native smoke programs
         run: |
           zig test compiler/lexer.zig
           zig test compiler/parser.zig
@@ -45,3 +45,5 @@ jobs:
           test "$(/tmp/ail-control)" = "branch-yes"
           python tools/build_native.py examples/primitive_types.ail -o /tmp/ail-primitives
           python -c "import subprocess; assert subprocess.check_output(['/tmp/ail-primitives'], text=True) == '3 1 AIL\\nNative\\n'"
+          python tools/build_native.py examples/string_equality.ail -o /tmp/ail-string-equality
+          test "$(/tmp/ail-string-equality)" = "string-equal"

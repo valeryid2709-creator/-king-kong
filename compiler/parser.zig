@@ -7,6 +7,8 @@ pub const ParseError = enum {
     expected_project_name,
     expected_module_name,
     duplicate_function_name,
+    duplicate_project,
+    metadata_after_function,
     expected_name,
     expected_left_paren,
     expected_parameter_name,
@@ -51,17 +53,21 @@ pub fn parse(allocator: std.mem.Allocator, source: []const u8, tokens: []const l
     var i: usize = 0;
 
     var project_seen = false;
+    var function_seen = false;
     while (i < tokens.len and tokens[i].kind != .eof) {
         const start = tokens[i].start;
         if (tokens[i].kind == .invalid) return failed(allocator, nodes, count, .invalid_token, start);
         if (isWord(source, tokens[i], "project")) {
-            if (project_seen or i + 1 >= tokens.len or tokens[i + 1].kind != .string)
+            if (function_seen) return failed(allocator, nodes, count, .metadata_after_function, start);
+            if (project_seen) return failed(allocator, nodes, count, .duplicate_project, start);
+            if (i + 1 >= tokens.len or tokens[i + 1].kind != .string)
                 return failed(allocator, nodes, count, .expected_project_name, at(tokens, i + 1));
             project_seen = true;
             i += 2;
             continue;
         }
         if (isWord(source, tokens[i], "use")) {
+            if (function_seen) return failed(allocator, nodes, count, .metadata_after_function, start);
             if (i + 1 >= tokens.len or tokens[i + 1].kind != .identifier)
                 return failed(allocator, nodes, count, .expected_module_name, at(tokens, i + 1));
             i += 2;
@@ -69,6 +75,7 @@ pub fn parse(allocator: std.mem.Allocator, source: []const u8, tokens: []const l
         }
         if (!isWord(source, tokens[i], "fn"))
             return failed(allocator, nodes, count, .expected_function, start);
+        function_seen = true;
         i += 1;
 
         if (i >= tokens.len or tokens[i].kind != .identifier)
@@ -239,6 +246,25 @@ test "accepts project metadata and module imports before functions" {
     defer module.deinit(std.testing.allocator);
     try std.testing.expectEqual(@as(?ParseError, null), module.parse_error);
     try std.testing.expectEqual(@as(usize, 1), module.functions.len);
+}
+
+test "rejects project metadata after function declarations" {
+    const source = "fn main() {} use graphics";
+    const lexed = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(lexed.tokens);
+    var module = try parse(std.testing.allocator, source, lexed.tokens);
+    defer module.deinit(std.testing.allocator);
+    try std.testing.expectEqual(ParseError.metadata_after_function, module.parse_error.?);
+    try std.testing.expectEqual(@as(usize, std.mem.indexOf(u8, source, "use").?), module.error_offset);
+}
+
+test "rejects duplicate project declarations with a dedicated error" {
+    const source = "project \"A\" project \"B\" fn main() {}";
+    const lexed = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(lexed.tokens);
+    var module = try parse(std.testing.allocator, source, lexed.tokens);
+    defer module.deinit(std.testing.allocator);
+    try std.testing.expectEqual(ParseError.duplicate_project, module.parse_error.?);
 }
 
 test "rejects a project declaration without a string name" {

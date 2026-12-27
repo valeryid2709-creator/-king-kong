@@ -283,6 +283,16 @@ test "accepts a local variable with a matching inferred type as an argument" {
 }
 
 
+test "uses the active lexical scope after a shadowing block for argument inference" {
+    const source =
+        "fn take(value: number) {}\n" ++
+        "fn main() { let item = 9\n { let item = \"inner\"\n print(item) }\n take(item) }";
+    var result = try analyze(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expect(result.semantic_error == null);
+    try std.testing.expect(result.call_error == null);
+}
+
 test "uses the nearest preceding local declaration for argument inference" {
     const source =
         "fn take(value: number) {}\n" ++

@@ -9,7 +9,10 @@ Status: provisional. This file defines examples and an initial grammar direction
 - Strings use double quotes.
 - Numbers use decimal notation initially.
 - Whitespace separates tokens.
-- Newlines are insignificant except where later grammar rules explicitly use them.
+- In the current compiler slice, a newline separates statements when outside parentheses.
+- Newlines inside parentheses do not end an expression.
+- Semicolons are not supported yet; do not use them as statement terminators.
+- Do not assume multiline expressions are accepted outside parentheses.
 - Braces delimit blocks.
 - Comments use `// comment`.
 - Semicolons are not required in ordinary statements.
@@ -48,6 +51,10 @@ entity Player {
 ```
 
 Whether `entity` is a core construct is undecided.
+
+## Statement boundary rule (v0)
+
+The current parser uses a newline at parenthesis depth zero as an expression boundary. This is a temporary but explicit grammar rule. A later grammar version may replace it with a fully delimiter-driven statement grammar; that change requires a versioned spec and parser tests.
 
 ## Initial parser scope
 The first parser should eventually support project declaration, imports, variable/constant declarations, primitive literals, arithmetic/comparison expressions, function declarations/calls, return statements, and if/else blocks.

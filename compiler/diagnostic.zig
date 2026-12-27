@@ -17,11 +17,18 @@ pub fn locate(source: []const u8, requested_offset: usize) Location {
     var i: usize = 0;
 
     while (i < target) {
-        if (source[i] == '\n') {
+        if (source[i] == '\r') {
             line += 1;
-            start = i + 1;
+            i += 1;
+            if (i < target and source[i] == '\n') i += 1;
+            start = i;
+        } else if (source[i] == '\n') {
+            line += 1;
+            i += 1;
+            start = i;
+        } else {
+            i += 1;
         }
-        i += 1;
     }
 
     var end = start;
@@ -48,6 +55,14 @@ test "handles CRLF and end of file" {
     const loc = locate(source, source.len);
     try std.testing.expectEqual(@as(usize, 2), loc.line);
     try std.testing.expectEqual(@as(usize, 2), loc.column);
+}
+
+test "handles standalone carriage-return line endings" {
+    const source = "first\rsecond\rthird";
+    const loc = locate(source, 8);
+    try std.testing.expectEqual(@as(usize, 2), loc.line);
+    try std.testing.expectEqual(@as(usize, 3), loc.column);
+    try std.testing.expectEqualStrings("second", source[loc.line_start..loc.line_end]);
 }
 
 test "clamps offsets beyond source" {

@@ -28,7 +28,9 @@ Correctness and safety invariants outrank both. Never infer token savings from c
 - Static checking is mandatory. Inference is allowed only where rules are deterministic.
 - Unknown/dynamic values must be explicit and bounded.
 - No implicit behavior that changes meaning based on formatting or vague context.
+- Current v0 statement parsing treats newlines at parenthesis depth zero as statement boundaries; newlines inside parentheses are ignored. Semicolons are not supported. This limitation is explicit and must not be described as whitespace-insensitive syntax.
 - Every construct needs a grammar rule, semantic rule, diagnostics, and tests before implementation status is granted.
+- A draft grammar must match the actual parser's statement-boundary behavior; contradictory examples or rules are specification defects.
 - Unsupported features must be rejected, not silently approximated.
 
 ## 4. Typing direction

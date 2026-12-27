@@ -9,7 +9,15 @@ Status: first structural milestone; not a complete language parser.
 - Call Module.deinit(allocator) exactly once.
 - Names and types are byte ranges into the original source; strings are not copied.
 
-## Supported declarations
+## Supported top-level structure
+
+- Optional `project "Name"` metadata (at most once).
+- Zero or more `use module_name` declarations.
+- Function declarations after metadata.
+
+Project/import metadata must appear before the first function. Import names are parsed but are not resolved or loaded by the compiler.
+
+## Supported function declarations
 ```ail
 fn add(a: number, b: number) -> number {
     return a + b
@@ -29,8 +37,9 @@ Function bodies are retained as token ranges with balanced-brace validation. Sta
 A malformed declaration returns a module with non-null parse_error and exact byte error_offset. Successfully parsed declarations before the error remain available. The caller must still deinitialize the module.
 
 ## Current limitations
-- Only top-level fn declarations are accepted.
-- Project/use/entity/variable declarations are not yet parsed.
+- Only top-level function declarations are accepted as executable declarations.
+- Top-level variables and `entity` declarations are not parsed.
+- `use` declarations are syntax-only metadata; module resolution and imports are not implemented.
 - No expression or statement tree yet.
 - Type names are syntactic identifiers; semantic resolution comes later.
 - Generic types, defaults, and trailing commas are not implemented.
