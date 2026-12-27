@@ -4,6 +4,7 @@ const lexer = @import("lexer.zig");
 pub const ParseError = enum {
     invalid_token,
     expected_function,
+    duplicate_function_name,
     expected_name,
     expected_left_paren,
     expected_parameter_name,
@@ -57,6 +58,15 @@ pub fn parse(allocator: std.mem.Allocator, source: []const u8, tokens: []const l
         if (i >= tokens.len or tokens[i].kind != .identifier)
             return failed(allocator, nodes, count, .expected_name, at(tokens, i));
         const name = tokens[i];
+        for (nodes[0..count]) |existing| {
+            if (std.mem.eql(
+                u8,
+                source[existing.name_start..existing.name_end],
+                source[name.start..name.end],
+            )) {
+                return failed(allocator, nodes, count, .duplicate_function_name, name.start);
+            }
+        }
         i += 1;
 
         if (i >= tokens.len or tokens[i].kind != .left_paren)
@@ -190,4 +200,16 @@ test "rejects non-function top-level declarations clearly" {
     var module = try parse(std.testing.allocator, source, lexed.tokens);
     defer module.deinit(std.testing.allocator);
     try std.testing.expectEqual(ParseError.expected_function, module.parse_error.?);
+}
+
+
+test "rejects duplicate top-level function names at the second declaration" {
+    const source = "fn run() {} fn run() {}";
+    const lexed = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(lexed.tokens);
+    var module = try parse(std.testing.allocator, source, lexed.tokens);
+    defer module.deinit(std.testing.allocator);
+    try std.testing.expectEqual(ParseError.duplicate_function_name, module.parse_error.?);
+    const second_name = std.mem.lastIndexOf(u8, source, "run").?;
+    try std.testing.expectEqual(second_name, module.error_offset);
 }
