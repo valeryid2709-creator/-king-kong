@@ -57,6 +57,7 @@
 - [x] Compile pipeline automatically runs constant folding and SSA dead-code elimination
 - [x] SSA-aware dead-code elimination with side-effect preservation and value renumbering
 - [x] First C99 source backend for verified primitive IR and CFG
+- [x] Compile pipeline emits C99 source for all lowered functions
 - [ ] Native executable driver/linker and runnable example
 - [ ] AArch64 build and device runtime tests
 - [ ] x86_64 build and runtime tests
