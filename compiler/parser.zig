@@ -4,6 +4,8 @@ const lexer = @import("lexer.zig");
 pub const ParseError = enum {
     invalid_token,
     expected_function,
+    expected_project_name,
+    expected_module_name,
     duplicate_function_name,
     expected_name,
     expected_left_paren,
@@ -48,9 +50,23 @@ pub fn parse(allocator: std.mem.Allocator, source: []const u8, tokens: []const l
     var count: usize = 0;
     var i: usize = 0;
 
+    var project_seen = false;
     while (i < tokens.len and tokens[i].kind != .eof) {
         const start = tokens[i].start;
         if (tokens[i].kind == .invalid) return failed(allocator, nodes, count, .invalid_token, start);
+        if (isWord(source, tokens[i], "project")) {
+            if (project_seen or i + 1 >= tokens.len or tokens[i + 1].kind != .string)
+                return failed(allocator, nodes, count, .expected_project_name, at(tokens, i + 1));
+            project_seen = true;
+            i += 2;
+            continue;
+        }
+        if (isWord(source, tokens[i], "use")) {
+            if (i + 1 >= tokens.len or tokens[i + 1].kind != .identifier)
+                return failed(allocator, nodes, count, .expected_module_name, at(tokens, i + 1));
+            i += 2;
+            continue;
+        }
         if (!isWord(source, tokens[i], "fn"))
             return failed(allocator, nodes, count, .expected_function, start);
         i += 1;
@@ -212,4 +228,24 @@ test "rejects duplicate top-level function names at the second declaration" {
     try std.testing.expectEqual(ParseError.duplicate_function_name, module.parse_error.?);
     const second_name = std.mem.lastIndexOf(u8, source, "run").?;
     try std.testing.expectEqual(second_name, module.error_offset);
+}
+
+
+test "accepts project metadata and module imports before functions" {
+    const source = "project \"Demo\"\nuse graphics\nfn main() {}";
+    const lexed = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(lexed.tokens);
+    var module = try parse(std.testing.allocator, source, lexed.tokens);
+    defer module.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(?ParseError, null), module.parse_error);
+    try std.testing.expectEqual(@as(usize, 1), module.functions.len);
+}
+
+test "rejects a project declaration without a string name" {
+    const source = "project 123\nfn main() {}";
+    const lexed = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(lexed.tokens);
+    var module = try parse(std.testing.allocator, source, lexed.tokens);
+    defer module.deinit(std.testing.allocator);
+    try std.testing.expectEqual(ParseError.expected_project_name, module.parse_error.?);
 }
