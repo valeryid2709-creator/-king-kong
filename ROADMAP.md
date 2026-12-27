@@ -28,9 +28,10 @@
 - [x] Standalone expression type inference/checking
 - [ ] Integrate type checking with local symbols and annotations
 - [x] Duplicate top-level function name validation
-- [ ] Function signature and call validation
+- [x] Function existence and argument-count validation
 - [ ] Return type and control-flow validation
-- [ ] Negative tests across the integrated pipeline
+- [x] Negative tests for duplicate names, unknown functions, and wrong argument counts
+- [ ] Broader negative tests across the integrated pipeline
 
 ## Phase 3 — AI tooling
 - [ ] Project symbol index
