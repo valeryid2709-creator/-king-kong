@@ -51,6 +51,7 @@ ROLE = {
     "FRONTEND_STATUS.txt": ("implementation_status", 3, []),
     "DIAGNOSTICS.txt": ("diagnostic_contract", 3, []),
     "EXAMPLES/hello.ail": ("example", 4, ["SYNTAX_DRAFT.txt", "FRONTEND_STATUS.txt"]),
+    "EXAMPLES/control_flow.ail": ("control_flow_example", 4, ["SYNTAX_DRAFT.txt", "FRONTEND_STATUS.txt"]),
     "COMPILER/lexer.zig": ("compiler_source", 6, []),
     "COMPILER/parser.zig": ("compiler_source", 6, ["COMPILER/lexer.zig"]),
     "COMPILER/expression.zig": ("compiler_source", 6, ["COMPILER/lexer.zig"]),
