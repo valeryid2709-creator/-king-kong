@@ -25,6 +25,8 @@ SOURCE_DEPENDENCIES
 - ir_verify.zig: verifies CFG reachability and SSA dominance; values defined on only one branch cannot be used after a merge.
 - ir_dce.zig: removes dead pure instructions, preserves stores/calls, compacts operands, and renumbers SSA values.
 - compile.zig: end-to-end source pipeline from front-end analysis to verified IR, then constant folding, SSA dead-code elimination, and C99 source generation; reports optimization counts and rejects unsupported constructs instead of claiming success.
+- main.zig: command-line AIL-to-C source compiler.
+- tools/build_native.py: builds the CLI with Zig 0.14.1, generates C99, and invokes a system C compiler to produce a native executable.
 - c_backend.zig: emits C99 source from verified primitive typed IR, including CFG labels, locals, returns, and builtin print; user-defined calls remain unsupported.
 - The built-in `print` call is lowered to a side-effecting IR call with a reserved builtin function ID; user-defined function calls are not lowered yet.
 
@@ -48,6 +50,10 @@ zig test COMPILER/compile.zig
 zig test COMPILER/c_backend.zig
 
 For a complete repository checkout, GitHub Actions is the authoritative integration check. Do not claim tests passed unless results are available.
+
+NATIVE_BUILD
+- Build the example executable from the repository root with: `python tools/build_native.py examples/hello.ail -o hello`
+- Requires Zig 0.14.1 and a C99 compiler (`cc`/GCC/Clang). The current backend supports only the implemented IR subset.
 
 LIMITS
 - Experimental front end only; no executable backend, optimizer, ownership checker, linker, or production runtime.
