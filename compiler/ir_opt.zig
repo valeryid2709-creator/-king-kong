@@ -30,7 +30,7 @@ pub fn foldConstants(function: *ir.Function, allocator: std.mem.Allocator) !usiz
     @memset(constants, null);
 
     var folded: usize = 0;
-    for (function.instructions, 0..) |*instruction, instruction_index| {
+    for (function.instructions) |*instruction| {
         const result_id = instruction.result orelse continue;
         if (result_id >= constants.len) return error.InvalidIrValue;
 
@@ -129,8 +129,6 @@ pub fn foldConstants(function: *ir.Function, allocator: std.mem.Allocator) !usiz
             }
             constants[result_id] = value;
             folded += 1;
-        } else {
-            _ = instruction_index;
         }
     }
     return folded;
