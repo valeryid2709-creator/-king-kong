@@ -56,7 +56,8 @@
 - [x] Typed IR local constant folding for numeric and boolean expressions
 - [x] Compile pipeline automatically runs constant folding and SSA dead-code elimination
 - [x] SSA-aware dead-code elimination with side-effect preservation and value renumbering
-- [ ] Native backend selection and executable example
+- [x] First C99 source backend for verified primitive IR and CFG
+- [ ] Native executable driver/linker and runnable example
 - [ ] AArch64 build and device runtime tests
 - [ ] x86_64 build and runtime tests
 - [ ] ARMv7 feasibility decision
