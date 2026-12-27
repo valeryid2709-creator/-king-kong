@@ -236,7 +236,7 @@ const Analyzer = struct {
                         if (self.error_kind != null) return;
                         if (actual_type != .unknown and actual_type != self.expected_return_type) {
                             self.error_kind = .type_mismatch;
-                            self.error_offset = node.expression_start.?;
+                            self.error_offset = self.tokens[node.expression_start.?].start;
                             return;
                         }
                     }
@@ -249,7 +249,7 @@ const Analyzer = struct {
                         if (self.error_kind != null) return;
                         if (condition_type != .unknown and condition_type != .boolean) {
                             self.error_kind = .type_mismatch;
-                            self.error_offset = node.expression_start.?;
+                            self.error_offset = self.tokens[node.expression_start.?].start;
                             return;
                         }
                         var nested = node.first_child;
