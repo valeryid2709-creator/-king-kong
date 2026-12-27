@@ -27,6 +27,7 @@ The front end is assembled in `frontend.zig`.
 - Local initializers infer primitive types from literals, identifiers, unary expressions, and supported binary expressions.
 - Explicit local annotations are checked against the inferred type when it is known.
 - Arithmetic requires numeric operands; relational operators require numbers; logical operators require booleans; equality requires matching known operand types.
+- `if` and `while` conditions must be boolean whenever their type can be inferred.
 - Function-call expressions still produce an unknown type in local symbol inference; call-result propagation and identifier-derived argument validation remain pending.
 - The built-in `print` accepts any number of arguments.
 
@@ -42,9 +43,8 @@ The returned `Result` owns the lexer token array, parsed function module, and su
 ## Not implemented yet
 
 - Full call argument type validation, including local identifier type propagation.
-- Type-checking local initializers against annotations.
 - Binding identifier expressions to symbol types.
-- Return type and control-flow validation.
+- Full return-path completeness and return-type checking against local symbol types.
 - Unified diagnostic aggregation using stable diagnostic codes.
 - IR generation, optimization, and executable backends.
 
