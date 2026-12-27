@@ -169,7 +169,7 @@ fn lowerBlockStatements(
     expected_return_type: ?ir.Type,
     inferred_return_type: *?ir.Type,
     terminated: *bool,
-) !void {
+) anyerror!void {
     const active_scope = scope_ids[block_id];
     if (active_scope == std.math.maxInt(usize)) return LowerError.InvalidIr;
     lowerer.scope_id = active_scope;
