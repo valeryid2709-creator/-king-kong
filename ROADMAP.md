@@ -27,6 +27,7 @@
 - [x] Unknown local identifier checks
 - [x] Standalone expression type inference/checking
 - [ ] Integrate type checking with local symbols and annotations
+- [x] Duplicate top-level function name validation
 - [ ] Function signature and call validation
 - [ ] Return type and control-flow validation
 - [ ] Negative tests across the integrated pipeline
