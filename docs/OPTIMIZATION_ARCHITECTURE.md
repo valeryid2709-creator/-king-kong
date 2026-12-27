@@ -24,7 +24,7 @@ PLANE_A = ZIP -> BOOT -> INDEX -> TARGETED_CONTEXT -> PLAN -> PATCH -> VALIDATE 
 - Compiler diagnostics are structured machine interfaces.
 - Python may orchestrate indexing, packaging, tokenizer measurements, test runs, adapters, and benchmark analysis.
 
-PLANE_B = AIL_SOURCE -> LEX -> PARSE -> RESOLVE -> TYPECHECK -> OWNERSHIP_CHECK -> IR -> OPTIMIZE -> TARGET_BACKEND
+PLANE_B = AIL_SOURCE -> LEX -> PARSE -> RESOLVE -> TYPECHECK -> OWNERSHIP_CHECK -> IR -> VERIFY_IR -> OPTIMIZE -> TARGET_BACKEND
 - Zig implements compiler-critical components, IR, optimizer, runtime-critical code, and backends.
 - Python is not a required dependency of compiled AIL programs.
 - IR is independent of source syntax and carries explicit types, effects, ownership, and source mappings.
