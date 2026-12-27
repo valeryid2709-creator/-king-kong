@@ -3,6 +3,7 @@ const lexer = @import("lexer.zig");
 const functions = @import("parser.zig");
 const statements = @import("statements.zig");
 const symbols = @import("symbols.zig");
+const function_calls = @import("function_calls.zig");
 
 pub const FunctionBody = struct {
     function_index: usize,
@@ -19,6 +20,9 @@ pub const Result = struct {
     semantic_error_function: ?usize,
     semantic_error: ?symbols.ErrorKind,
     semantic_error_offset: usize,
+    call_error_function: ?usize,
+    call_error: ?function_calls.ErrorKind,
+    call_error_offset: usize,
 
     pub fn deinit(self: *Result, allocator: std.mem.Allocator) void {
         for (self.bodies) |*body| body.tree.deinit(allocator);
@@ -35,6 +39,9 @@ pub const Result = struct {
             .semantic_error_function = null,
             .semantic_error = null,
             .semantic_error_offset = 0,
+            .call_error_function = null,
+            .call_error = null,
+            .call_error_offset = 0,
         };
     }
 };
@@ -114,6 +121,31 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
         }
     }
 
+    const call_check = try function_calls.validate(
+        FunctionBody,
+        allocator,
+        source,
+        lexed.tokens,
+        module,
+        bodies.items,
+    );
+    if (call_check.error_kind) |call_error| {
+        return .{
+            .lexed = lexed,
+            .module = module,
+            .bodies = try bodies.toOwnedSlice(),
+            .body_error_function = null,
+            .body_parse_error = null,
+            .body_error_offset = 0,
+            .semantic_error_function = null,
+            .semantic_error = null,
+            .semantic_error_offset = 0,
+            .call_error_function = call_check.error_function,
+            .call_error = call_error,
+            .call_error_offset = call_check.error_offset,
+        };
+    }
+
     return .{
         .lexed = lexed,
         .module = module,
@@ -124,6 +156,9 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
         .semantic_error_function = null,
         .semantic_error = null,
         .semantic_error_offset = 0,
+        .call_error_function = null,
+        .call_error = null,
+        .call_error_offset = 0,
     };
 }
 
@@ -143,6 +178,7 @@ test "analyzes a complete multi-function AIL file" {
     try std.testing.expectEqual(@as(usize, 2), result.bodies.len);
     try std.testing.expectEqual(@as(usize, 2), result.bodies[0].tree.nodes[result.bodies[0].tree.root.?].child_count);
     try std.testing.expectEqual(@as(usize, 1), result.bodies[1].tree.nodes[result.bodies[1].tree.root.?].child_count);
+    try std.testing.expect(result.call_error == null);
 }
 
 test "reports which function body contains invalid statements" {
@@ -166,4 +202,20 @@ test "integrates parameter-aware semantic analysis" {
     try std.testing.expectEqual(@as(?usize, 0), invalid.semantic_error_function);
     try std.testing.expectEqual(symbols.ErrorKind.unknown_identifier, invalid.semantic_error.?);
     try std.testing.expectEqual(@as(usize, std.mem.indexOf(u8, bad, "missing").?), invalid.semantic_error_offset);
+}
+
+
+test "rejects calls to unknown top-level functions" {
+    const source = "fn main() { launch() }";
+    var result = try analyze(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(function_calls.ErrorKind.unknown_function, result.call_error.?);
+    try std.testing.expectEqual(@as(usize, std.mem.indexOf(u8, source, "launch").?), result.call_error_offset);
+}
+
+test "rejects calls with the wrong number of arguments" {
+    const source = "fn run(value: number) {}\nfn main() { run() }";
+    var result = try analyze(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(function_calls.ErrorKind.wrong_argument_count, result.call_error.?);
 }
