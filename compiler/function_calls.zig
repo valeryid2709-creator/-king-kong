@@ -8,6 +8,8 @@ pub const ErrorKind = enum {
     unknown_function,
     wrong_argument_count,
     wrong_argument_type,
+    wrong_return_type,
+    missing_return_value,
     unsupported_call_target,
     malformed_expression,
 };
@@ -111,6 +113,9 @@ pub fn validate(comptime Body: type,
         const body_global_start = function.body_token_start - 1;
 
         for (body.tree.nodes) |statement| {
+            if (statement.kind == .return_stmt and function.return_type_start != null and statement.expression_start == null) {
+                return .{ .error_kind = .missing_return_value, .error_function = body.function_index, .error_offset = statement.start };
+            }
             if (statement.expression_start == null or statement.expression_end == null) continue;
             const start = statement.expression_start.?;
             const end = statement.expression_end.?;
@@ -134,6 +139,14 @@ pub fn validate(comptime Body: type,
                     .error_function = body.function_index,
                     .error_offset = parsed.error_offset,
                 };
+            }
+
+            if (statement.kind == .return_stmt) {
+                const expected_return = namedType(source, function.return_type_start, function.return_type_end);
+                const actual_return = if (parsed.root) |root| inferNode(source, parsed, root, module) else .unknown;
+                if (expected_return != .unknown and actual_return != .unknown and expected_return != actual_return) {
+                    return .{ .error_kind = .wrong_return_type, .error_function = body.function_index, .error_offset = parsed.nodes[parsed.root.?].start };
+                }
             }
 
             for (parsed.nodes) |node| {
