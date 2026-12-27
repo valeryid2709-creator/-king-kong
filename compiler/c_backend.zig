@@ -514,5 +514,5 @@ test "emits phi assignments on the selected predecessor edge" {
     try std.testing.expect(std.mem.indexOf(u8, generated, "double v3;") != null);
     try std.testing.expect(std.mem.indexOf(u8, generated, "v3 = v1;") != null);
     try std.testing.expect(std.mem.indexOf(u8, generated, "v3 = v2;") != null);
-    try std.testing.expect(std.mem.indexOf(u8, generated, "if (v0) {") != null);
+    try std.testing.expect(std.mem.indexOf(u8, generated, "if (v0) goto L1; else goto L2;") != null);
 }
