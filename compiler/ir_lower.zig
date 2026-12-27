@@ -467,3 +467,48 @@ test "resolves parent-scope locals from nested blocks" {
     }
     try std.testing.expect(found_parent_load);
 }
+
+
+test "lowers if else returns into reachable conditional CFG blocks" {
+    const source = "fn choose(flag: boolean) -> number { if flag { return 1 } else { return 2 } }";
+    var analyzed = try frontend.analyze(std.testing.allocator, source);
+    defer analyzed.deinit(std.testing.allocator);
+    try std.testing.expect(analyzed.semantic_error == null);
+    const decl = analyzed.module.functions[0];
+    const open = decl.body_token_start - 1;
+    const close = decl.body_token_end;
+    const body_len = close - open + 1;
+    const body_tokens = try std.testing.allocator.alloc(lexer.Token, body_len + 1);
+    defer std.testing.allocator.free(body_tokens);
+    @memcpy(body_tokens[0..body_len], analyzed.lexed.tokens[open .. close + 1]);
+    const end_offset = analyzed.lexed.tokens[close].end;
+    body_tokens[body_len] = .{ .kind = .eof, .start = end_offset, .end = end_offset };
+    var lowered = try lowerFunction(std.testing.allocator, source, body_tokens, analyzed.bodies[0].tree, analyzed.bodies[0].resolved_symbols, analyzed.bodies[0].scope_parents, .{ .start = decl.name_start, .end = decl.name_end }, .number);
+    defer lowered.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(usize, 3), lowered.blocks.len);
+    try std.testing.expect(lowered.blocks[0].terminator == .conditional);
+    try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(lowered));
+    try std.testing.expectEqual(@as(?ir_verify.ControlFlowError, null), try ir_verify.verifyControlFlow(lowered, std.testing.allocator));
+}
+
+test "lowers while loops with an explicit header backedge and exit" {
+    const source = "fn repeat(flag: boolean) -> number { while flag { let x = 1 } return 2 }";
+    var analyzed = try frontend.analyze(std.testing.allocator, source);
+    defer analyzed.deinit(std.testing.allocator);
+    try std.testing.expect(analyzed.semantic_error == null);
+    const decl = analyzed.module.functions[0];
+    const open = decl.body_token_start - 1;
+    const close = decl.body_token_end;
+    const body_len = close - open + 1;
+    const body_tokens = try std.testing.allocator.alloc(lexer.Token, body_len + 1);
+    defer std.testing.allocator.free(body_tokens);
+    @memcpy(body_tokens[0..body_len], analyzed.lexed.tokens[open .. close + 1]);
+    const end_offset = analyzed.lexed.tokens[close].end;
+    body_tokens[body_len] = .{ .kind = .eof, .start = end_offset, .end = end_offset };
+    var lowered = try lowerFunction(std.testing.allocator, source, body_tokens, analyzed.bodies[0].tree, analyzed.bodies[0].resolved_symbols, analyzed.bodies[0].scope_parents, .{ .start = decl.name_start, .end = decl.name_end }, .number);
+    defer lowered.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(usize, 4), lowered.blocks.len);
+    try std.testing.expect(lowered.blocks[1].terminator == .conditional);
+    try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(lowered));
+    try std.testing.expectEqual(@as(?ir_verify.ControlFlowError, null), try ir_verify.verifyControlFlow(lowered, std.testing.allocator));
+}
