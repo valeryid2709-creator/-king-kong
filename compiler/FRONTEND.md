@@ -15,7 +15,7 @@ The front end is assembled in `frontend.zig`.
 
 - Duplicate top-level function names are rejected at the second declaration.
 - Function parameters are visible throughout the function body.
-- Local `let`/`const` declarations are registered in lexical scopes.
+- Local `let`/`const` declarations are registered in lexical scopes and symbol records retain primitive type metadata.
 - Duplicate declarations in the same scope are rejected.
 - Nested blocks can read declarations from parent scopes; sibling blocks have independent scopes.
 - References to unknown identifiers are rejected.
@@ -24,7 +24,8 @@ The front end is assembled in `frontend.zig`.
 - Calls to undeclared functions are rejected.
 - Calls with incorrect argument counts are rejected.
 - Known argument types are checked for literals, numeric/boolean operators, and calls with declared return types; known mismatches are rejected.
-- Identifier-derived argument types and full local-variable type propagation remain unresolved, so unknown inferred types are not yet rejected.
+- Primitive literal initializers infer `number`, `string`, or `boolean`; explicit local annotations are checked against known literal types.
+- Full expression-based local inference and identifier-derived argument type propagation remain unresolved, so unknown inferred types are not yet rejected.
 - The built-in `print` accepts any number of arguments.
 
 ## Result ownership and errors
