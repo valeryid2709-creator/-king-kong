@@ -54,7 +54,7 @@ ROLE = {
     "COMPILER/ir.zig": ("compiler_source", 6, ["COMPILER/diagnostic.zig"]),
     "COMPILER/ir_opt.zig": ("compiler_source", 6, ["COMPILER/ir.zig"]),
     "IR_STATUS.txt": ("typed_ir_contract", 3, ["LANGUAGE_SPEC.txt", "OPTIMIZATION_ARCHITECTURE.txt", "COMPILER/ir.zig"]),
-    "COMPILER/COMPILER_BUILD.txt": ("build_and_validation_guide", 3, ["FRONTEND_STATUS.txt"]),
+    "COMPILER/COMPILER_BUILD.txt": ("build_and_validation_guide", 3, ["FRONTEND_STATUS.txt", "IR_STATUS.txt"]),
 }
 
 def make_index():
