@@ -220,6 +220,13 @@ const Analyzer = struct {
                     self.checkExpression(node.expression_start, node.expression_end, scope_id);
                     if (self.error_kind != null) return;
                     if (node.kind == .if_stmt or node.kind == .while_stmt) {
+                        const condition_type = try self.inferRange(node.expression_start, node.expression_end, scope_id);
+                        if (self.error_kind != null) return;
+                        if (condition_type != .unknown and condition_type != .boolean) {
+                            self.error_kind = .type_mismatch;
+                            self.error_offset = node.expression_start.?;
+                            return;
+                        }
                         var nested = node.first_child;
                         while (nested) |nested_id| {
                             if (self.tree.nodes[nested_id].kind == .block) try self.walkBlock(nested_id, depth + 1, scope_id);
@@ -423,4 +430,27 @@ test "checks annotation against inferred arithmetic type" {
     var result = try analyze(std.testing.allocator, source, l.tokens, tree);
     defer result.deinit(std.testing.allocator);
     try std.testing.expectEqual(ErrorKind.type_mismatch, result.error_kind.?);
+}
+
+
+test "requires boolean if and while conditions when type is known" {
+    const source = "{ if 1 { work() } }";
+    const l = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(l.tokens);
+    var tree = try statements.parse(std.testing.allocator, source, l.tokens);
+    defer tree.deinit(std.testing.allocator);
+    var result = try analyze(std.testing.allocator, source, l.tokens, tree);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(ErrorKind.type_mismatch, result.error_kind.?);
+}
+
+test "accepts a boolean expression as a loop condition" {
+    const source = "{ let ready = true while ready { work() } }";
+    const l = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(l.tokens);
+    var tree = try statements.parse(std.testing.allocator, source, l.tokens);
+    defer tree.deinit(std.testing.allocator);
+    var result = try analyze(std.testing.allocator, source, l.tokens, tree);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expect(result.error_kind == null);
 }
