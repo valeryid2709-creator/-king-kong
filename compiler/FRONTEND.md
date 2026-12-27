@@ -46,6 +46,7 @@ The returned `Result` owns the lexer token array, parsed function module, and su
 - Full call argument type validation for unknown/dynamic expressions and complete call-result propagation into local declarations.
 - Full return-path completeness, including proving every control-flow path returns a value.
 - Unified diagnostic aggregation using stable diagnostic codes.
-- IR generation, optimization, and executable backends.
+- Typed IR data model, bounded builder, explicit CFG terminators, and primitive verifier exist in `ir.zig`; the front end does not yet lower source functions into IR.
+- CFG dominance/reachability, source-to-IR lowering, optimization, and executable backends.
 
 The expression type checker now resolves known local symbols for supported expression forms. Function-call results and some dynamic/unknown expressions remain deferred rather than guessed.
