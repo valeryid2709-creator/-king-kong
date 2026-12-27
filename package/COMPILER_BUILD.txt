@@ -18,7 +18,8 @@ SOURCE_DEPENDENCIES
 - symbols.zig: lexical scopes and local name resolution.
 - typecheck.zig: standalone expression type checker; not yet integrated with symbol types.
 - diagnostic.zig: source locations and stable diagnostic data types.
-- frontend.zig: integrated lexer, function parser, statement parser, and parameter-aware name analysis.
+- function_calls.zig: validates function existence and argument counts against top-level signatures; recognizes built-in print.
+- frontend.zig: integrated lexer, function parser, statement parser, parameter-aware name analysis, and function-call validation.
 
 VALIDATION
 From a directory containing the extracted COMPILER folder, run each module test with Zig 0.14.1:
@@ -29,6 +30,7 @@ zig test COMPILER/statements.zig
 zig test COMPILER/symbols.zig
 zig test COMPILER/typecheck.zig
 zig test COMPILER/diagnostic.zig
+zig test COMPILER/function_calls.zig
 zig test COMPILER/frontend.zig
 
 For a complete repository checkout, the GitHub Actions workflow is the authoritative integration check.
