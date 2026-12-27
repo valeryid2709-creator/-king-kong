@@ -27,4 +27,5 @@ jobs:
           zig test compiler/statements.zig
           zig test compiler/symbols.zig
           zig test compiler/diagnostic.zig
+          zig test compiler/function_calls.zig
           zig test compiler/frontend.zig
