@@ -60,7 +60,9 @@
 - [x] Lower straight-line functions with typed parameters, scoped local loads/stores, expression statements, and returns
 - [x] CFG reachability and SSA dominance verifier
 - [x] Lower if/else and while statements into explicit CFG blocks and loop backedges
-- [x] Typed, control-flow-aware IR with explicit if/else and while CFG plus module-indexed user function calls (phi nodes remain pending)
+- [x] Typed, control-flow-aware IR with explicit if/else and while CFG, module-indexed user function calls, and verified two-predecessor phi nodes
+- [x] Two-predecessor SSA phi nodes with predecessor-edge verification and C99 edge assignments
+- [ ] Generalized multi-predecessor phi construction and source-level SSA variable merging
 - [ ] Ownership/effect metadata in IR
 - [x] Typed IR local constant folding for numeric and boolean expressions
 - [x] Compile pipeline automatically runs constant folding, constant-branch CFG pruning, and SSA dead-code elimination

@@ -4,6 +4,7 @@ const ir = @import("ir.zig");
 pub const ControlFlowError = enum {
     unreachable_block,
     non_dominating_value,
+    invalid_phi,
 };
 
 const Definition = struct { block: usize, instruction: usize };
@@ -109,13 +110,38 @@ pub fn verifyControlFlow(function: ir.Function, allocator: std.mem.Allocator) !?
         var instruction_index = block.first_instruction;
         while (instruction_index < end) : (instruction_index += 1) {
             const instruction = function.instructions[instruction_index];
-            for (0..instruction.operand_count) |operand_index| {
-                const value = function.operands[instruction.operand_start + operand_index];
-                const definition = definitionOf(function, value) orelse return .non_dominating_value;
-                if (definition.block == block_id) {
-                    if (definition.instruction >= instruction_index) return .non_dominating_value;
-                } else if (!dominators[block_id * count + definition.block]) {
-                    return .non_dominating_value;
+            if (instruction.opcode == .phi) {
+                if (std.meta.activeTag(instruction.payload) != .phi or instruction.operand_count != 2)
+                    return .invalid_phi;
+                const incoming = instruction.payload.phi;
+                if (incoming.first_block >= count or incoming.second_block >= count or
+                    incoming.first_block == incoming.second_block or
+                    !hasEdge(function.blocks[incoming.first_block].terminator, block_id) or
+                    !hasEdge(function.blocks[incoming.second_block].terminator, block_id))
+                    return .invalid_phi;
+                var predecessor_count: usize = 0;
+                for (function.blocks) |predecessor| {
+                    if (hasEdge(predecessor.terminator, block_id)) predecessor_count += 1;
+                }
+                if (predecessor_count != 2) return .invalid_phi;
+                const incoming_blocks = [_]usize{ incoming.first_block, incoming.second_block };
+                for (0..2) |operand_index| {
+                    const value = function.operands[instruction.operand_start + operand_index];
+                    const definition = definitionOf(function, value) orelse return .non_dominating_value;
+                    const predecessor_id = incoming_blocks[operand_index];
+                    if (definition.block != predecessor_id and
+                        !dominators[predecessor_id * count + definition.block])
+                        return .non_dominating_value;
+                }
+            } else {
+                for (0..instruction.operand_count) |operand_index| {
+                    const value = function.operands[instruction.operand_start + operand_index];
+                    const definition = definitionOf(function, value) orelse return .non_dominating_value;
+                    if (definition.block == block_id) {
+                        if (definition.instruction >= instruction_index) return .non_dominating_value;
+                    } else if (!dominators[block_id * count + definition.block]) {
+                        return .non_dominating_value;
+                    }
                 }
             }
         }
@@ -180,3 +206,44 @@ test "rejects unreachable blocks" {
     defer function.deinit(std.testing.allocator);
     try std.testing.expectEqual(ControlFlowError.unreachable_block, (try verifyControlFlow(function, std.testing.allocator)).?);
 }
+
+test "accepts a phi whose inputs are defined on their incoming edges" {
+    var builder = try ir.Builder.init(std.testing.allocator, 8, 4, 4);
+    defer builder.deinit();
+    const entry = try builder.addBlock();
+    const condition = (try builder.emit(.constant, .boolean, &.{}, .{ .boolean = false }, .{ .start = 0, .end = 5 })).?;
+    const left_block = try builder.addBlock();
+    const left = (try builder.emit(.constant, .number, &.{}, .{ .number = 3 }, .{ .start = 6, .end = 7 })).?;
+    const right_block = try builder.addBlock();
+    const right = (try builder.emit(.constant, .number, &.{}, .{ .number = 4 }, .{ .start = 8, .end = 9 })).?;
+    const merge = try builder.addBlock();
+    const phi = (try builder.emit(.phi, .number, &.{ left, right }, .{ .phi = .{ .first_block = left_block, .second_block = right_block } }, .{ .start = 6, .end = 9 })).?;
+    try builder.terminate(.{ .ret = phi });
+    builder.blocks[entry].terminator = .{ .conditional = .{ .condition = condition, .then_block = left_block, .else_block = right_block } };
+    builder.blocks[left_block].terminator = .{ .branch = merge };
+    builder.blocks[right_block].terminator = .{ .branch = merge };
+    var function = try builder.finish(.{ .start = 0, .end = 2 }, .number);
+    defer function.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(?ControlFlowError, null), try verifyControlFlow(function, std.testing.allocator));
+}
+
+test "rejects a phi with a non-predecessor input" {
+    var builder = try ir.Builder.init(std.testing.allocator, 8, 4, 4);
+    defer builder.deinit();
+    const entry = try builder.addBlock();
+    const condition = (try builder.emit(.constant, .boolean, &.{}, .{ .boolean = true }, .{ .start = 0, .end = 4 })).?;
+    const left_block = try builder.addBlock();
+    const left = (try builder.emit(.constant, .number, &.{}, .{ .number = 1 }, .{ .start = 5, .end = 6 })).?;
+    const right_block = try builder.addBlock();
+    const right = (try builder.emit(.constant, .number, &.{}, .{ .number = 2 }, .{ .start = 7, .end = 8 })).?;
+    const merge = try builder.addBlock();
+    const phi = (try builder.emit(.phi, .number, &.{ left, right }, .{ .phi = .{ .first_block = entry, .second_block = right_block } }, .{ .start = 5, .end = 8 })).?;
+    try builder.terminate(.{ .ret = phi });
+    builder.blocks[entry].terminator = .{ .conditional = .{ .condition = condition, .then_block = left_block, .else_block = right_block } };
+    builder.blocks[left_block].terminator = .{ .branch = merge };
+    builder.blocks[right_block].terminator = .{ .branch = merge };
+    var function = try builder.finish(.{ .start = 0, .end = 2 }, .number);
+    defer function.deinit(std.testing.allocator);
+    try std.testing.expectEqual(ControlFlowError.invalid_phi, (try verifyControlFlow(function, std.testing.allocator)).?);
+}
+

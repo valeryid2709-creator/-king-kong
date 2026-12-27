@@ -30,8 +30,11 @@ pub const Opcode = enum {
     logical_and,
     logical_or,
     call,
+    phi,
     discard,
 };
+
+pub const PhiIncoming = struct { first_block: BlockId, second_block: BlockId };
 
 pub const Payload = union(enum) {
     none,
@@ -40,6 +43,7 @@ pub const Payload = union(enum) {
     source_span: Span,
     local: u32,
     function: u32,
+    phi: PhiIncoming,
 };
 
 pub const Instruction = struct {
@@ -109,12 +113,22 @@ pub const VerifyError = enum {
     invalid_return,
     invalid_condition,
     invalid_source_span,
+    invalid_phi,
 };
 
 fn valueTypeBefore(function: Function, value: ValueId, before_instruction: usize) ?Type {
     var i: usize = 0;
     while (i < before_instruction) : (i += 1) {
         const instruction = function.instructions[i];
+        if (instruction.result) |result| {
+            if (result == value) return instruction.result_type;
+        }
+    }
+    return null;
+}
+
+fn valueTypeAny(function: Function, value: ValueId) ?Type {
+    for (function.instructions) |instruction| {
         if (instruction.result) |result| {
             if (result == value) return instruction.result_type;
         }
@@ -145,7 +159,11 @@ fn verifyInstruction(function: Function, instruction: Instruction, index: usize)
 
     for (0..instruction.operand_count) |operand_index| {
         const value = function.operands[instruction.operand_start + operand_index];
-        if (valueTypeBefore(function, value, index) == null) return .use_before_definition;
+        const found = if (instruction.opcode == .phi)
+            valueTypeAny(function, value) != null
+        else
+            valueTypeBefore(function, value, index) != null;
+        if (!found) return .use_before_definition;
     }
 
     const a = operandType(function, instruction, 0, index);
@@ -202,6 +220,15 @@ fn verifyInstruction(function: Function, instruction: Instruction, index: usize)
             if (std.meta.activeTag(instruction.payload) != .function or instruction.result_type == .void and instruction.result != null)
                 return .invalid_result_shape;
         },
+        .phi => {
+            if (instruction.operand_count != 2 or instruction.result == null or instruction.result_type == .void or
+                std.meta.activeTag(instruction.payload) != .phi) return .invalid_phi;
+            const incoming = instruction.payload.phi;
+            if (incoming.first_block == incoming.second_block) return .invalid_phi;
+            const first_type = valueTypeAny(function, function.operands[instruction.operand_start]) orelse return .invalid_phi;
+            const second_type = valueTypeAny(function, function.operands[instruction.operand_start + 1]) orelse return .invalid_phi;
+            if (first_type != instruction.result_type or second_type != instruction.result_type) return .type_mismatch;
+        },
         .discard => {
             if (instruction.operand_count != 1 or instruction.result != null or instruction.result_type != .void)
                 return .invalid_operand_count;
@@ -221,6 +248,16 @@ pub fn verify(function: Function) ?VerifyError {
         if (block.first_instruction != expected_first or
             block.instruction_count > function.instructions.len - @min(block.first_instruction, function.instructions.len))
             return .invalid_instruction_range;
+        var saw_non_phi = false;
+        const end = block.first_instruction + block.instruction_count;
+        var index = block.first_instruction;
+        while (index < end) : (index += 1) {
+            if (function.instructions[index].opcode == .phi) {
+                if (saw_non_phi) return .invalid_phi;
+            } else {
+                saw_non_phi = true;
+            }
+        }
         expected_first += block.instruction_count;
         if (std.meta.activeTag(block.terminator) == .unset) return .unterminated_block;
     }
@@ -468,3 +505,24 @@ test "rejects a value used before its definition" {
     function.operands[0] = 9;
     try std.testing.expectEqual(VerifyError.use_before_definition, verify(function).?);
 }
+
+test "verifies a two-predecessor phi value" {
+    var builder = try Builder.init(std.testing.allocator, 8, 4, 4);
+    defer builder.deinit();
+    const entry = try builder.addBlock();
+    const condition = (try builder.emit(.constant, .boolean, &.{}, .{ .boolean = true }, .{ .start = 0, .end = 4 })).?;
+    const then_block = try builder.addBlock();
+    const left = (try builder.emit(.constant, .number, &.{}, .{ .number = 11 }, .{ .start = 5, .end = 7 })).?;
+    const else_block = try builder.addBlock();
+    const right = (try builder.emit(.constant, .number, &.{}, .{ .number = 22 }, .{ .start = 8, .end = 10 })).?;
+    const merge = try builder.addBlock();
+    const merged = (try builder.emit(.phi, .number, &.{ left, right }, .{ .phi = .{ .first_block = then_block, .second_block = else_block } }, .{ .start = 5, .end = 10 })).?;
+    try builder.terminate(.{ .ret = merged });
+    builder.blocks[entry].terminator = .{ .conditional = .{ .condition = condition, .then_block = then_block, .else_block = else_block } };
+    builder.blocks[then_block].terminator = .{ .branch = merge };
+    builder.blocks[else_block].terminator = .{ .branch = merge };
+    var function = try builder.finish(.{ .start = 0, .end = 2 }, .number);
+    defer function.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(?VerifyError, null), verify(function));
+}
+

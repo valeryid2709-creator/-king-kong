@@ -28,6 +28,8 @@ fn push(target: usize, visited: []bool, stack: []usize, stack_len: *usize) void 
 pub fn simplifyControlFlow(function: *ir.Function, allocator: std.mem.Allocator) !usize {
     if (ir.verify(function.*) != null) return error.InvalidIr;
     if (try verifier.verifyControlFlow(function.*, allocator) != null) return error.InvalidIr;
+    // Until predecessor pruning can collapse single-input phis, preserve CFGs containing phis.
+    for (function.instructions) |instruction| if (instruction.opcode == .phi) return 0;
 
     for (function.blocks) |*block| {
         switch (block.terminator) {

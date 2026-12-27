@@ -48,6 +48,49 @@ fn localId(payload: ir.Payload) ?u32 {
     };
 }
 
+fn countPhiAssignments(function: ir.Function, target: ir.BlockId, predecessor: ir.BlockId) usize {
+    if (target >= function.blocks.len) return 0;
+    const block = function.blocks[target];
+    const end = block.first_instruction + block.instruction_count;
+    var count: usize = 0;
+    var index = block.first_instruction;
+    while (index < end) : (index += 1) {
+        const instruction = function.instructions[index];
+        if (instruction.opcode != .phi) continue;
+        const incoming = switch (instruction.payload) {
+            .phi => |value| value,
+            else => continue,
+        };
+        if (incoming.first_block == predecessor or incoming.second_block == predecessor) count += 1;
+    }
+    return count;
+}
+
+fn emitPhiAssignments(
+    buffer: *Buffer,
+    allocator: std.mem.Allocator,
+    function: ir.Function,
+    target: ir.BlockId,
+    predecessor: ir.BlockId,
+) !void {
+    if (target >= function.blocks.len) return error.InvalidPhiTarget;
+    const block = function.blocks[target];
+    const end = block.first_instruction + block.instruction_count;
+    var index = block.first_instruction;
+    while (index < end) : (index += 1) {
+        const instruction = function.instructions[index];
+        if (instruction.opcode != .phi) continue;
+        const incoming = switch (instruction.payload) {
+            .phi => |value| value,
+            else => return error.InvalidPhiPayload,
+        };
+        const operand_index: usize = if (incoming.first_block == predecessor) 0 else if (incoming.second_block == predecessor) 1 else continue;
+        const result = instruction.result orelse return error.InvalidPhiResult;
+        const value = function.operands[instruction.operand_start + operand_index];
+        try appendFmt(buffer, allocator, "        v{d} = v{d};\n", .{ result, value });
+    }
+}
+
 fn appendCString(buffer: *Buffer, raw: []const u8) !void {
     if (raw.len < 2 or raw[0] != '"' or raw[raw.len - 1] != '"') return error.InvalidStringLiteral;
     try append(buffer, "\"");
@@ -181,6 +224,11 @@ fn emitFunctionInternal(allocator: std.mem.Allocator, source: []const u8, functi
         try appendFmt(&buffer, allocator, "    {s} local{d} = {s};\n", .{ cType(local_type.?), index, zero });
     }
     if (local_count != 0) try append(&buffer, "\n");
+    for (function.instructions) |instruction| {
+        if (instruction.opcode != .phi) continue;
+        const result = instruction.result orelse return error.InvalidPhiResult;
+        try appendFmt(&buffer, allocator, "    {s} v{d};\n", .{ cType(instruction.result_type), result });
+    }
 
     for (function.blocks, 0..) |block, block_id| {
         try appendFmt(&buffer, allocator, "L{d}: ;\n", .{block_id});
@@ -190,6 +238,7 @@ fn emitFunctionInternal(allocator: std.mem.Allocator, source: []const u8, functi
             const instruction = function.instructions[index];
             const result = instruction.result;
             switch (instruction.opcode) {
+                .phi => {},
                 .constant => {
                     const id = result orelse return error.InvalidResult;
                     try appendFmt(&buffer, allocator, "    {s} v{d} = ", .{ cType(instruction.result_type), id });
@@ -317,9 +366,24 @@ fn emitFunctionInternal(allocator: std.mem.Allocator, source: []const u8, functi
 
         switch (block.terminator) {
             .unset => return error.UnterminatedBlock,
-            .branch => |target| try appendFmt(&buffer, allocator, "    goto L{d};\n", .{target}),
+            .branch => |target| {
+                if (countPhiAssignments(function, target, @intCast(block_id)) != 0) {
+                    try emitPhiAssignments(&buffer, allocator, function, target, @intCast(block_id));
+                }
+                try appendFmt(&buffer, allocator, "    goto L{d};\n", .{target});
+            },
             .conditional => |branch| {
-                try appendFmt(&buffer, allocator, "    if (v{d}) goto L{d}; else goto L{d};\n", .{ branch.condition, branch.then_block, branch.else_block });
+                const then_count = countPhiAssignments(function, branch.then_block, @intCast(block_id));
+                const else_count = countPhiAssignments(function, branch.else_block, @intCast(block_id));
+                if (then_count == 0 and else_count == 0) {
+                    try appendFmt(&buffer, allocator, "    if (v{d}) goto L{d}; else goto L{d};\n", .{ branch.condition, branch.then_block, branch.else_block });
+                } else {
+                    try appendFmt(&buffer, allocator, "    if (v{d}) {{\n", .{branch.condition});
+                    try emitPhiAssignments(&buffer, allocator, function, branch.then_block, @intCast(block_id));
+                    try appendFmt(&buffer, allocator, "        goto L{d};\n    }} else {{\n", .{branch.then_block});
+                    try emitPhiAssignments(&buffer, allocator, function, branch.else_block, @intCast(block_id));
+                    try appendFmt(&buffer, allocator, "        goto L{d};\n    }}\n", .{branch.else_block});
+                }
             },
             .ret => |value| {
                 if (value) |id| try appendFmt(&buffer, allocator, "    return v{d};\n", .{id}) else try append(&buffer, "    return;\n");
@@ -426,4 +490,29 @@ test "emits builtin print calls as printf" {
     const c_source = try emitFunction(std.testing.allocator, "print", function);
     defer std.testing.allocator.free(c_source);
     try std.testing.expect(std.mem.indexOf(u8, c_source, "printf(\"%g\\n\", (double)v0);") != null);
+}
+
+test "emits phi assignments on the selected predecessor edge" {
+    var builder = try ir.Builder.init(std.testing.allocator, 8, 4, 4);
+    defer builder.deinit();
+    const entry = try builder.addBlock();
+    const condition = (try builder.emit(.constant, .boolean, &.{}, .{ .boolean = true }, .{ .start = 7, .end = 11 })).?;
+    const left_block = try builder.addBlock();
+    const left = (try builder.emit(.constant, .number, &.{}, .{ .number = 10 }, .{ .start = 12, .end = 14 })).?;
+    const right_block = try builder.addBlock();
+    const right = (try builder.emit(.constant, .number, &.{}, .{ .number = 20 }, .{ .start = 15, .end = 17 })).?;
+    const merge = try builder.addBlock();
+    const phi = (try builder.emit(.phi, .number, &.{ left, right }, .{ .phi = .{ .first_block = left_block, .second_block = right_block } }, .{ .start = 12, .end = 17 })).?;
+    try builder.terminate(.{ .ret = phi });
+    builder.blocks[entry].terminator = .{ .conditional = .{ .condition = condition, .then_block = left_block, .else_block = right_block } };
+    builder.blocks[left_block].terminator = .{ .branch = merge };
+    builder.blocks[right_block].terminator = .{ .branch = merge };
+    var function = try builder.finish(.{ .start = 0, .end = 6 }, .number);
+    defer function.deinit(std.testing.allocator);
+    const generated = try emitFunction(std.testing.allocator, "choose", function);
+    defer std.testing.allocator.free(generated);
+    try std.testing.expect(std.mem.indexOf(u8, generated, "double v3;") != null);
+    try std.testing.expect(std.mem.indexOf(u8, generated, "v3 = v1;") != null);
+    try std.testing.expect(std.mem.indexOf(u8, generated, "v3 = v2;") != null);
+    try std.testing.expect(std.mem.indexOf(u8, generated, "if (v0) {") != null);
 }

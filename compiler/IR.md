@@ -13,7 +13,7 @@ The current compiler pipeline is:
 2. Resolve local symbols, nested lexical scopes, function declarations, and supported call signatures.
 3. Lower supported expressions and statements into typed IR.
 4. Build explicit basic blocks for if/else and while control flow.
-5. Verify instruction types, SSA value ordering, branch targets, boolean conditions, returns, reachability, and cross-block dominance.
+5. Verify instruction types, SSA value ordering, branch targets, boolean conditions, returns, reachability, cross-block dominance, and edge-specific phi inputs.
 6. Fold literal numeric and boolean expressions.
 7. Simplify branches whose conditions are known boolean constants and remove unreachable CFG blocks.
 8. Remove unused pure computations while retaining observable stores and calls.
@@ -22,7 +22,9 @@ The current compiler pipeline is:
 
 ## IR model
 
-- Function-local SSA-style ValueIds and explicit primitive types: void, number, string, boolean.
+- Function-local SSA ValueIds and explicit primitive types: void, number, string, boolean.
+- Two-input `phi` instructions at block entry, with each operand explicitly associated with one predecessor edge.
+- Phi values are materialized by assignments on predecessor edges in the C99 backend; this also supports loop-carried values when the loop header has exactly two predecessors.
 - Flat instruction and operand arrays.
 - Explicit basic blocks and terminators: branch, conditional, return, trap.
 - Source byte spans retained on instructions.
@@ -33,20 +35,22 @@ The current compiler pipeline is:
 
 The IR verifier checks:
 - contiguous block instruction ranges and terminated blocks;
-- operand ranges and definition-before-use;
+- operand ranges and definition-before-use, with edge-scoped forward references permitted only for phi operands;
+- phi placement at block entry, exact two-predecessor coverage, incoming-edge identity, operand type agreement, and dominance at each incoming predecessor;
 - contiguous, unique SSA result IDs;
 - opcode operand shapes and primitive type rules;
 - local storage and parameter instruction shape;
 - valid branch targets and boolean branch conditions;
 - return value type consistency.
 
-The control-flow verifier performs entry reachability and iterative dominator analysis. It rejects unreachable blocks and values used outside the blocks dominated by their definitions. Phi nodes are not implemented, so values from mutually exclusive branches cannot yet be merged.
+The control-flow verifier performs entry reachability and iterative dominator analysis. Ordinary values must be defined in their use block or a dominating block. Each phi operand is checked against its own incoming predecessor: its definition must be in that predecessor or dominate it. The current phi form supports exactly two distinct predecessor edges; blocks with more incoming edges need a future generalized phi representation.
 
 ## Optimization passes
 
 - Constant folding for numeric arithmetic, comparisons, equality, and boolean operators.
 - Constant branch simplification and unreachable basic-block pruning.
-- SSA-aware dead-code elimination with value renumbering.
+- SSA-aware dead-code elimination with value renumbering, including phi operand dependency propagation.
+- Phi-aware C99 edge lowering. CFG branch-pruning is conservatively skipped for functions containing phis until single-input phi collapse is implemented.
 - Side-effect preservation for local stores and calls.
 - Division by zero is not folded.
 
@@ -54,12 +58,12 @@ The compile pipeline runs these passes automatically and records folded constant
 
 ## Native backend and limitations
 
-The current backend emits C99 source for primitive values, parameters, local slots, arithmetic, comparisons (including string-content equality via `strcmp`), boolean operations, CFG labels and branches, returns, builtin print, and typed user-defined calls. It emits forward declarations for all module functions, enabling forward references and recursion. The native build driver compiles the AIL compiler with Zig 0.14.1 and invokes a host C99 compiler on the generated source.
+The current backend emits C99 source for primitive values, parameters, local slots, arithmetic, comparisons (including string-content equality via `strcmp`), boolean operations, CFG labels and branches, two-input phi edge assignments, returns, builtin print, and typed user-defined calls. It emits forward declarations for all module functions, enabling forward references and recursion. The native build driver compiles the AIL compiler with Zig 0.14.1 and invokes a host C99 compiler on the generated source.
 
 CI builds and runs Hello AIL, control-flow, primitive, string-equality, and user-function-call examples. Non-void functions must declare their return type for call-site typing; implicit return inference is not yet propagated across function boundaries. These tests establish a working experimental host-native slice, not a production-ready universal compiler.
 
 Not yet supported end to end:
-- phi nodes and branch-result merging;
+- generalized phi nodes for more than two predecessor edges and automatic phi construction from source-level mutable-variable dataflow;
 - complete return-path analysis and a finalized error model;
 - ownership/borrowing, aggregates, generics, modules, concurrency, and runtime libraries;
 - direct native machine-code generation without the C intermediary;
