@@ -47,7 +47,8 @@
 ## Phase 4 — IR, optimization, and backends
 - [x] Typed IR data model, bounded builder, explicit basic blocks and terminators, primitive verifier
 - [x] Lower supported literal/unary/binary expressions into verified single-block typed IR
-- [ ] Typed, control-flow-aware IR (identifier/call lowering, statement lowering, dominance and full CFG verification remain pending)
+- [x] CFG reachability and SSA dominance verifier
+- [ ] Typed, control-flow-aware IR (identifier/call lowering and statement lowering remain pending)
 - [ ] Ownership/effect metadata in IR
 - [x] Typed IR local constant folding for numeric and boolean expressions (verified pass; CFG simplification and dead-code elimination remain pending)
 - [ ] Native backend selection and executable example
