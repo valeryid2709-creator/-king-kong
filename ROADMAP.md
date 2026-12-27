@@ -58,7 +58,8 @@
 - [x] SSA-aware dead-code elimination with side-effect preservation and value renumbering
 - [x] First C99 source backend for verified primitive IR and CFG
 - [x] Compile pipeline emits C99 source for all lowered functions
-- [ ] Native executable driver/linker and runnable example
+- [x] Native executable build driver using Zig CLI plus a system C99 compiler
+- [x] Runnable Hello AIL example smoke test in CI
 - [ ] AArch64 build and device runtime tests
 - [ ] x86_64 build and runtime tests
 - [ ] ARMv7 feasibility decision
