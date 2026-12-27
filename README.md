@@ -16,17 +16,26 @@ Every push to the default branch rebuilds the package as a GitHub Actions artifa
 
 ## Current implementation
 
-An experimental Zig front end currently contains:
-- Lexer and source-range tokens.
-- Top-level function parser.
-- Pratt expression parser.
-- Statement parser for declarations, returns, blocks, `if/else`, and `while`.
-- Initial expression type checker.
-- Initial declaration/scope collector.
-- Integrated source-file front-end pipeline.
-- Byte-based source location mapping.
+The experimental Zig compiler now has a working path from a supported AIL source file to a native executable:
 
-This is **not** a complete executable language. Name resolution, complete type/semantic validation, IR, optimization, runtime, and code generation remain incomplete. The compiler CI workflow is the verification source; do not infer passing status from source code alone.
+- Lexer, top-level parser, Pratt expressions, statement parser, and front-end semantic checks.
+- Scoped symbol metadata, including parent-scope relationships.
+- Typed SSA-style IR with explicit basic blocks and terminators.
+- IR verification for operand/type rules, CFG reachability, and cross-block SSA dominance.
+- Source lowering for primitive expressions, parameters, local variables, returns, `if/else`, and `while`.
+- Optimizers: constant folding, constant-branch CFG pruning, and SSA-aware dead-code elimination.
+- C99 source backend for the implemented IR subset, including builtin `print`.
+- Zig command-line compiler and Python build driver.
+
+Build and run the examples from the repository root:
+
+`python tools/build_native.py examples/hello.ail -o hello`
+
+`./hello`
+
+The build requires Zig 0.14.1 and a host C99 compiler (`cc`, GCC, or Clang). CI builds and executes the Hello, control-flow, and primitive-type examples.
+
+AIL is **still experimental and incomplete**. User-defined function calls, assignments, phi nodes, a complete type system, ownership/effect analysis, and a direct native backend are not implemented. The current native build works by emitting C99 and invoking the host C compiler; it is not yet a Rust-equivalent compiler. The compiler CI workflow is the verification source; do not infer passing status from source code alone.
 
 ## Implementation split
 
