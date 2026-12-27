@@ -8,7 +8,7 @@ The front end is assembled in `frontend.zig`.
 2. `parser.parse` builds top-level function declarations with typed parameter ranges and optional return-type spans.
 3. For each successfully parsed function, the front end extracts its body token range and appends a synthetic EOF token.
 4. `statements.parse` builds a statement tree for the function body.
-5. `symbols.analyzeWithParameters` registers function parameters in the root lexical scope and resolves local variable references in source order.
+5. `symbols.analyzeWithSignature` registers typed parameters, resolves local variable references in source order, and checks known return expressions against the declared return type.
 6. `function_calls.validate` checks calls against declared top-level functions; `print` is recognized as a variadic built-in.
 
 ## Verified semantic behavior
@@ -29,6 +29,7 @@ The front end is assembled in `frontend.zig`.
 - Arithmetic requires numeric operands; relational operators require numbers; logical operators require booleans; equality requires matching known operand types.
 - `if` and `while` conditions must be boolean whenever their type can be inferred.
 - Function-call expressions still produce an unknown type in local symbol inference; call-result propagation and identifier-derived argument validation remain pending.
+- Annotated return expressions are checked against inferred local and expression types; missing return values are separately rejected by the function-signature pass.
 - The built-in `print` accepts any number of arguments.
 
 ## Result ownership and errors
@@ -43,9 +44,8 @@ The returned `Result` owns the lexer token array, parsed function module, and su
 ## Not implemented yet
 
 - Full call argument type validation, including local identifier type propagation.
-- Binding identifier expressions to symbol types.
-- Full return-path completeness and return-type checking against local symbol types.
+- Full return-path completeness, including proving every control-flow path returns a value.
 - Unified diagnostic aggregation using stable diagnostic codes.
 - IR generation, optimization, and executable backends.
 
-The standalone expression type checker is not yet fully integrated with symbol information. The signature pass performs conservative type checks for known expression forms; unknown identifier types are deferred rather than guessed.
+The expression type checker now resolves known local symbols for supported expression forms. Function-call results and some dynamic/unknown expressions remain deferred rather than guessed.
