@@ -195,7 +195,7 @@ pub fn inlineSmallFunctions(
             if (instruction.opcode == .call) {
                 const target = switch (instruction.payload) { .function => |id| id, else => std.math.maxInt(u32) };
                 if (@as(usize, target) < functions.len and @as(usize, target) < removable_functions.len and
-                    target != caller_index and removable_functions[target] and
+                    @as(usize, target) != caller_index and removable_functions[target] and
                     inlineable(functions[target], instruction.operand_count, instruction.result_type))
                 {
                     const added = functions[target].instructions.len - parameterCount(functions[target]);
