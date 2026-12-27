@@ -54,4 +54,5 @@ jobs:
           test "$(/tmp/ail-effects)" = "effect retained"
           python tools/build_native.py examples/function_calls.ail -o /tmp/ail-function-calls
           python -c "import subprocess; assert subprocess.check_output(['/tmp/ail-function-calls'], text=True) == 'sum 42\\nfunction calls work\\nfactorial 120\\n'"
-          python tools/build_native.py examples/interprocedural_constants.ail -o /tmp/ail-interprocedural-constants\n          test "$(/tmp/ail-interprocedural-constants)" = "constant result 42"\n
+          python tools/build_native.py examples/interprocedural_constants.ail -o /tmp/ail-interprocedural-constants
+          test "$(/tmp/ail-interprocedural-constants)" = "constant result 42"
