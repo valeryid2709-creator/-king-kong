@@ -40,7 +40,7 @@ The verifier currently checks:
 - branch targets exist;
 - return values match the function return type.
 
-The verifier does not yet prove CFG dominance, reachability, phi-node correctness, ownership transitions, effect legality, or source-AST equivalence. Forward uses are rejected. No lowering pass currently constructs IR from the front-end AST.
+The verifier does not yet prove CFG dominance, reachability, phi-node correctness, ownership transitions, effect legality, or source-AST equivalence. Forward uses are rejected. `ir_lower.zig` now lowers literal, unary, and supported binary expression ASTs into verified single-block IR functions. Identifier and call expressions are explicitly rejected until symbol/function IDs are connected. Statement and multi-block CFG lowering are not implemented.
 
 ## Opcode families
 
