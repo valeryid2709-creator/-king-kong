@@ -35,8 +35,8 @@ Correctness and safety invariants outrank both. Never infer token savings from c
 Gradual syntax with static checking was selected. Inferred local types are allowed when unambiguous. Public interfaces should carry explicit signatures. Incompatible operations must be rejected before execution. Exact numeric types, conversions, generics, nullability, and inference boundaries remain unresolved.
 
 ## 5. Compiler pipeline
-SOURCE -> LEX -> PARSE -> RESOLVE -> TYPECHECK -> OWNERSHIP_CHECK -> VALIDATE -> TYPED_IR -> OPTIMIZE -> TARGET_BACKEND
-The IR is independent of surface syntax and exposes explicit types, ownership, effects, control flow, and source mappings. Every stage exposes structured output. No stage silently changes program meaning.
+SOURCE -> LEX -> PARSE -> RESOLVE -> TYPECHECK -> OWNERSHIP_CHECK -> VALIDATE -> TYPED_IR -> VERIFY_IR -> OPTIMIZE -> TARGET_BACKEND
+The IR is independent of surface syntax and exposes explicit primitive types, SSA-style values, basic blocks, terminators, and source mappings. A bounded builder, primitive type/CFG verifier, and first local constant-folding pass are implemented; source lowering, dominance, ownership/effect metadata, and executable backends remain pending. Every stage exposes structured output. No stage silently changes program meaning.
 
 ## 6. Memory and runtime direction
 The design baseline is Rust-inspired static ownership with compiler-inferred borrow regions, explicit cloning, deterministic destruction, and no default garbage collector. Copy values are copied; owned non-Copy values move; immutable borrows may alias; mutable borrows are exclusive. Ambiguous ownership is rejected rather than guessed. This design is documented in OPTIMIZATION_ARCHITECTURE.txt and is not implemented yet.
