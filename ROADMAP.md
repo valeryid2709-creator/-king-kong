@@ -54,6 +54,7 @@
 - [ ] Typed, control-flow-aware IR (calls, phi nodes, and whole-module function references remain pending)
 - [ ] Ownership/effect metadata in IR
 - [x] Typed IR local constant folding for numeric and boolean expressions
+- [x] Compile pipeline automatically runs constant folding and SSA dead-code elimination
 - [x] SSA-aware dead-code elimination with side-effect preservation and value renumbering
 - [ ] Native backend selection and executable example
 - [ ] AArch64 build and device runtime tests
