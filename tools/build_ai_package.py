@@ -1,3 +1,4 @@
+import json
 from hashlib import sha256
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
@@ -8,6 +9,7 @@ FILES = [
     ("AI_BOOT.txt", "package/AI_BOOT.txt"),
     ("START_HERE.txt", "package/START_HERE.txt"),
     ("LANGUAGE_SPEC.txt", "docs/CORE_SPEC.md"),
+    ("OPTIMIZATION_ARCHITECTURE.txt", "docs/OPTIMIZATION_ARCHITECTURE.md"),
     ("SYNTAX_DRAFT.txt", "docs/SYNTAX_DRAFT.md"),
     ("AI_RULES.txt", "AI_RULES.md"),
     ("ROADMAP.txt", "ROADMAP.md"),
@@ -26,6 +28,47 @@ FILES = [
     ("COMPILER/COMPILER_BUILD.txt", "package/COMPILER_BUILD.txt"),
 ]
 
+ROLE = {
+    "AI_BOOT.txt": ("bootstrap", 0, []),
+    "START_HERE.txt": ("package_protocol", 1, ["AI_BOOT.txt", "INDEX.json"]),
+    "LANGUAGE_SPEC.txt": ("language_specification", 2, []),
+    "OPTIMIZATION_ARCHITECTURE.txt": ("compiler_and_ai_architecture", 2, ["LANGUAGE_SPEC.txt"]),
+    "SYNTAX_DRAFT.txt": ("provisional_syntax", 3, ["LANGUAGE_SPEC.txt"]),
+    "AI_RULES.txt": ("agent_protocol", 2, ["AI_BOOT.txt"]),
+    "ROADMAP.txt": ("implementation_roadmap", 5, []),
+    "FRONTEND_STATUS.txt": ("implementation_status", 3, []),
+    "DIAGNOSTICS.txt": ("diagnostic_contract", 3, []),
+    "EXAMPLES/hello.ail": ("example", 4, ["SYNTAX_DRAFT.txt", "FRONTEND_STATUS.txt"]),
+    "COMPILER/lexer.zig": ("compiler_source", 6, []),
+    "COMPILER/parser.zig": ("compiler_source", 6, ["COMPILER/lexer.zig"]),
+    "COMPILER/expression.zig": ("compiler_source", 6, ["COMPILER/lexer.zig"]),
+    "COMPILER/statements.zig": ("compiler_source", 6, ["COMPILER/lexer.zig"]),
+    "COMPILER/symbols.zig": ("compiler_source", 6, ["COMPILER/lexer.zig", "COMPILER/statements.zig"]),
+    "COMPILER/typecheck.zig": ("compiler_source", 6, ["COMPILER/lexer.zig", "COMPILER/expression.zig"]),
+    "COMPILER/diagnostic.zig": ("compiler_source", 6, ["COMPILER/lexer.zig"]),
+    "COMPILER/function_calls.zig": ("compiler_source", 6, ["COMPILER/lexer.zig", "COMPILER/parser.zig", "COMPILER/expression.zig", "COMPILER/statements.zig"]),
+    "COMPILER/frontend.zig": ("compiler_source", 6, ["COMPILER/lexer.zig", "COMPILER/parser.zig", "COMPILER/statements.zig", "COMPILER/symbols.zig", "COMPILER/function_calls.zig"]),
+    "COMPILER/COMPILER_BUILD.txt": ("build_and_validation_guide", 3, ["FRONTEND_STATUS.txt"]),
+}
+
+def make_index():
+    entries = []
+    for archive_name, _ in FILES:
+        role, priority, dependencies = ROLE[archive_name]
+        entries.append({
+            "id": archive_name.lower().replace("/", ".").replace(".", "_"),
+            "path": archive_name,
+            "role": role,
+            "load_priority": priority,
+            "dependencies": dependencies,
+        })
+    return {
+        "schema": "ail.ai-package-index.v1",
+        "index_policy": "load_bootstrap_then_retrieve_task_relevant_files_and_dependencies",
+        "paths_are_stable_ids": True,
+        "entries": entries,
+    }
+
 def main():
     payloads = []
     for archive_name, source_name in FILES:
@@ -33,6 +76,9 @@ def main():
         if not source.is_file():
             raise SystemExit(f"Required package input missing: {source_name}")
         payloads.append((archive_name, source.read_bytes()))
+
+    index_data = (json.dumps(make_index(), ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
+    payloads.insert(1, ("INDEX.json", index_data))
 
     manifest = [
         "AIL_PACKAGE_MANIFEST_V1",
@@ -53,7 +99,7 @@ def main():
             info.external_attr = 0o100644 << 16
             archive.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
     print(f"Created {OUT.relative_to(ROOT)} ({OUT.stat().st_size} bytes)")
-    print(f"Packaged {len(payloads)} files with SHA-256 manifest")
+    print(f"Packaged {len(payloads)} files with deterministic index and SHA-256 manifest")
 
 if __name__ == "__main__":
     main()
