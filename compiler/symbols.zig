@@ -454,3 +454,16 @@ test "accepts a boolean expression as a loop condition" {
     defer result.deinit(std.testing.allocator);
     try std.testing.expect(result.error_kind == null);
 }
+
+
+test "accepts a boolean literal as a while condition" {
+    const source = "{ while true { work() } }";
+    const l = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(l.tokens);
+    var tree = try statements.parse(std.testing.allocator, source, l.tokens);
+    defer tree.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(?statements.ParseError, null), tree.parse_error);
+    var result = try analyze(std.testing.allocator, source, l.tokens, tree);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expect(result.error_kind == null);
+}
