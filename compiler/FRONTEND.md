@@ -24,8 +24,10 @@ The front end is assembled in `frontend.zig`.
 - Calls to undeclared functions are rejected.
 - Calls with incorrect argument counts are rejected.
 - Known argument types are checked for literals, numeric/boolean operators, and calls with declared return types; known mismatches are rejected.
-- Primitive literal initializers infer `number`, `string`, or `boolean`; explicit local annotations are checked against known literal types.
-- Full expression-based local inference and identifier-derived argument type propagation remain unresolved, so unknown inferred types are not yet rejected.
+- Local initializers infer primitive types from literals, identifiers, unary expressions, and supported binary expressions.
+- Explicit local annotations are checked against the inferred type when it is known.
+- Arithmetic requires numeric operands; relational operators require numbers; logical operators require booleans; equality requires matching known operand types.
+- Function-call expressions still produce an unknown type in local symbol inference; call-result propagation and identifier-derived argument validation remain pending.
 - The built-in `print` accepts any number of arguments.
 
 ## Result ownership and errors
