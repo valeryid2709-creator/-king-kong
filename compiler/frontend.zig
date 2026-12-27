@@ -99,6 +99,8 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
                 body_tokens,
                 tree,
                 lexed.tokens[function.parameter_token_start..function.parameter_token_end],
+                function.return_type_start,
+                function.return_type_end,
             );
             defer semantic.deinit(allocator);
             if (semantic.error_kind) |semantic_error| {
@@ -225,8 +227,8 @@ test "rejects a return value with the wrong annotated type" {
     const source = "fn value() -> number { return \"wrong\" }";
     var result = try analyze(std.testing.allocator, source);
     defer result.deinit(std.testing.allocator);
-    try std.testing.expectEqual(function_calls.ErrorKind.wrong_return_type, result.call_error.?);
-    try std.testing.expectEqual(@as(usize, std.mem.indexOf(u8, source, "\"wrong\"").?), result.call_error_offset);
+    try std.testing.expectEqual(symbols.ErrorKind.type_mismatch, result.semantic_error.?);
+    try std.testing.expectEqual(@as(usize, std.mem.indexOf(u8, source, "\"wrong\"").?), result.semantic_error_offset);
 }
 
 test "rejects an empty return in a function with an annotated result" {
