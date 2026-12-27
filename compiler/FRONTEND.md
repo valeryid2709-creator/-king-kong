@@ -36,11 +36,11 @@ The returned `Result` owns the lexer token array, parsed function module, and su
 
 ## Not implemented yet
 
-- Function existence, duplicate function names, call argument counts, and call argument types.
+- Call argument type validation.
 - Type-checking local initializers against annotations.
 - Binding identifier expressions to symbol types.
 - Return type and control-flow validation.
 - Unified diagnostic aggregation using stable diagnostic codes.
 - IR generation, optimization, and executable backends.
 
-The standalone expression type checker exists, but it is not yet integrated with symbol information or this front-end pipeline.
+The standalone expression type checker exists, but it is not yet integrated with symbol information or this front-end pipeline. Function-call validation currently checks names and arity, not argument types.
