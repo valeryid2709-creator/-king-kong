@@ -54,7 +54,7 @@
 - [ ] Typed, control-flow-aware IR (calls, phi nodes, and whole-module function references remain pending)
 - [ ] Ownership/effect metadata in IR
 - [x] Typed IR local constant folding for numeric and boolean expressions
-- [x] Compile pipeline automatically runs constant folding and SSA dead-code elimination
+- [x] Compile pipeline automatically runs constant folding, constant-branch CFG pruning, and SSA dead-code elimination
 - [x] SSA-aware dead-code elimination with side-effect preservation and value renumbering
 - [x] First C99 source backend for verified primitive IR and CFG
 - [x] Compile pipeline emits C99 source for all lowered functions
