@@ -23,6 +23,8 @@ The front end is assembled in `frontend.zig`.
 - Function-call targets are skipped by local variable resolution and checked by the function-signature pass.
 - Calls to undeclared functions are rejected.
 - Calls with incorrect argument counts are rejected.
+- Known argument types are checked for literals, numeric/boolean operators, and calls with declared return types; known mismatches are rejected.
+- Identifier-derived argument types and full local-variable type propagation remain unresolved, so unknown inferred types are not yet rejected.
 - The built-in `print` accepts any number of arguments.
 
 ## Result ownership and errors
@@ -36,7 +38,7 @@ The returned `Result` owns the lexer token array, parsed function module, and su
 
 ## Not implemented yet
 
-- Call argument type validation.
+- Full call argument type validation, including local identifier type propagation.
 - Type-checking local initializers against annotations.
 - Binding identifier expressions to symbol types.
 - Return type and control-flow validation.
