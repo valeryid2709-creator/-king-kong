@@ -208,7 +208,7 @@ test "accepts declared function calls and builtin print" {
     var module = try parser.parse(std.testing.allocator, source, lexed.tokens);
     defer module.deinit(std.testing.allocator);
 
-    const Body = struct { function_index: usize, tree: statements.Tree };
+    const Body = struct { function_index: usize, tree: statements.Tree, resolved_symbols: []symbols.Symbol = &.{} };
     var bodies = std.ArrayList(Body).init(std.testing.allocator);
     defer {
         for (bodies.items) |*body| body.tree.deinit(std.testing.allocator);
@@ -247,7 +247,7 @@ test "rejects calls to undeclared functions" {
     body_tokens[len] = .{ .kind = .eof, .start = lexed.tokens[close].end, .end = lexed.tokens[close].end };
     var tree = try statements.parse(std.testing.allocator, source, body_tokens);
     defer tree.deinit(std.testing.allocator);
-    const Body = struct { function_index: usize, tree: statements.Tree };
+    const Body = struct { function_index: usize, tree: statements.Tree, resolved_symbols: []symbols.Symbol = &.{} };
     const bodies = [_]Body{.{ .function_index = 0, .tree = tree }};
     const result = try validate(Body, std.testing.allocator, source, lexed.tokens, module, &bodies);
     try std.testing.expectEqual(ErrorKind.unknown_function, result.error_kind.?);
@@ -271,7 +271,7 @@ test "rejects wrong function argument count" {
     body_tokens[len] = .{ .kind = .eof, .start = lexed.tokens[close].end, .end = lexed.tokens[close].end };
     var tree = try statements.parse(std.testing.allocator, source, body_tokens);
     defer tree.deinit(std.testing.allocator);
-    const Body = struct { function_index: usize, tree: statements.Tree };
+    const Body = struct { function_index: usize, tree: statements.Tree, resolved_symbols: []symbols.Symbol = &.{} };
     const bodies = [_]Body{.{ .function_index = 1, .tree = tree }};
     const result = try validate(Body, std.testing.allocator, source, lexed.tokens, module, &bodies);
     try std.testing.expectEqual(ErrorKind.wrong_argument_count, result.error_kind.?);
@@ -284,7 +284,7 @@ test "rejects a known argument type mismatch" {
     defer std.testing.allocator.free(lexed.tokens);
     var module = try parser.parse(std.testing.allocator, source, lexed.tokens);
     defer module.deinit(std.testing.allocator);
-    const Body = struct { function_index: usize, tree: statements.Tree };
+    const Body = struct { function_index: usize, tree: statements.Tree, resolved_symbols: []symbols.Symbol = &.{} };
     var bodies = std.ArrayList(Body).init(std.testing.allocator);
     defer {
         for (bodies.items) |*body| body.tree.deinit(std.testing.allocator);
@@ -312,7 +312,7 @@ test "accepts matching literal and arithmetic argument types" {
     defer std.testing.allocator.free(lexed.tokens);
     var module = try parser.parse(std.testing.allocator, source, lexed.tokens);
     defer module.deinit(std.testing.allocator);
-    const Body = struct { function_index: usize, tree: statements.Tree };
+    const Body = struct { function_index: usize, tree: statements.Tree, resolved_symbols: []symbols.Symbol = &.{} };
     var bodies = std.ArrayList(Body).init(std.testing.allocator);
     defer {
         for (bodies.items) |*body| body.tree.deinit(std.testing.allocator);
