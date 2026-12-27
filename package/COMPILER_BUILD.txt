@@ -24,6 +24,7 @@ SOURCE_DEPENDENCIES
 - ir_lower.zig: lowers supported expressions and straight-line function bodies into verified single-block typed IR. Parameters become explicit inputs; lexical local loads/stores use resolved symbol IDs. Calls and branch/loop statements remain unsupported.
 - ir_verify.zig: verifies CFG reachability and SSA dominance; values defined on only one branch cannot be used after a merge.
 - ir_dce.zig: removes dead pure instructions, preserves stores/calls, compacts operands, and renumbers SSA values.
+- compile.zig: end-to-end source pipeline from front-end analysis to per-function verified IR; rejects unsupported constructs instead of claiming success.
 
 VALIDATION
 From a directory containing the extracted COMPILER folder, run each module test with Zig 0.14.1:
@@ -41,6 +42,7 @@ zig test COMPILER/ir_opt.zig
 zig test COMPILER/ir_lower.zig
 zig test COMPILER/ir_verify.zig
 zig test COMPILER/ir_dce.zig
+zig test COMPILER/compile.zig
 
 For a complete repository checkout, GitHub Actions is the authoritative integration check. Do not claim tests passed unless results are available.
 
