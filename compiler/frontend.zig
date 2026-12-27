@@ -8,6 +8,7 @@ const function_calls = @import("function_calls.zig");
 pub const FunctionBody = struct {
     function_index: usize,
     tree: statements.Tree,
+    resolved_symbols: []symbols.Symbol,
 };
 
 pub const Result = struct {
@@ -25,7 +26,7 @@ pub const Result = struct {
     call_error_offset: usize = 0,
 
     pub fn deinit(self: *Result, allocator: std.mem.Allocator) void {
-        for (self.bodies) |*body| body.tree.deinit(allocator);
+        for (self.bodies) |*body| { body.tree.deinit(allocator); allocator.free(body.resolved_symbols); }
         allocator.free(self.bodies);
         self.module.deinit(allocator);
         allocator.free(self.lexed.tokens);
@@ -119,7 +120,8 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
                     .semantic_error_offset = error_offset,
                 };
             }
-            try bodies.append(.{ .function_index = function_index, .tree = tree });
+            const resolved_symbols = try allocator.dupe(symbols.Symbol, semantic.symbols);
+            try bodies.append(.{ .function_index = function_index, .tree = tree, .resolved_symbols = resolved_symbols });
         }
     }
 
