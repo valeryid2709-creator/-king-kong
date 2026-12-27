@@ -404,3 +404,31 @@ test "rejects a return value with a mismatched function type" {
     defer function.deinit(std.testing.allocator);
     try std.testing.expectEqual(VerifyError.invalid_return, verify(function).?);
 }
+
+
+test "accepts typed arithmetic and local storage instructions" {
+    var builder = try Builder.init(std.testing.allocator, 8, 8, 1);
+    defer builder.deinit();
+    _ = try builder.addBlock();
+    const left = (try builder.emit(.constant, .number, &.{}, .{ .number = 4 }, .{ .start = 0, .end = 1 })).?;
+    const right = (try builder.emit(.constant, .number, &.{}, .{ .number = 5 }, .{ .start = 4, .end = 5 })).?;
+    const sum = (try builder.emit(.add, .number, &.{ left, right }, .none, .{ .start = 0, .end = 5 })).?;
+    try builder.emit(.local_store, .number, &.{sum}, .{ .local = 0 }, .{ .start = 0, .end = 5 });
+    try builder.terminate(.{ .ret = null });
+    var function = try builder.finish(.{ .start = 0, .end = 2 }, .void);
+    defer function.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(?VerifyError, null), verify(function));
+}
+
+test "rejects arithmetic with a string operand" {
+    var builder = try Builder.init(std.testing.allocator, 5, 4, 1);
+    defer builder.deinit();
+    _ = try builder.addBlock();
+    const number = (try builder.emit(.constant, .number, &.{}, .{ .number = 1 }, .{ .start = 0, .end = 1 })).?;
+    const string = (try builder.emit(.constant, .string, &.{}, .{ .source_span = .{ .start = 2, .end = 5 } }, .{ .start = 2, .end = 5 })).?;
+    _ = try builder.emit(.add, .number, &.{ number, string }, .none, .{ .start = 0, .end = 5 });
+    try builder.terminate(.{ .ret = null });
+    var function = try builder.finish(.{ .start = 0, .end = 2 }, .void);
+    defer function.deinit(std.testing.allocator);
+    try std.testing.expectEqual(VerifyError.type_mismatch, verify(function).?);
+}
