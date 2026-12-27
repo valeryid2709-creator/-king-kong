@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import pathlib
 import subprocess
 import tempfile
@@ -28,7 +29,7 @@ def main() -> int:
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="ail-build-") as temp_dir:
         temp = pathlib.Path(temp_dir)
-        ailc = temp / ("ailc.exe" if pathlib.os.name == "nt" else "ailc")
+        ailc = temp / ("ailc.exe" if os.name == "nt" else "ailc")
         generated_c = temp / "program.c"
 
         subprocess.run(
