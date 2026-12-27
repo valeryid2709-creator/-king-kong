@@ -277,3 +277,14 @@ test "accepts a local variable with a matching inferred type as an argument" {
     try std.testing.expect(result.call_error == null);
     try std.testing.expect(result.semantic_error == null);
 }
+
+
+test "uses the nearest preceding local declaration for argument inference" {
+    const source =
+        "fn take(value: number) {}\n" ++
+        "fn main() { let item = \"outer\"\n { let item = 7\n take(item) } }";
+    var result = try analyze(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expect(result.semantic_error == null);
+    try std.testing.expect(result.call_error == null);
+}
