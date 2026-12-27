@@ -354,7 +354,8 @@ pub fn lowerFunction(
 
     const instruction_capacity = std.math.add(usize, try std.math.mul(usize, tokens.len, 6), 8) catch return error.IrTooLarge;
     const operand_capacity = std.math.add(usize, try std.math.mul(usize, tokens.len, 12), 8) catch return error.IrTooLarge;
-    const builder = try ir.Builder.init(allocator, instruction_capacity, operand_capacity, 1);
+    const block_capacity = std.math.add(usize, try std.math.mul(usize, tree.nodes.len, 2), 1) catch return error.IrTooLarge;
+    const builder = try ir.Builder.init(allocator, instruction_capacity, operand_capacity, block_capacity);
     var lowerer = Lowerer{ .allocator = allocator, .source = source, .builder = builder, .symbols = resolved_symbols, .scope_parents = scope_parents };
     defer lowerer.builder.deinit();
     _ = try lowerer.builder.addBlock();
