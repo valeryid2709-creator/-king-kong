@@ -23,6 +23,7 @@ SOURCE_DEPENDENCIES
 - ir_opt.zig: first deterministic constant-folding pass for numeric, boolean, comparison, and logical operations; division by zero is deliberately not folded.
 - ir_lower.zig: lowers supported literal/unary/binary expression ASTs into verified single-block typed IR. Identifier and call lowering await symbol/function ID integration.
 - ir_verify.zig: verifies CFG reachability and SSA dominance; values defined on only one branch cannot be used after a merge.
+- ir_dce.zig: removes dead pure instructions, preserves stores/calls, compacts operands, and renumbers SSA values.
 
 VALIDATION
 From a directory containing the extracted COMPILER folder, run each module test with Zig 0.14.1:
@@ -39,6 +40,7 @@ zig test COMPILER/ir.zig
 zig test COMPILER/ir_opt.zig
 zig test COMPILER/ir_lower.zig
 zig test COMPILER/ir_verify.zig
+zig test COMPILER/ir_dce.zig
 
 For a complete repository checkout, GitHub Actions is the authoritative integration check. Do not claim tests passed unless results are available.
 
