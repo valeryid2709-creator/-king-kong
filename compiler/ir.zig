@@ -107,6 +107,7 @@ pub const VerifyError = enum {
     invalid_branch_target,
     invalid_return,
     invalid_condition,
+    invalid_source_span,
 };
 
 fn valueTypeBefore(function: Function, value: ValueId, before_instruction: usize) ?Type {
@@ -127,6 +128,7 @@ fn operandType(function: Function, instruction: Instruction, operand_index: usiz
 }
 
 fn verifyInstruction(function: Function, instruction: Instruction, index: usize) ?VerifyError {
+    if (instruction.source.start > instruction.source.end) return .invalid_source_span;
     if (instruction.operand_start > function.operands.len or
         instruction.operand_count > function.operands.len - instruction.operand_start)
         return .invalid_operand_range;
@@ -151,8 +153,8 @@ fn verifyInstruction(function: Function, instruction: Instruction, index: usize)
         .constant => {
             if (instruction.operand_count != 0) return .invalid_operand_count;
             const valid = switch (instruction.result_type) {
-                .number => std.meta.activeTag(instruction.payload) == .number or std.meta.activeTag(instruction.payload) == .source_span,
-                .string => std.meta.activeTag(instruction.payload) == .source_span,
+                .number => std.meta.activeTag(instruction.payload) == .number or (std.meta.activeTag(instruction.payload) == .source_span and instruction.payload.source_span.start <= instruction.payload.source_span.end),
+                .string => std.meta.activeTag(instruction.payload) == .source_span and instruction.payload.source_span.start <= instruction.payload.source_span.end,
                 .boolean => std.meta.activeTag(instruction.payload) == .boolean,
                 .void => false,
             };
@@ -436,4 +438,28 @@ test "rejects arithmetic with a string operand" {
     var function = try builder.finish(.{ .start = 0, .end = 2 }, .void);
     defer function.deinit(std.testing.allocator);
     try std.testing.expectEqual(VerifyError.type_mismatch, verify(function).?);
+}
+
+test "rejects a branch to a nonexistent block" {
+    var builder = try Builder.init(std.testing.allocator, 1, 0, 1);
+    defer builder.deinit();
+    _ = try builder.addBlock();
+    try builder.terminate(.{ .branch = 7 });
+    var function = try builder.finish(.{ .start = 0, .end = 0 }, .void);
+    defer function.deinit(std.testing.allocator);
+    try std.testing.expectEqual(VerifyError.invalid_branch_target, verify(function).?);
+}
+
+test "rejects a value used before its definition" {
+    var builder = try Builder.init(std.testing.allocator, 2, 2, 1);
+    defer builder.deinit();
+    _ = try builder.addBlock();
+    // Deliberately corrupt the operand table after emitting a valid constant.
+    const value = (try builder.emit(.constant, .number, &.{}, .{ .number = 1 }, .{ .start = 0, .end = 1 })).?;
+    _ = try builder.emit(.discard, .void, &.{value}, .none, .{ .start = 0, .end = 1 });
+    try builder.terminate(.{ .ret = null });
+    var function = try builder.finish(.{ .start = 0, .end = 2 }, .void);
+    defer function.deinit(std.testing.allocator);
+    function.operands[0] = 9;
+    try std.testing.expectEqual(VerifyError.use_before_definition, verify(function).?);
 }
