@@ -28,7 +28,7 @@
 - [ ] Integrate type checking with local symbols and annotations
 - [x] Duplicate top-level function name validation
 - [x] Function existence and argument-count validation
-- [ ] Function argument type validation
+- [ ] Complete function argument type validation (partial literal/operator/annotated-call checking now implemented)
 - [ ] Return type and control-flow validation
 - [ ] Ownership and borrow checker
 - [x] Negative tests for duplicate names, unknown functions, and wrong argument counts
