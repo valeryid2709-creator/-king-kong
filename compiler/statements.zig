@@ -167,6 +167,35 @@ fn wordAt(source: []const u8, token: lexer.Token, value: []const u8) bool {
     return token.kind == .keyword and std.mem.eql(u8, source[token.start..token.end], value);
 }
 
+
+fn statementAlwaysReturns(tree: Tree, node_id: usize) bool {
+    const node = tree.nodes[node_id];
+    switch (node.kind) {
+        .return_stmt => return true,
+        .block => {
+            var child = node.first_child;
+            while (child) |id| {
+                if (statementAlwaysReturns(tree, id)) return true;
+                child = tree.nodes[id].next_sibling;
+            }
+            return false;
+        },
+        .if_stmt => {
+            if (node.child_count != 2) return false;
+            const first = node.first_child orelse return false;
+            const second = tree.nodes[first].next_sibling orelse return false;
+            return statementAlwaysReturns(tree, first) and statementAlwaysReturns(tree, second);
+        },
+        else => return false,
+    }
+}
+
+/// Returns true only when every path through this block reaches a return.
+/// Loops are deliberately not considered guaranteed to execute.
+pub fn alwaysReturns(tree: Tree, root_id: usize) bool {
+    return statementAlwaysReturns(tree, root_id);
+}
+
 pub fn parse(allocator: std.mem.Allocator, source: []const u8, tokens: []const lexer.Token) !Tree {
     if (tokens.len == 0) return .{ .nodes = try allocator.alloc(Node, 0), .root = null, .parse_error = .expected_statement, .error_offset = 0 };
     var p = Parser{ .source = source, .tokens = tokens, .nodes = try allocator.alloc(Node, tokens.len) };
