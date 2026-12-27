@@ -82,7 +82,11 @@ pub fn eliminateDeadCode(function: *ir.Function, allocator: std.mem.Allocator) !
 
     const new_instructions = try allocator.alloc(ir.Instruction, function.instructions.len - removed);
     errdefer allocator.free(new_instructions);
-    const new_operands = try allocator.alloc(ir.ValueId, function.operands.len);
+    var kept_operand_count: usize = 0;
+    for (function.instructions, 0..) |instruction, index| {
+        if (live_instructions[index]) kept_operand_count += instruction.operand_count;
+    }
+    const new_operands = try allocator.alloc(ir.ValueId, kept_operand_count);
     errdefer allocator.free(new_operands);
     const new_blocks = try allocator.dupe(ir.BasicBlock, function.blocks);
     errdefer allocator.free(new_blocks);
@@ -139,17 +143,13 @@ pub fn eliminateDeadCode(function: *ir.Function, allocator: std.mem.Allocator) !
         }
     }
 
-    const compact_instructions = try allocator.realloc(new_instructions, instruction_count);
-    errdefer new_instructions = compact_instructions;
-    const compact_operands = try allocator.realloc(new_operands, operand_count);
-    errdefer new_operands = compact_operands;
 
     allocator.free(function.instructions);
     allocator.free(function.operands);
     allocator.free(function.blocks);
     allocator.free(value_map);
-    function.instructions = compact_instructions;
-    function.operands = compact_operands;
+    function.instructions = new_instructions;
+    function.operands = new_operands;
     function.blocks = new_blocks;
     function.value_count = next_value;
 
