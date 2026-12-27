@@ -46,3 +46,4 @@ FUNCTION_CALLS
 - The backend emits module prototypes, so forward references and recursion work.
 - Call arguments are checked against declared primitive parameter types.
 - Use EXAMPLES/function_calls.ail as the executable reference.
+\nINLINING\n- Small pure single-block functions may be inlined into single-block callers.\n- The pass remaps SSA values and local slots and refuses CFG, Phi, nested-call, recursive, effectful, or oversized callees.\n- Inlining is a conservative optimization, not a promise that every call disappears.\n
