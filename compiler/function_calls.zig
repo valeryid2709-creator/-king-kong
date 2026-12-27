@@ -177,6 +177,6 @@ test "rejects wrong function argument count" {
     defer tree.deinit(std.testing.allocator);
     const Body = struct { function_index: usize, tree: statements.Tree };
     const bodies = [_]Body{.{ .function_index = 1, .tree = tree }};
-    const result = try validate(std.testing.allocator, source, lexed.tokens, module, &bodies);
+    const result = try validate(Body, std.testing.allocator, source, lexed.tokens, module, &bodies);
     try std.testing.expectEqual(ErrorKind.wrong_argument_count, result.error_kind.?);
 }
