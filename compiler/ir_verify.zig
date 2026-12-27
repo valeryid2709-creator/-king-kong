@@ -135,11 +135,12 @@ pub fn verifyControlFlow(function: ir.Function, allocator: std.mem.Allocator) !?
 }
 
 test "accepts values defined in the entry block and used in dominated blocks" {
-    var builder = try ir.Builder.init(std.testing.allocator, 4, 0, 3);
+    var builder = try ir.Builder.init(std.testing.allocator, 4, 1, 3);
     defer builder.deinit();
     const entry = try builder.addBlock();
     const condition = (try builder.emit(.constant, .boolean, &.{}, .{ .boolean = true }, .{ .start = 0, .end = 4 })).?;
     const yes = try builder.addBlock();
+    _ = try builder.emit(.discard, .void, &.{condition}, .none, .{ .start = 0, .end = 4 });
     try builder.terminate(.{ .ret = null });
     const no = try builder.addBlock();
     try builder.terminate(.{ .ret = null });
