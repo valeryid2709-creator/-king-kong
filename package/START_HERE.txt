@@ -16,6 +16,7 @@ BOOT_SEQUENCE
 9. Read examples only as syntax examples, not proof of full language support.
 10. Read COMPILER/COMPILER_BUILD.txt for source layout and validation commands.
 11. Consult ROADMAP.txt when planning implementation work.
+12. For native builds, use TOOLS/build_native.py with Zig 0.14.1 and a host C99 compiler.
 
 GENERATION_PROTOCOL
 - Generate AIL only; never silently substitute another language.
