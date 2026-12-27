@@ -253,7 +253,7 @@ test "rejects wrong function argument count" {
 
 
 test "rejects a known argument type mismatch" {
-    const source = "fn take(value: number) {}\\nfn main() { take(\"wrong\") }";
+    const source = "fn take(value: number) {}\nfn main() { take(\"wrong\") }";
     const lexed = try lexer.tokenize(std.testing.allocator, source);
     defer std.testing.allocator.free(lexed.tokens);
     var module = try parser.parse(std.testing.allocator, source, lexed.tokens);
@@ -281,7 +281,7 @@ test "rejects a known argument type mismatch" {
 }
 
 test "accepts matching literal and arithmetic argument types" {
-    const source = "fn take(value: number) {}\\nfn main() { take(1 + 2) }";
+    const source = "fn take(value: number) {}\nfn main() { take(1 + 2) }";
     const lexed = try lexer.tokenize(std.testing.allocator, source);
     defer std.testing.allocator.free(lexed.tokens);
     var module = try parser.parse(std.testing.allocator, source, lexed.tokens);
