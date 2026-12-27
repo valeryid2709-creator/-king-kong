@@ -7,7 +7,7 @@ const Constant = union(enum) {
 };
 
 fn constantAt(values: []const ?Constant, id: ir.ValueId) ?Constant {
-    if (id >= values.len) return null;
+    if (@as(usize, id) >= values.len) return null;
     return values[id];
 }
 
@@ -62,7 +62,7 @@ fn evaluate(
             .parameter => {
                 if (result_id == null or parameter_index >= arguments.len) return null;
                 const local = switch (instruction.payload) { .local => |id| id, else => return null };
-                if (local >= locals.len) return null;
+                if (@as(usize, local) >= locals.len) return null;
                 const arg = arguments[parameter_index];
                 if ((instruction.result_type == .number and arg != .number) or
                     (instruction.result_type == .boolean and arg != .boolean)) return null;
@@ -72,7 +72,7 @@ fn evaluate(
             },
             .local_store => {
                 const local = switch (instruction.payload) { .local => |id| id, else => return null };
-                if (local >= locals.len or instruction.operand_count != 1) return null;
+                if (@as(usize, local) >= locals.len or instruction.operand_count != 1) return null;
                 locals[local] = constantAt(values, function.operands[instruction.operand_start]) orelse return null;
             },
             .local_load => {
@@ -179,7 +179,7 @@ pub fn propagateConstants(
                 .function => |id| id,
                 else => continue,
             };
-            if (target >= functions.len or target >= removable_functions.len or !removable_functions[target]) continue;
+            if (@as(usize, target) >= functions.len or @as(usize, target) >= removable_functions.len or !removable_functions[target]) continue;
             const args = try allocator.alloc(Constant, instruction.operand_count);
             defer allocator.free(args);
             var all_known = true;
