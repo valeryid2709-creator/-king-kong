@@ -58,7 +58,7 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
 
     var bodies = std.ArrayList(FunctionBody).init(allocator);
     errdefer {
-        for (bodies.items) |*body| body.tree.deinit(allocator);
+        for (bodies.items) |*body| { body.tree.deinit(allocator); allocator.free(body.resolved_symbols); }
         bodies.deinit();
     }
 
@@ -255,4 +255,25 @@ test "accepts a return expression matching an inferred local type" {
     defer result.deinit(std.testing.allocator);
     try std.testing.expect(result.semantic_error == null);
     try std.testing.expect(result.call_error == null);
+}
+
+
+test "rejects a local variable with the wrong type passed to a function" {
+    const source =
+        "fn take(value: number) {}\n" ++
+        "fn main() { let label = \"wrong\"\n take(label) }";
+    var result = try analyze(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(function_calls.ErrorKind.wrong_argument_type, result.call_error.?);
+    try std.testing.expectEqual(@as(usize, std.mem.indexOf(u8, source, "label)").?), result.call_error_offset);
+}
+
+test "accepts a local variable with a matching inferred type as an argument" {
+    const source =
+        "fn take(value: number) {}\n" ++
+        "fn main() { let amount = 12\n take(amount) }";
+    var result = try analyze(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expect(result.call_error == null);
+    try std.testing.expect(result.semantic_error == null);
 }
