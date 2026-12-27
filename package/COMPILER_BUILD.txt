@@ -65,3 +65,6 @@ LIMITS
 - The backend emits C99; the host C compiler performs native code generation and linking. There is no direct machine-code backend or validated ARM cross-compiler/device path.
 - No production runtime, complete error model, or complete return-path analysis exists.
 - Syntax in a draft does not imply compiler support.
+
+
+User-defined calls are supported end to end for primitive parameter and return types. The module backend emits forward declarations and validates call signatures. Non-void functions should declare their return type explicitly. Run `python tools/build_native.py examples/function_calls.ail -o /tmp/ail-function-calls` to test calls, forward references, and recursion.

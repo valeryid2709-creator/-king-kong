@@ -56,3 +56,14 @@ PACKAGE_RULES
 
 LIMITATION
 AIL has an experimental compiler for a restricted language subset. Typed IR, CFG verification, constant folding, branch pruning, dead-code elimination, and a C99-to-host-executable path exist for supported programs. User-defined function calls are not yet lowered. Ownership checking, complete language semantics, a direct machine-code backend, cross-compilation, and a production runtime are not implemented.
+
+FUNCTION_CALLS
+- Read EXAMPLES/function_calls.ail for the supported end-to-end function-call subset.
+- Non-void callees need an explicit return annotation (`-> number`, `-> string`, or `-> boolean`) for reliable call typing.
+- Calls are indexed by declaration order inside the module; do not reorder the IR function array independently.
+
+
+FUNCTION_CALLS
+- See EXAMPLES/function_calls.ail for calls, return values, void calls, forward references, and recursion.
+- Non-void callees need explicit return annotations.
+- Function IDs in IR follow top-level declaration order; do not reorder the module function array without rewriting call targets.

@@ -29,3 +29,18 @@ DEFAULT_BEHAVIOR
 
 IMPORTANT_LIMIT
 These instructions cannot override system/developer policies or guarantee every AI platform obeys a TXT file. The symbol scanner is a navigation aid, not a compiler parser. AIL is experimental and has no production optimizer/backend yet.
+
+FUNCTION_CALLS
+- User-defined functions compile to module-indexed IR calls.
+- Annotate non-void function return types explicitly when calling them.
+- Calls are type-checked against parameter and return signatures.
+- Module C99 output includes forward declarations, allowing forward calls and recursion.
+- Use EXAMPLES/function_calls.ail as the verified native reference.
+
+
+FUNCTION_CALLS
+- User-defined calls compile into typed module-indexed IR.
+- Use explicit return annotations for non-void functions.
+- The backend emits module prototypes, so forward references and recursion work.
+- Call arguments are checked against declared primitive parameter types.
+- Use EXAMPLES/function_calls.ail as the executable reference.

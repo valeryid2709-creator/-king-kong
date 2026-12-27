@@ -1,7 +1,7 @@
 # Typed IR and native compilation status
 
 STATUS=EXPERIMENTAL_END_TO_END_SLICE
-VERSION=0.2
+VERSION=0.3
 PIPELINE=SOURCE_TO_TYPED_IR_TO_OPTIMIZED_CFG_TO_C99
 NATIVE_BUILD=ZIG_COMPILER_PLUS_SYSTEM_C99_COMPILER
 
@@ -27,7 +27,7 @@ The current compiler pipeline is:
 - Explicit basic blocks and terminators: branch, conditional, return, trap.
 - Source byte spans retained on instructions.
 - Local storage and parameters represented as explicit IR instructions.
-- Calls represented in IR; only builtin print is currently lowered and emitted by the backend.
+- Calls represented in IR with module function indices; builtin print and user-defined calls are lowered, verified against module signatures, and emitted by the C99 backend.
 
 ## Verification
 
@@ -54,12 +54,11 @@ The compile pipeline runs these passes automatically and records folded constant
 
 ## Native backend and limitations
 
-The current backend emits C99 source for primitive values, parameters, local slots, arithmetic, comparisons (including string-content equality via `strcmp`), boolean operations, CFG labels and branches, returns, and builtin print. The native build driver compiles the AIL compiler with Zig 0.14.1 and invokes a host C99 compiler on the generated source.
+The current backend emits C99 source for primitive values, parameters, local slots, arithmetic, comparisons (including string-content equality via `strcmp`), boolean operations, CFG labels and branches, returns, builtin print, and typed user-defined calls. It emits forward declarations for all module functions, enabling forward references and recursion. The native build driver compiles the AIL compiler with Zig 0.14.1 and invokes a host C99 compiler on the generated source.
 
-CI builds and runs both the Hello AIL example and a control-flow example. These tests establish a working experimental host-native slice, not a production-ready universal compiler.
+CI builds and runs Hello AIL, control-flow, primitive, string-equality, and user-function-call examples. Non-void functions must declare their return type for call-site typing; implicit return inference is not yet propagated across function boundaries. These tests establish a working experimental host-native slice, not a production-ready universal compiler.
 
 Not yet supported end to end:
-- user-defined function calls and whole-module call graph lowering;
 - phi nodes and branch-result merging;
 - complete return-path analysis and a finalized error model;
 - ownership/borrowing, aggregates, generics, modules, concurrency, and runtime libraries;

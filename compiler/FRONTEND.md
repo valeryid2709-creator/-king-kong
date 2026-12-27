@@ -47,3 +47,18 @@ NATIVE_PATH=AIL_TO_TYPED_IR_TO_OPTIMIZED_CFG_TO_C99_TO_HOST_CC
 ## Newline rule
 
 In the current statement parser, a newline ends an expression at parenthesis depth zero. Newlines inside parentheses do not end the expression. This is an intentional v0 grammar constraint; do not describe newlines as universally insignificant.
+
+
+## User-defined function calls
+
+The compiler now lowers user-defined calls into module-indexed typed IR. Supported call sites include:
+- calls used as local initializers;
+- calls nested inside arithmetic and other supported expressions;
+- calls nested as arguments to other calls;
+- non-void calls in return expressions;
+- void calls as expression statements;
+- forward references and recursion.
+
+Argument counts and known primitive argument types are checked against function declarations. Non-void callees need an explicit return annotation so callers have a stable return type. The C99 backend emits module-wide prototypes before function bodies and validates call argument/result signatures again during code generation.
+
+This remains a restricted primitive function system: no overloads, closures, function values, indirect calls, variadic user functions, or cross-module imports.

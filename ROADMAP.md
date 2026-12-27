@@ -23,13 +23,14 @@
 ## Phase 2 — Static semantics
 - [x] Lexical symbol table and nested scope resolution
 - [x] Function parameter binding
+- [x] End-to-end user-defined calls with typed arguments, return values, void statements, forward references, and native execution
 - [x] Duplicate local declaration checks
 - [x] Unknown local identifier checks
 - [x] Standalone expression type inference/checking
-- [ ] Complete type checking with local symbols and annotations (primitive types now propagate through literals, identifiers, unary and supported binary expressions)
+- [ ] Complete type checking with local symbols and annotations (primitive expressions and user-function argument/return signatures are checked; broader inference remains)
 - [x] Duplicate top-level function name validation
 - [x] Function existence and argument-count validation
-- [ ] Complete function argument type validation (literal/operator/call-result and resolved local-variable checks now implemented; unknown expressions remain)
+- [x] Function argument type validation for supported primitive calls (literal/operator/call-result and resolved local-variable checks)
 - [ ] Complete return/control-flow validation (annotated return-expression mismatches (including local variables) and missing return values are now checked; path completeness remains pending)
 - [ ] Ownership and borrow checker
 - [x] Negative tests for duplicate names, unknown functions, and wrong argument counts
@@ -59,7 +60,7 @@
 - [x] Lower straight-line functions with typed parameters, scoped local loads/stores, expression statements, and returns
 - [x] CFG reachability and SSA dominance verifier
 - [x] Lower if/else and while statements into explicit CFG blocks and loop backedges
-- [x] Typed, control-flow-aware IR with explicit if/else and while CFG (calls, phi nodes, and whole-module function references remain pending)
+- [x] Typed, control-flow-aware IR with explicit if/else and while CFG plus module-indexed user function calls (phi nodes remain pending)
 - [ ] Ownership/effect metadata in IR
 - [x] Typed IR local constant folding for numeric and boolean expressions
 - [x] Compile pipeline automatically runs constant folding, constant-branch CFG pruning, and SSA dead-code elimination

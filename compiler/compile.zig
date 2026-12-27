@@ -45,6 +45,57 @@ fn expectedType(source: []const u8, declaration: anytype) ?ir.Type {
     return null;
 }
 
+fn parseTypeName(source: []const u8, start: usize, end: usize) ?ir.Type {
+    const name = source[start..end];
+    if (std.mem.eql(u8, name, "number")) return .number;
+    if (std.mem.eql(u8, name, "string")) return .string;
+    if (std.mem.eql(u8, name, "boolean")) return .boolean;
+    return null;
+}
+
+fn buildFunctionSignatures(
+    allocator: std.mem.Allocator,
+    source: []const u8,
+    tokens: []const lexer.Token,
+    declarations: []const @import("parser.zig").FunctionDecl,
+) !struct { signatures: []ir_lower.FunctionSignature, parameters: [][]ir.Type } {
+    const signatures = try allocator.alloc(ir_lower.FunctionSignature, declarations.len);
+    errdefer allocator.free(signatures);
+    const parameters = try allocator.alloc([]ir.Type, declarations.len);
+    errdefer allocator.free(parameters);
+    for (declarations, 0..) |declaration, index| {
+        var count: usize = 0;
+        var cursor = declaration.parameter_token_start;
+        while (cursor < declaration.parameter_token_end) : (cursor += 1) {
+            if (tokens[cursor].kind == .comma) count += 1;
+        }
+        if (declaration.parameter_token_start < declaration.parameter_token_end) count += 1;
+        const types = try allocator.alloc(ir.Type, count);
+        errdefer allocator.free(types);
+        var parameter_index: usize = 0;
+        cursor = declaration.parameter_token_start;
+        while (cursor < declaration.parameter_token_end) {
+            if (cursor + 2 >= declaration.parameter_token_end) return error.InvalidFunctionSignature;
+            const parsed_type = parseTypeName(source, tokens[cursor + 2].start, tokens[cursor + 2].end) orelse return error.UnsupportedType;
+            types[parameter_index] = parsed_type;
+            parameter_index += 1;
+            cursor += 3;
+            if (cursor < declaration.parameter_token_end and tokens[cursor].kind == .comma) cursor += 1;
+        }
+        parameters[index] = types;
+        const return_type = if (declaration.return_type_start) |start|
+            parseTypeName(source, start, declaration.return_type_end.?) orelse return error.UnsupportedType
+        else
+            ir.Type.void;
+        signatures[index] = .{
+            .name = .{ .start = declaration.name_start, .end = declaration.name_end },
+            .return_type = return_type,
+            .parameter_types = types,
+        };
+    }
+    return .{ .signatures = signatures, .parameters = parameters };
+}
+
 /// Runs the front end and lowers every accepted function into verified typed
 /// IR. A partial module is never reported as successful: on a lowering error,
 /// already lowered functions are released and the result identifies the
@@ -75,6 +126,13 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         };
     }
 
+    const signature_data = try buildFunctionSignatures(allocator, source, analyzed.lexed.tokens, analyzed.module.functions);
+    defer {
+        for (signature_data.parameters) |types| allocator.free(types);
+        allocator.free(signature_data.parameters);
+        allocator.free(signature_data.signatures);
+    }
+
     var lowered_functions = std.ArrayList(ir.Function).init(allocator);
     errdefer {
         for (lowered_functions.items) |*function| function.deinit(allocator);
@@ -95,7 +153,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         const end_offset = analyzed.lexed.tokens[close].end;
         body_tokens[body_token_count] = .{ .kind = .eof, .start = end_offset, .end = end_offset };
 
-        var function = ir_lower.lowerFunction(
+        var function = ir_lower.lowerFunctionWithSignatures(
             allocator,
             source,
             body_tokens,
@@ -104,6 +162,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
             body.scope_parents,
             .{ .start = declaration.name_start, .end = declaration.name_end },
             expectedType(source, declaration),
+            signature_data.signatures,
         ) catch |err| {
             if (err == error.OutOfMemory or err == error.IrTooLarge) return err;
             for (lowered_functions.items) |*completed| completed.deinit(allocator);
@@ -125,15 +184,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         try lowered_functions.append(function);
     }
 
-    var c_buffer = std.ArrayList(u8).init(allocator);
-    defer c_buffer.deinit();
-    for (lowered_functions.items) |function| {
-        const generated = try c_backend.emitFunction(allocator, source, function);
-        defer allocator.free(generated);
-        try c_buffer.appendSlice(generated);
-        try c_buffer.append('\n');
-    }
-    const owned_c_source = try c_buffer.toOwnedSlice();
+    const owned_c_source = try c_backend.emitModule(allocator, source, lowered_functions.items);
     errdefer allocator.free(owned_c_source);
     const owned_functions = try lowered_functions.toOwnedSlice();
     return .{
@@ -206,4 +257,66 @@ test "optimizes constant if branches before native source generation" {
     try std.testing.expectEqual(@as(usize, 1), result.removed_blocks);
     try std.testing.expect(std.mem.indexOf(u8, result.c_source, "yes") != null);
     try std.testing.expect(std.mem.indexOf(u8, result.c_source, "no") == null);
+}
+
+test "lowers user-defined calls with typed arguments and return values" {
+    const source =
+        "fn add(a: number, b: number) -> number { return a + b }\n" ++
+        "fn main() { let total = add(2, 3)\n print(total) }";
+    var result = try compileSource(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(Status.success, result.status);
+    try std.testing.expectEqual(@as(usize, 2), result.functions.len);
+    var found_user_call = false;
+    for (result.functions[1].instructions) |instruction| {
+        if (instruction.opcode == .call and instruction.payload.function == 0) {
+            found_user_call = true;
+            try std.testing.expectEqual(ir.Type.number, instruction.result_type);
+            try std.testing.expectEqual(@as(usize, 2), instruction.operand_count);
+        }
+    }
+    try std.testing.expect(found_user_call);
+    try std.testing.expect(std.mem.indexOf(u8, result.c_source, "double ail_fn_add(double arg0, double arg1);") != null);
+    try std.testing.expect(std.mem.indexOf(u8, result.c_source, "double v") != null);
+    try std.testing.expect(std.mem.indexOf(u8, result.c_source, "ail_fn_add(v") != null);
+}
+
+test "lowers void user-defined calls as statements" {
+    const source =
+        "fn announce(value: string) { print(value) }\n" ++
+        "fn main() { announce(\"ready\") }";
+    var result = try compileSource(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(Status.success, result.status);
+    var found_void_call = false;
+    for (result.functions[1].instructions) |instruction| {
+        if (instruction.opcode == .call and instruction.payload.function == 0) {
+            found_void_call = true;
+            try std.testing.expectEqual(ir.Type.void, instruction.result_type);
+            try std.testing.expectEqual(@as(?ir.ValueId, null), instruction.result);
+        }
+    }
+    try std.testing.expect(found_void_call);
+}
+
+test "supports forward references between functions" {
+    const source =
+        "fn main() { print(double_value(4)) }\n" ++
+        "fn double_value(value: number) -> number { return value * 2 }";
+    var result = try compileSource(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(Status.success, result.status);
+    try std.testing.expect(std.mem.indexOf(u8, result.c_source, "double ail_fn_double_value(double arg0);") != null);
+    try std.testing.expect(std.mem.indexOf(u8, result.c_source, "ail_fn_double_value(v") != null);
+}
+
+test "supports recursive user-defined calls" {
+    const source =
+        "fn factorial(value: number) -> number { if value <= 1 { return 1 } else { return value * factorial(value - 1) } }\n" ++
+        "fn main() { print(factorial(5)) }";
+    var result = try compileSource(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(Status.success, result.status);
+    try std.testing.expect(std.mem.indexOf(u8, result.c_source, "ail_fn_factorial(v") != null);
+    try std.testing.expect(std.mem.indexOf(u8, result.c_source, "double ail_fn_factorial(double arg0);") != null);
 }

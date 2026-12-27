@@ -99,10 +99,18 @@ fn binaryOperator(opcode: ir.Opcode) ?[]const u8 {
     };
 }
 
+fn countParameters(function: ir.Function) usize {
+    var count: usize = 0;
+    for (function.instructions) |instruction| {
+        if (instruction.opcode == .parameter) count += 1;
+    }
+    return count;
+}
+
 /// Emits one verified IR function as C99 source. The backend is intentionally
 /// conservative: it supports primitive values, local slots, CFG branches,
 /// returns, and the builtin print call. User-defined calls are rejected.
-pub fn emitFunction(allocator: std.mem.Allocator, source: []const u8, function: ir.Function) ![]u8 {
+fn emitFunctionInternal(allocator: std.mem.Allocator, source: []const u8, function: ir.Function, module_functions: []const ir.Function) ![]u8 {
     if (ir.verify(function) != null) return error.InvalidIr;
     if (try ir_verify.verifyControlFlow(function, allocator) != null) return error.InvalidIr;
     if (function.name.start >= function.name.end or function.name.end > source.len) return error.InvalidSourceSpan;
@@ -244,36 +252,61 @@ pub fn emitFunction(allocator: std.mem.Allocator, source: []const u8, function: 
                         .function => |id| id,
                         else => return error.InvalidCallTarget,
                     };
-                    if (function_id != builtin_print_id) return error.UnsupportedCall;
-                    if (instruction.operand_count == 0) {
-                        try append(&buffer, "    printf(\"\\n\");\n");
-                    } else {
-                        try append(&buffer, "    printf(\"");
-                        for (0..instruction.operand_count) |argument_index| {
-                            if (argument_index != 0) try append(&buffer, " ");
-                            const argument = function.operands[instruction.operand_start + argument_index];
-                            const argument_type = valueType(function, argument) orelse return error.InvalidOperand;
-                            try append(&buffer, switch (argument_type) {
-                                .number => "%g",
-                                .string => "%s",
-                                .boolean => "%d",
-                                .void => return error.InvalidOperand,
-                            });
-                        }
-                        try append(&buffer, "\\n\", ");
-                        for (0..instruction.operand_count) |argument_index| {
-                            if (argument_index != 0) try append(&buffer, ", ");
-                            const argument = function.operands[instruction.operand_start + argument_index];
-                            const argument_type = valueType(function, argument) orelse return error.InvalidOperand;
-                            if (argument_type == .boolean) {
-                                try appendFmt(&buffer, allocator, "(int)v{d}", .{argument});
-                            } else if (argument_type == .number) {
-                                try appendFmt(&buffer, allocator, "(double)v{d}", .{argument});
-                            } else {
-                                try appendFmt(&buffer, allocator, "v{d}", .{argument});
+                    if (function_id == builtin_print_id) {
+                        if (instruction.operand_count == 0) {
+                            try append(&buffer, "    printf(\"\\n\");\n");
+                        } else {
+                            try append(&buffer, "    printf(\"");
+                            for (0..instruction.operand_count) |argument_index| {
+                                if (argument_index != 0) try append(&buffer, " ");
+                                const argument = function.operands[instruction.operand_start + argument_index];
+                                const argument_type = valueType(function, argument) orelse return error.InvalidOperand;
+                                try append(&buffer, switch (argument_type) {
+                                    .number => "%g", .string => "%s", .boolean => "%d", .void => return error.InvalidOperand,
+                                });
                             }
+                            try append(&buffer, "\\n\", ");
+                            for (0..instruction.operand_count) |argument_index| {
+                                if (argument_index != 0) try append(&buffer, ", ");
+                                const argument = function.operands[instruction.operand_start + argument_index];
+                                const argument_type = valueType(function, argument) orelse return error.InvalidOperand;
+                                if (argument_type == .boolean) {
+                                    try appendFmt(&buffer, allocator, "(int)v{d}", .{argument});
+                                } else if (argument_type == .number) {
+                                    try appendFmt(&buffer, allocator, "(double)v{d}", .{argument});
+                                } else {
+                                    try appendFmt(&buffer, allocator, "v{d}", .{argument});
+                                }
+                            }
+                            try append(&buffer, ");\n");
                         }
-                        try append(&buffer, ");\n");
+                    } else {
+                        if (function_id >= module_functions.len) return error.InvalidCallTarget;
+                        const target = module_functions[function_id];
+                        if (target.name.start >= target.name.end or target.name.end > source.len or
+                            !validIdentifier(source[target.name.start..target.name.end]))
+                            return error.InvalidCallTarget;
+                        if (instruction.operand_count != countParameters(target) or instruction.result_type != target.return_type)
+                            return error.InvalidCallSignature;
+                        if (target.return_type != .void) {
+                            const result_id = result orelse return error.InvalidResult;
+                            try appendFmt(&buffer, allocator, "    {s} v{d} = ", .{ cType(instruction.result_type), result_id });
+                        } else {
+                            if (result != null) return error.InvalidResult;
+                            try append(&buffer, "    ");
+                        }
+                        try appendFmt(&buffer, allocator, "ail_fn_{s}(", .{source[target.name.start..target.name.end]});
+                        var parameter_index: usize = 0;
+                        for (target.instructions) |parameter_instruction| {
+                            if (parameter_instruction.opcode != .parameter) continue;
+                            const argument = function.operands[instruction.operand_start + parameter_index];
+                            const actual_type = valueType(function, argument) orelse return error.InvalidOperand;
+                            if (actual_type != parameter_instruction.result_type) return error.InvalidCallSignature;
+                            if (parameter_index != 0) try append(&buffer, ", ");
+                            try appendFmt(&buffer, allocator, "v{d}", .{argument});
+                            parameter_index += 1;
+                        }
+                        try append(&buffer, ");\\n");
                     }
                 },
                 .discard => {
@@ -297,6 +330,41 @@ pub fn emitFunction(allocator: std.mem.Allocator, source: []const u8, function: 
 
     try append(&buffer, "}\n");
     return buffer.toOwnedSlice();
+}
+
+/// Emits all functions with prototypes, enabling forward calls and recursion.
+pub fn emitModule(allocator: std.mem.Allocator, source: []const u8, functions: []const ir.Function) ![]u8 {
+    var buffer = Buffer.init(allocator);
+    errdefer buffer.deinit();
+    try append(&buffer, "#include <stdbool.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <math.h>\n\n");
+    for (functions) |function| {
+        if (function.name.start >= function.name.end or function.name.end > source.len or
+            !validIdentifier(source[function.name.start..function.name.end])) return error.InvalidFunctionName;
+        try appendFmt(&buffer, allocator, "{s} ail_fn_{s}(", .{ cType(function.return_type), source[function.name.start..function.name.end] });
+        const count = countParameters(function);
+        if (count == 0) try append(&buffer, "void") else {
+            var emitted: usize = 0;
+            for (function.instructions) |instruction| {
+                if (instruction.opcode != .parameter) continue;
+                if (emitted != 0) try append(&buffer, ", ");
+                try appendFmt(&buffer, allocator, "{s} arg{d}", .{ cType(instruction.result_type), emitted });
+                emitted += 1;
+            }
+        }
+        try append(&buffer, ");\n");
+    }
+    try append(&buffer, "\n");
+    for (functions) |function| {
+        const generated = try emitFunctionInternal(allocator, source, function, functions);
+        defer allocator.free(generated);
+        try append(&buffer, generated);
+        try append(&buffer, "\n");
+    }
+    return buffer.toOwnedSlice();
+}
+
+pub fn emitFunction(allocator: std.mem.Allocator, source: []const u8, function: ir.Function) ![]u8 {
+    return emitFunctionInternal(allocator, source, function, &.{});
 }
 
 test "emits a typed C function with a parameter and arithmetic" {

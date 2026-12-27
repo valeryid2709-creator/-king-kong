@@ -17,6 +17,12 @@ pub const LowerError = error{
 };
 
 const LoweredValue = struct { value: ir.ValueId, value_type: ir.Type };
+
+pub const FunctionSignature = struct {
+    name: ir.Span,
+    return_type: ir.Type,
+    parameter_types: []const ir.Type,
+};
 const BinaryOperation = struct { opcode: ir.Opcode, left: ir.Type, right: ir.Type, result: ir.Type };
 
 const Lowerer = struct {
@@ -26,6 +32,7 @@ const Lowerer = struct {
     symbols: []const symbol_table.Symbol = &.{},
     scope_parents: []const ?usize = &.{},
     scope_id: usize = 0,
+    function_signatures: []const FunctionSignature = &.{},
 
     fn emit(self: *Lowerer, opcode: ir.Opcode, result_type: ir.Type, operands: []const ir.ValueId, payload: ir.Payload, span: ir.Span) !ir.ValueId {
         return (try self.builder.emit(opcode, result_type, operands, payload, span)) orelse LowerError.InvalidIr;
@@ -74,7 +81,33 @@ const Lowerer = struct {
                 }
                 return LowerError.UnsupportedExpression;
             },
-            .call => return LowerError.UnsupportedExpression,
+            .call => {
+                const callee_id = node.left orelse return LowerError.InvalidExpression;
+                const callee = tree.nodes[callee_id];
+                if (callee.kind != .identifier) return LowerError.UnsupportedExpression;
+                var target: ?usize = null;
+                for (self.function_signatures, 0..) |signature, signature_index| {
+                    if (signature.name.end <= self.source.len and
+                        std.mem.eql(u8, self.source[signature.name.start..signature.name.end], self.source[callee.start..callee.end])) {
+                        target = signature_index;
+                        break;
+                    }
+                }
+                const target_index = target orelse return LowerError.UnsupportedExpression;
+                const signature = self.function_signatures[target_index];
+                if (node.argument_count != signature.parameter_types.len or signature.return_type == .void)
+                    return LowerError.TypeMismatch;
+                const args = try self.allocator.alloc(ir.ValueId, node.argument_count);
+                defer self.allocator.free(args);
+                const first = node.first_argument orelse 0;
+                for (0..node.argument_count) |argument_index| {
+                    const argument = try self.lowerNode(tree, tree.arguments[first + argument_index]);
+                    if (argument.value_type != signature.parameter_types[argument_index]) return LowerError.TypeMismatch;
+                    args[argument_index] = argument.value;
+                }
+                const result = try self.emit(.call, signature.return_type, args, .{ .function = @intCast(target_index) }, span);
+                return .{ .value = result, .value_type = signature.return_type };
+            },
             .unary => {
                 const child_id = node.left orelse return LowerError.InvalidExpression;
                 const child = try self.lowerNode(tree, child_id);
@@ -181,17 +214,40 @@ fn lowerExpressionStatement(
     if (root.kind == .call) {
         const callee_id = root.left orelse return LowerError.InvalidExpression;
         const callee = tree.nodes[callee_id];
-        if (callee.kind != .identifier or !std.mem.eql(u8, lowerer.source[callee.start..callee.end], "print"))
-            return LowerError.UnsupportedExpression;
+        if (callee.kind != .identifier) return LowerError.UnsupportedExpression;
+        const name = lowerer.source[callee.start..callee.end];
         const first = root.first_argument orelse 0;
+        var target_index: ?usize = null;
+        var target_return: ir.Type = .void;
+        var target_parameters: []const ir.Type = &.{};
+        if (!std.mem.eql(u8, name, "print")) {
+            for (lowerer.function_signatures, 0..) |signature, signature_index| {
+                if (std.mem.eql(u8, lowerer.source[signature.name.start..signature.name.end], name)) {
+                    target_index = signature_index;
+                    target_return = signature.return_type;
+                    target_parameters = signature.parameter_types;
+                    break;
+                }
+            }
+            if (target_index == null) return LowerError.UnsupportedExpression;
+            if (root.argument_count != target_parameters.len) return LowerError.TypeMismatch;
+        }
         const arguments = try lowerer.allocator.alloc(ir.ValueId, root.argument_count);
         defer lowerer.allocator.free(arguments);
         for (0..root.argument_count) |index| {
             const argument_node = tree.arguments[first + index];
             const value = try lowerer.lowerNode(tree, argument_node);
+            if (target_index != null and value.value_type != target_parameters[index]) return LowerError.TypeMismatch;
             arguments[index] = value.value;
         }
-        _ = try lowerer.builder.emit(.call, .void, arguments, .{ .function = std.math.maxInt(u32) }, source_span);
+        if (target_index) |function_id| {
+            const result = try lowerer.builder.emit(.call, target_return, arguments, .{ .function = @intCast(function_id) }, source_span);
+            if (result) |value| {
+                _ = try lowerer.builder.emit(.discard, .void, &.{value}, .none, source_span);
+            }
+        } else {
+            _ = try lowerer.builder.emit(.call, .void, arguments, .{ .function = std.math.maxInt(u32) }, source_span);
+        }
         return;
     }
     const value = try lowerer.lowerNode(tree, tree.root.?);
@@ -334,7 +390,7 @@ fn lowerWhileStatement(
 
 /// Lowers a complete function body into typed CFG IR. Parameters become
 /// explicit inputs; local declarations become scoped local stores/loads.
-pub fn lowerFunction(
+pub fn lowerFunctionWithSignatures(
     allocator: std.mem.Allocator,
     source: []const u8,
     tokens: []const lexer.Token,
@@ -343,6 +399,7 @@ pub fn lowerFunction(
     scope_parents: []const ?usize,
     function_name: ir.Span,
     expected_return_type: ?ir.Type,
+    function_signatures: []const FunctionSignature,
 ) !ir.Function {
     const root = tree.root orelse return LowerError.InvalidExpression;
     const scope_ids = try allocator.alloc(usize, tree.nodes.len);
@@ -356,7 +413,7 @@ pub fn lowerFunction(
     const operand_capacity = std.math.add(usize, try std.math.mul(usize, tokens.len, 12), 8) catch return error.IrTooLarge;
     const block_capacity = std.math.add(usize, try std.math.mul(usize, tree.nodes.len, 2), 1) catch return error.IrTooLarge;
     const builder = try ir.Builder.init(allocator, instruction_capacity, operand_capacity, block_capacity);
-    var lowerer = Lowerer{ .allocator = allocator, .source = source, .builder = builder, .symbols = resolved_symbols, .scope_parents = scope_parents };
+    var lowerer = Lowerer{ .allocator = allocator, .source = source, .builder = builder, .symbols = resolved_symbols, .scope_parents = scope_parents, .function_signatures = function_signatures };
     defer lowerer.builder.deinit();
     _ = try lowerer.builder.addBlock();
 
@@ -387,6 +444,24 @@ pub fn lowerFunction(
     if (ir.verify(function) != null) return LowerError.InvalidIr;
     if (try ir_verify.verifyControlFlow(function, allocator) != null) return LowerError.InvalidIr;
     return function;
+}
+
+
+/// Compatibility entry point for lowering a function without module-level calls.
+pub fn lowerFunction(
+    allocator: std.mem.Allocator,
+    source: []const u8,
+    tokens: []const lexer.Token,
+    tree: statements.Tree,
+    resolved_symbols: []const symbol_table.Symbol,
+    scope_parents: []const ?usize,
+    function_name: ir.Span,
+    expected_return_type: ?ir.Type,
+) !ir.Function {
+    return lowerFunctionWithSignatures(
+        allocator, source, tokens, tree, resolved_symbols, scope_parents,
+        function_name, expected_return_type, &.{},
+    );
 }
 
 /// Lowers one token-delimited expression into a verified single-block IR
