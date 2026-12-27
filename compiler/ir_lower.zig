@@ -486,7 +486,7 @@ test "lowers if else returns into reachable conditional CFG blocks" {
     var lowered = try lowerFunction(std.testing.allocator, source, body_tokens, analyzed.bodies[0].tree, analyzed.bodies[0].resolved_symbols, analyzed.bodies[0].scope_parents, .{ .start = decl.name_start, .end = decl.name_end }, .number);
     defer lowered.deinit(std.testing.allocator);
     try std.testing.expectEqual(@as(usize, 3), lowered.blocks.len);
-    try std.testing.expect(lowered.blocks[0].terminator == .conditional);
+    try std.testing.expect(std.meta.activeTag(lowered.blocks[0].terminator) == .conditional);
     try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(lowered));
     try std.testing.expectEqual(@as(?ir_verify.ControlFlowError, null), try ir_verify.verifyControlFlow(lowered, std.testing.allocator));
 }
@@ -508,7 +508,7 @@ test "lowers while loops with an explicit header backedge and exit" {
     var lowered = try lowerFunction(std.testing.allocator, source, body_tokens, analyzed.bodies[0].tree, analyzed.bodies[0].resolved_symbols, analyzed.bodies[0].scope_parents, .{ .start = decl.name_start, .end = decl.name_end }, .number);
     defer lowered.deinit(std.testing.allocator);
     try std.testing.expectEqual(@as(usize, 4), lowered.blocks.len);
-    try std.testing.expect(lowered.blocks[1].terminator == .conditional);
+    try std.testing.expect(std.meta.activeTag(lowered.blocks[1].terminator) == .conditional);
     try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(lowered));
     try std.testing.expectEqual(@as(?ir_verify.ControlFlowError, null), try ir_verify.verifyControlFlow(lowered, std.testing.allocator));
 }
