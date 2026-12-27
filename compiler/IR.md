@@ -1,0 +1,67 @@
+# Typed IR: current implementation contract
+
+STATUS=FOUNDATION_IMPLEMENTED
+VERSION=0.1
+SCOPE=IR_DATA_MODEL_BUILDER_AND_VERIFIER
+NOT_YET=SOURCE_LOWERING_OPTIMIZATION_BACKENDS_DOMINANCE_ANALYSIS
+
+## Purpose
+
+The typed intermediate representation (IR) is the compiler's syntax-independent boundary between semantic analysis and optimization/code generation. Surface AST nodes and source token indices must not become backend opcodes.
+
+## Data model
+
+- A function owns a flat instruction array, a flat operand array, and an ordered array of basic blocks.
+- Every produced value has a stable function-local SSA-style ValueId and one concrete primitive Type.
+- Each instruction records its opcode, optional result, result type, operand range, tagged payload, and original source byte span.
+- Basic blocks own contiguous instruction ranges and exactly one terminator.
+- Terminators are explicit: unconditional branch, conditional branch, return, or unreachable.
+- Conditional branches consume boolean values.
+- Function return type is checked against every return terminator.
+- Local storage and function calls are explicit operations. Local IDs and function indices are numeric references, not source-name strings.
+
+## Builder contract
+
+`Builder.init` allocates fixed capacities for instructions, operands, and blocks. Capacity exhaustion returns `IrCapacityExceeded`; it never silently drops data. Add a block before emitting instructions. Instructions are appended to the current block. A block can be terminated exactly once. `finish` transfers owned arrays into a Function; the caller must eventually call `Function.deinit`.
+
+The builder deliberately uses bounded preallocation rather than hidden growth. The future lowering pass can size capacities from AST/token counts and report a deterministic capacity error if its estimate is insufficient.
+
+## Verifier guarantees
+
+The verifier currently checks:
+- every instruction belongs to one contiguous block range;
+- every block has a terminator;
+- operand ranges are within the operand table;
+- every operand refers to an earlier defined value;
+- SSA result IDs are contiguous and unique;
+- arithmetic, comparison, logical, unary, and equality operations obey primitive type rules;
+- local loads/stores have the required payload and operand shape;
+- conditional branch targets exist and their condition is boolean;
+- branch targets exist;
+- return values match the function return type.
+
+The verifier does not yet prove CFG dominance, reachability, phi-node correctness, ownership transitions, effect legality, or source-AST equivalence. Forward uses are rejected. No lowering pass currently constructs IR from the front-end AST.
+
+## Opcode families
+
+- Constants: `constant`
+- Local storage: `local_load`, `local_store`
+- Unary: `negate`, `logical_not`
+- Numeric: `add`, `subtract`, `multiply`, `divide`
+- Comparisons: `less`, `less_equal`, `greater`, `greater_equal`, `equal`, `not_equal`
+- Boolean: `logical_and`, `logical_or`
+- Calls and expression disposal: `call`, `discard`
+
+Call arguments are represented by a contiguous range in the function operand table. A call's function payload is a module function index; signature validation remains a responsibility of semantic analysis and the future IR verifier integration.
+
+## Next implementation gates
+
+1. Add dominance and CFG reachability analysis.
+2. Lower parsed expressions into typed instructions using resolved symbol IDs.
+3. Lower blocks, if/else, loops, and returns into explicit CFG edges.
+4. Verify source-level return-path completeness against generated terminators.
+5. Add ownership/effect metadata and verifier rules.
+6. Implement correctness-preserving optimization passes.
+7. Feed verified IR into a real executable backend.
+
+A module is not considered IR-lowered until all accepted source functions have verified IR and every unsupported construct is rejected with a source diagnostic.
