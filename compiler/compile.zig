@@ -138,7 +138,7 @@ test "compiles a multi-function source file through verified typed IR" {
 }
 
 test "does not report success when an expression is not yet lowerable" {
-    const source = "fn main() { print(1) }";
+    const source = "fn main(flag: boolean) { if flag {} else if false {} }";
     var result = try compileSource(std.testing.allocator, source);
     defer result.deinit(std.testing.allocator);
     try std.testing.expectEqual(Status.lowering_error, result.status);
@@ -146,6 +146,18 @@ test "does not report success when an expression is not yet lowerable" {
     try std.testing.expectEqual(@as(usize, 0), result.functions.len);
 }
 
+
+test "lowers the builtin print call as a retained side effect" {
+    const source = "fn main() { print(1) }";
+    var result = try compileSource(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(Status.success, result.status);
+    var found_call = false;
+    for (result.functions[0].instructions) |instruction| {
+        if (instruction.opcode == .call and instruction.payload.function == std.math.maxInt(u32)) found_call = true;
+    }
+    try std.testing.expect(found_call);
+}
 
 test "runs constant folding and dead-code elimination in the compile pipeline" {
     const source = "fn compute() -> number { return 1 + 2 }";
