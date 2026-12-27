@@ -420,7 +420,7 @@ test "accepts typed arithmetic and local storage instructions" {
     const left = (try builder.emit(.constant, .number, &.{}, .{ .number = 4 }, .{ .start = 0, .end = 1 })).?;
     const right = (try builder.emit(.constant, .number, &.{}, .{ .number = 5 }, .{ .start = 4, .end = 5 })).?;
     const sum = (try builder.emit(.add, .number, &.{ left, right }, .none, .{ .start = 0, .end = 5 })).?;
-    try builder.emit(.local_store, .number, &.{sum}, .{ .local = 0 }, .{ .start = 0, .end = 5 });
+    _ = try builder.emit(.local_store, .number, &.{sum}, .{ .local = 0 }, .{ .start = 0, .end = 5 });
     try builder.terminate(.{ .ret = null });
     var function = try builder.finish(.{ .start = 0, .end = 2 }, .void);
     defer function.deinit(std.testing.allocator);
