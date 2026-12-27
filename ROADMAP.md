@@ -28,7 +28,7 @@
 - [ ] Complete type checking with local symbols and annotations (primitive types now propagate through literals, identifiers, unary and supported binary expressions)
 - [x] Duplicate top-level function name validation
 - [x] Function existence and argument-count validation
-- [ ] Complete function argument type validation (partial literal/operator/annotated-call checking now implemented)
+- [ ] Complete function argument type validation (literal/operator/call-result and resolved local-variable checks now implemented; unknown expressions remain)
 - [ ] Complete return/control-flow validation (annotated return-expression mismatches (including local variables) and missing return values are now checked; path completeness remains pending)
 - [ ] Ownership and borrow checker
 - [x] Negative tests for duplicate names, unknown functions, and wrong argument counts
