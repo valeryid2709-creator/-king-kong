@@ -161,7 +161,7 @@ pub fn inlineSmallFunctions(
             if (instruction.opcode != .call) continue;
             const target = switch (instruction.payload) { .function => |id| id, else => continue };
             if (@as(usize, target) >= functions.len or @as(usize, target) >= removable_functions.len or
-                target == caller_index or !removable_functions[target]) continue;
+                @as(usize, target) == caller_index or !removable_functions[target]) continue;
             const callee = functions[target];
             if (!inlineable(callee, instruction.operand_count, instruction.result_type)) continue;
             instruction_capacity += callee.instructions.len;
@@ -209,11 +209,11 @@ pub fn inlineSmallFunctions(
             }
         }
 
-        const new_terminator = switch (caller.blocks[0].terminator) {
-            .ret => |value| .{ .ret = if (value) |id| try mapped(caller_map, id) else null },
+        const mapped_return = switch (caller.blocks[0].terminator) {
+            .ret => |value| if (value) |id| try mapped(caller_map, id) else null,
             else => unreachable,
         };
-        try builder.terminate(new_terminator);
+        try builder.terminate(.{ .ret = mapped_return });
         var replacement = try builder.finish(caller.name, caller.return_type);
         if (ir.verify(replacement) != null) {
             replacement.deinit(allocator);
