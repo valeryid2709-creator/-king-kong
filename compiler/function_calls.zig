@@ -3,7 +3,6 @@ const lexer = @import("lexer.zig");
 const parser = @import("parser.zig");
 const expression = @import("expression.zig");
 const statements = @import("statements.zig");
-const frontend = @import("frontend_types.zig");
 
 pub const ErrorKind = enum {
     unknown_function,
@@ -40,12 +39,12 @@ fn functionIndex(source: []const u8, module: parser.Module, name_start: usize, n
 
 /// Validates calls against the module's top-level function declarations.
 /// "print" is the first built-in and accepts a variable number of arguments.
-pub fn validate(
+pub fn validate(comptime Body: type,
     allocator: std.mem.Allocator,
     source: []const u8,
     tokens: []const lexer.Token,
     module: parser.Module,
-    bodies: []const frontend.FunctionBody,
+    bodies: []const Body,
 ) !Result {
     for (bodies) |body| {
         const function = module.functions[body.function_index];
@@ -113,7 +112,8 @@ test "accepts declared function calls and builtin print" {
     var module = try parser.parse(std.testing.allocator, source, lexed.tokens);
     defer module.deinit(std.testing.allocator);
 
-    var bodies = std.ArrayList(frontend.FunctionBody).init(std.testing.allocator);
+    const Body = struct { function_index: usize, tree: statements.Tree };
+    var bodies = std.ArrayList(Body).init(std.testing.allocator);
     defer {
         for (bodies.items) |*body| body.tree.deinit(std.testing.allocator);
         bodies.deinit();
@@ -130,7 +130,7 @@ test "accepts declared function calls and builtin print" {
         try bodies.append(.{ .function_index = index, .tree = tree });
     }
 
-    const result = try validate(std.testing.allocator, source, lexed.tokens, module, bodies.items);
+    const result = try validate(Body, std.testing.allocator, source, lexed.tokens, module, bodies.items);
     try std.testing.expect(result.error_kind == null);
 }
 
@@ -151,8 +151,9 @@ test "rejects calls to undeclared functions" {
     body_tokens[len] = .{ .kind = .eof, .start = lexed.tokens[close].end, .end = lexed.tokens[close].end };
     var tree = try statements.parse(std.testing.allocator, source, body_tokens);
     defer tree.deinit(std.testing.allocator);
-    const bodies = [_]frontend.FunctionBody{.{ .function_index = 0, .tree = tree }};
-    const result = try validate(std.testing.allocator, source, lexed.tokens, module, &bodies);
+    const Body = struct { function_index: usize, tree: statements.Tree };
+    const bodies = [_]Body{.{ .function_index = 0, .tree = tree }};
+    const result = try validate(Body, std.testing.allocator, source, lexed.tokens, module, &bodies);
     try std.testing.expectEqual(ErrorKind.unknown_function, result.error_kind.?);
     try std.testing.expectEqual(@as(usize, std.mem.indexOf(u8, source, "launch").?), result.error_offset);
 }
@@ -174,7 +175,8 @@ test "rejects wrong function argument count" {
     body_tokens[len] = .{ .kind = .eof, .start = lexed.tokens[close].end, .end = lexed.tokens[close].end };
     var tree = try statements.parse(std.testing.allocator, source, body_tokens);
     defer tree.deinit(std.testing.allocator);
-    const bodies = [_]frontend.FunctionBody{.{ .function_index = 1, .tree = tree }};
+    const Body = struct { function_index: usize, tree: statements.Tree };
+    const bodies = [_]Body{.{ .function_index = 1, .tree = tree }};
     const result = try validate(std.testing.allocator, source, lexed.tokens, module, &bodies);
     try std.testing.expectEqual(ErrorKind.wrong_argument_count, result.error_kind.?);
 }
