@@ -91,7 +91,7 @@ fn inferNode(source: []const u8, parsed: expression.Expression, node_id: usize, 
             return .unknown;
         },
         .binary => {
-            const left = inferNode(source, parsed, node.left.?, module);
+            const left = inferNode(source, parsed, node.left.?, module, resolved_symbols);
             const right = inferNode(source, parsed, node.right.?, module, resolved_symbols);
             if (left != right or left == .unknown) return .unknown;
             return switch (node.token_kind) {
