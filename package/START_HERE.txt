@@ -67,4 +67,4 @@ FUNCTION_CALLS
 - See EXAMPLES/function_calls.ail for calls, return values, void calls, forward references, and recursion.\n- See EXAMPLES/interprocedural_constants.ail for constant evaluation across nested pure calls; only straight-line primitive callees with fully known arguments qualify.
 - Non-void callees need explicit return annotations.
 - Function IDs in IR follow top-level declaration order; do not reorder the module function array without rewriting call targets.
-\nINLINING\n- The optimizer can inline small pure single-block functions into single-block callers.\n- It remaps SSA values and local slots, and leaves recursive/effectful/CFG/nested-call targets intact.\n
+\nINLINING\n- The optimizer can inline small pure single-block functions into single-block callers.\n- It remaps SSA values and local slots, and leaves recursive/effectful/CFG/nested-call targets intact. Callees are capped at 16 IR instructions, with bounded caller growth.\n
