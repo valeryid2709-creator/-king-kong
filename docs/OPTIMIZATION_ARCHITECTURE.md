@@ -60,7 +60,9 @@ IR invariants:
 
 ## 5. Optimization pipeline
 
-The first typed-IR constant-folding pass now exists for numeric arithmetic, numeric comparisons, equality on known numeric/boolean constants, and boolean operators. It preserves value IDs and source spans, and deliberately leaves division by zero unchanged.
+Dead-code elimination marks return/branch inputs and side-effecting stores/calls as roots, traces dependencies backward, removes unused pure instructions, compacts operands, and renumbers surviving SSA values. It verifies the IR before and after the rewrite.
+
+The first typed-IR constant-folding pass and SSA-aware dead-code elimination now exist for numeric arithmetic, numeric comparisons, equality on known numeric/boolean constants, and boolean operators. It preserves value IDs and source spans, and deliberately leaves division by zero unchanged.
 Initial deterministic pass candidates:
 1. Constant folding and compile-time evaluation of pure expressions.
 2. Local value numbering and common-subexpression elimination.
