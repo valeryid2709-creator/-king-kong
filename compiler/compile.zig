@@ -8,6 +8,7 @@ const ir_dce = @import("ir_dce.zig");
 const ir_cfg_opt = @import("ir_cfg_opt.zig");
 const ir_effects = @import("ir_effects.zig");
 const ir_interproc = @import("ir_interproc.zig");
+const ir_inline = @import("ir_inline.zig");
 const c_backend = @import("c_backend.zig");
 
 pub const Status = enum {
@@ -27,6 +28,7 @@ pub const Compilation = struct {
     lower_error: ?anyerror = null,
     folded_constants: usize = 0,
     interprocedural_constants: usize = 0,
+    inlined_calls: usize = 0,
     removed_instructions: usize = 0,
     removed_blocks: usize = 0,
 
@@ -192,6 +194,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
     defer allocator.free(removable_functions);
     for (effect_summaries, 0..) |summary, index| removable_functions[index] = summary.removable;
     const interprocedural_constants = try ir_interproc.propagateConstants(lowered_functions.items, removable_functions, allocator);
+    const inlined_calls = try ir_inline.inlineSmallFunctions(lowered_functions.items, removable_functions, allocator);
     for (lowered_functions.items) |*function| {
         folded_constants += try ir_opt.foldConstants(function, allocator);
     }
@@ -209,6 +212,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         .status = .success,
         .folded_constants = folded_constants,
         .interprocedural_constants = interprocedural_constants,
+        .inlined_calls = inlined_calls,
         .removed_instructions = removed_instructions,
         .removed_blocks = removed_blocks,
     };
@@ -386,4 +390,18 @@ test "propagates constants through nested pure function calls" {
         if (instruction.opcode == .constant and instruction.result_type == .number and instruction.payload.number == 42) found_42 = true;
     }
     try std.testing.expect(found_42);
+}
+
+test "inlines small pure functions with runtime arguments in the compile pipeline" {
+    const source =
+        "fn twice(value: number) -> number { return value * 2 }\\n" ++
+        "fn main(input: number) -> number { return twice(input) }";
+    var result = try compileSource(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(Status.success, result.status);
+    try std.testing.expectEqual(@as(usize, 1), result.inlined_calls);
+    for (result.functions[1].instructions) |instruction| {
+        try std.testing.expect(instruction.opcode != .call);
+    }
+    try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(result.functions[1]));
 }
