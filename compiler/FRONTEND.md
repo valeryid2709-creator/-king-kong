@@ -12,6 +12,7 @@ The front end is assembled in `frontend.zig`.
 
 ## Verified semantic behavior
 
+- Duplicate top-level function names are rejected at the second declaration.
 - Function parameters are visible throughout the function body.
 - Local `let`/`const` declarations are registered in lexical scopes.
 - Duplicate declarations in the same scope are rejected.
@@ -25,7 +26,7 @@ The front end is assembled in `frontend.zig`.
 The returned `Result` owns the lexer token array, parsed function module, and successful statement trees. Call `deinit(allocator)` exactly once. The original source must remain alive while source ranges are used.
 
 - Lexing preserves invalid tokens and an invalid-token count; lexical errors are not yet normalized into the diagnostic schema.
-- Top-level syntax errors are exposed through `module.parse_error` and `module.error_offset`.
+- Top-level syntax and duplicate-function errors are exposed through `module.parse_error` and `module.error_offset`.
 - Body syntax errors are exposed through `body_error_function`, `body_parse_error`, and `body_error_offset`. The failing tree is discarded; earlier successful trees remain available.
 - Name-resolution errors are exposed through `semantic_error_function`, `semantic_error`, and `semantic_error_offset`. The failing tree is discarded; earlier successful trees remain available.
 
