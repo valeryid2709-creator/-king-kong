@@ -139,7 +139,7 @@ test "lowers arithmetic expression AST into typed IR" {
     defer function.deinit(std.testing.allocator);
     try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(function));
     try std.testing.expectEqual(@as(usize, 5), function.instructions.len);
-    try std.testing.expectEqual(ir.Opcode.multiply, function.instructions[2].opcode);
+    try std.testing.expectEqual(ir.Opcode.multiply, function.instructions[3].opcode);
     try std.testing.expectEqual(ir.Opcode.add, function.instructions[4].opcode);
 }
 
