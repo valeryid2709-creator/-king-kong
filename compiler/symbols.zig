@@ -20,12 +20,14 @@ pub const Symbol = struct {
 
 pub const Result = struct {
     symbols: []Symbol,
+    scope_parents: []?usize = &.{},
     error_kind: ?ErrorKind,
     error_offset: usize,
 
     pub fn deinit(self: *Result, allocator: std.mem.Allocator) void {
         allocator.free(self.symbols);
-        self.* = .{ .symbols = &.{}, .error_kind = null, .error_offset = 0 };
+        allocator.free(self.scope_parents);
+        self.* = .{ .symbols = &.{}, .scope_parents = &.{}, .error_kind = null, .error_offset = 0 };
     }
 };
 
@@ -299,8 +301,12 @@ pub fn analyzeWithSignature(
     if (a.error_kind == null) {
         if (tree.root) |root| try a.walkBlock(root, 0, null);
     }
+    const owned_symbols = try a.symbols.toOwnedSlice();
+    errdefer allocator.free(owned_symbols);
+    const owned_scope_parents = try a.scope_parents.toOwnedSlice();
     return .{
-        .symbols = try a.symbols.toOwnedSlice(),
+        .symbols = owned_symbols,
+        .scope_parents = owned_scope_parents,
         .error_kind = a.error_kind,
         .error_offset = a.error_offset,
     };
