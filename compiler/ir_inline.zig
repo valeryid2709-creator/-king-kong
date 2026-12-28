@@ -337,7 +337,6 @@ test "inlines a pure callee split across a linear two-block CFG" {
     const call = (try caller_builder.emit(.call, .number, &.{input}, .{ .function = 0 }, .{ .start = 0, .end = 4 })).?;
     try caller_builder.terminate(.{ .ret = call });
     var caller = try caller_builder.finish(.{ .start = 0, .end = 4 }, .number);
-    defer caller.deinit(std.testing.allocator);
 
     var module = [_]ir.Function{ callee, caller };
     const removable = [_]bool{ true, false };
