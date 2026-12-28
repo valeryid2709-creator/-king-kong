@@ -30,6 +30,7 @@ pub const Compilation = struct {
     folded_constants: usize = 0,
     interprocedural_constants: usize = 0,
     inlined_calls: usize = 0,
+    forwarded_local_loads: usize = 0,
     removed_instructions: usize = 0,
     removed_blocks: usize = 0,
 
@@ -410,4 +411,17 @@ test "inlines small pure functions with runtime arguments in the compile pipelin
         try std.testing.expect(instruction.opcode != .call);
     }
     try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(result.functions[1]));
+}
+
+
+test "forwards local loads in the end-to-end compile pipeline" {
+    const source = "fn main() -> number { let value = 17\n return value }";
+    var result = try compileSource(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(Status.success, result.status);
+    try std.testing.expect(result.forwarded_local_loads >= 1);
+    for (result.functions[0].instructions) |instruction| {
+        try std.testing.expect(instruction.opcode != .local_load);
+    }
+    try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(result.functions[0]));
 }
