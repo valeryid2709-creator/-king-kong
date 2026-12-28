@@ -55,10 +55,11 @@ The control-flow verifier performs entry reachability and iterative dominator an
 - Dead-call elimination for unused, effect-free, non-recursive, loop-free functions; potentially diverging or unknown calls are retained.
 - Interprocedural constant evaluation replaces calls with constants only when every argument is known and the callee is proven removable and consists of a single straight-line block of supported primitive operations and local loads/stores.
 - The evaluator does not mutate shared callees, does not speculate across control flow or nested calls, and leaves division by zero and unknown values untouched.
+- Basic-block local load forwarding replaces a local_load with the most recent preceding local_store value in the same block; facts are reset at every block boundary and after calls, and Phi-bearing functions are conservatively skipped.
 - Bounded inlining clones small, pure callees with a linear CFG into single-block callers. It flattens only unconditional block-to-next-block chains, remaps SSA values and local slots, and rejects conditional control flow, nested calls, Phi nodes, recursive/effectful targets, and bodies above 16 IR instructions. Total added instructions per caller are capped at max(8, twice the caller's original instruction count).
 - Division by zero is not folded.
 
-The compile pipeline computes module-wide call effects after lowering, uses the summaries to gate interprocedural constant evaluation and bounded inlining, reruns local constant folding, then runs effect-aware DCE. Calls are removable only when the callee and its entire call chain are effect-free and conservatively non-diverging; recursive functions, functions with CFG backedges, builtin print, and unknown targets are retained. The pipeline records folded constants, interprocedural constants, inlined calls, removed instructions, and removed blocks.
+The compile pipeline computes module-wide call effects after lowering, uses the summaries to gate interprocedural constant evaluation and bounded inlining, reruns local constant folding, then runs effect-aware DCE. Calls are removable only when the callee and its entire call chain are effect-free and conservatively non-diverging; recursive functions, functions with CFG backedges, builtin print, and unknown targets are retained. The pipeline records folded constants, interprocedural constants, inlined calls, forwarded local loads, removed instructions, and removed blocks.
 
 ## Native backend and limitations
 
