@@ -70,6 +70,7 @@
 - [x] Interprocedural call-graph effect summaries and conservative dead pure-call elimination
 - [x] Safe interprocedural constant evaluation for straight-line pure primitive functions with constant arguments
 - [x] Bounded inlining of small pure linear-CFG functions with SSA/local remapping
+- [x] Basic-block local load forwarding with SSA renumbering and verifier checks
 - [x] First C99 source backend for verified primitive IR and CFG
 - [x] Compile pipeline emits C99 source for all lowered functions
 - [x] Native executable build driver using Zig CLI plus a system C99 compiler
