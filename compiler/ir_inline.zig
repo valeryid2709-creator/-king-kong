@@ -25,11 +25,24 @@ fn parameterCount(function: ir.Function) usize {
     return count;
 }
 
+fn linearReturn(function: ir.Function) bool {
+    if (function.blocks.len == 0) return false;
+    for (function.blocks, 0..) |block, index| {
+        if (index + 1 == function.blocks.len) {
+            return std.meta.activeTag(block.terminator) == .ret;
+        }
+        switch (block.terminator) {
+            .branch => |target| if (target != index + 1) return false,
+            else => return false,
+        }
+    }
+    return false;
+}
+
 fn inlineable(function: ir.Function, argument_count: usize, result_type: ir.Type) bool {
-    if (function.blocks.len != 1 or function.blocks[0].first_instruction != 0 or
-        function.blocks[0].instruction_count != function.instructions.len) return false;
+    if (!linearReturn(function)) return false;
     if (parameterCount(function) != argument_count or function.return_type != result_type) return false;
-    switch (function.blocks[0].terminator) {
+    switch (function.blocks[function.blocks.len - 1].terminator) {
         .ret => |value| {
             if ((result_type == .void) != (value == null)) return false;
         },
@@ -118,7 +131,7 @@ fn appendInline(
     }
     if (parameter_index != call_instruction.operand_count) return error.InvalidInlineParameter;
 
-    const return_value = switch (callee.blocks[0].terminator) {
+    const return_value = switch (callee.blocks[callee.blocks.len - 1].terminator) {
         .ret => |value| value,
         else => return error.InvalidInlineTerminator,
     };
@@ -139,11 +152,11 @@ fn valueType(function: ir.Function, value: ir.ValueId) !ir.Type {
     return error.InvalidValueMapping;
 }
 
-/// Inlines small, pure, straight-line callees into single-block callers.
-/// Calls with effects, recursion, control flow, Phi nodes, or nested calls
-/// are left intact. Each inlined instance receives a disjoint local-slot range.
-/// Each callee is capped at 16 IR instructions; total growth per caller is
-/// capped at max(8, twice the caller's original instruction count).
+/// Inlines small, pure callees with a linear CFG into single-block callers.
+/// Unconditional block-to-next-block chains are flattened; conditional control
+/// flow, effects, recursion, Phi nodes, and nested calls remain intact. Each
+/// instance receives disjoint local slots. Callees are capped at 16 instructions;
+/// caller growth is capped at max(8, twice its original instruction count).
 pub fn inlineSmallFunctions(
     functions: []ir.Function,
     removable_functions: []const bool,
@@ -301,4 +314,34 @@ test "keeps effectful and control-flow callees intact" {
     try std.testing.expectEqual(@as(usize, 0), try inlineSmallFunctions(&module, &removable, std.testing.allocator));
     try std.testing.expectEqual(ir.Opcode.call, module[2].instructions[0].opcode);
     try std.testing.expectEqual(ir.Opcode.call, module[2].instructions[1].opcode);
+}
+
+
+test "inlines a pure callee split across a linear two-block CFG" {
+    var callee_builder = try ir.Builder.init(std.testing.allocator, 4, 4, 2);
+    defer callee_builder.deinit();
+    const entry = try callee_builder.addBlock();
+    const parameter = (try callee_builder.emit(.parameter, .number, &.{}, .{ .local = 0 }, .{ .start = 0, .end = 1 })).?;
+    const two = (try callee_builder.emit(.constant, .number, &.{}, .{ .number = 2 }, .{ .start = 2, .end = 3 })).?;
+    const doubled = (try callee_builder.emit(.multiply, .number, &.{ parameter, two }, .none, .{ .start = 0, .end = 3 })).?;
+    const exit = try callee_builder.addBlock();
+    try callee_builder.terminate(.{ .ret = doubled });
+    callee_builder.blocks[entry].terminator = .{ .branch = exit };
+    var callee = try callee_builder.finish(.{ .start = 0, .end = 4 }, .number);
+    defer callee.deinit(std.testing.allocator);
+
+    var caller_builder = try ir.Builder.init(std.testing.allocator, 4, 2, 1);
+    defer caller_builder.deinit();
+    _ = try caller_builder.addBlock();
+    const input = (try caller_builder.emit(.parameter, .number, &.{}, .{ .local = 0 }, .{ .start = 0, .end = 1 })).?;
+    const call = (try caller_builder.emit(.call, .number, &.{input}, .{ .function = 0 }, .{ .start = 0, .end = 4 })).?;
+    try caller_builder.terminate(.{ .ret = call });
+    var caller = try caller_builder.finish(.{ .start = 0, .end = 4 }, .number);
+    defer caller.deinit(std.testing.allocator);
+
+    var module = [_]ir.Function{ callee, caller };
+    const removable = [_]bool{ true, false };
+    try std.testing.expectEqual(@as(usize, 1), try inlineSmallFunctions(&module, &removable, std.testing.allocator));
+    try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(module[1]));
+    for (module[1].instructions) |instruction| try std.testing.expect(instruction.opcode != .call);
 }
