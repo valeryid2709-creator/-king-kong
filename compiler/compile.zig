@@ -9,6 +9,7 @@ const ir_cfg_opt = @import("ir_cfg_opt.zig");
 const ir_effects = @import("ir_effects.zig");
 const ir_interproc = @import("ir_interproc.zig");
 const ir_inline = @import("ir_inline.zig");
+const ir_local = @import("ir_local.zig");
 const c_backend = @import("c_backend.zig");
 
 pub const Status = enum {
@@ -146,6 +147,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
 
     var folded_constants: usize = 0;
     var removed_instructions: usize = 0;
+    var forwarded_local_loads: usize = 0;
     var removed_blocks: usize = 0;
     for (analyzed.module.functions, 0..) |declaration, function_index| {
         const body = analyzed.bodies[function_index];
@@ -199,6 +201,9 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         folded_constants += try ir_opt.foldConstants(function, allocator);
     }
     for (lowered_functions.items) |*function| {
+        forwarded_local_loads += try ir_local.forwardLocalLoads(function, allocator);
+    }
+    for (lowered_functions.items) |*function| {
         removed_instructions += try ir_dce.eliminateDeadCodeWithEffects(function, allocator, removable_functions);
     }
 
@@ -213,6 +218,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         .folded_constants = folded_constants,
         .interprocedural_constants = interprocedural_constants,
         .inlined_calls = inlined_calls,
+        .forwarded_local_loads = forwarded_local_loads,
         .removed_instructions = removed_instructions,
         .removed_blocks = removed_blocks,
     };
