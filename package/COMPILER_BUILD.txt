@@ -26,13 +26,13 @@ SOURCE_DEPENDENCIES
 - ir_cfg_opt.zig: folds conditional branches with known boolean conditions and removes unreachable basic blocks, remapping block and SSA IDs.
 - ir_effects.zig: builds interprocedural call-graph summaries, propagates observable effects, detects recursive call cycles, and conservatively marks non-diverging removable functions.
 - ir_interproc.zig: evaluates eligible straight-line pure primitive functions at constant call sites; rejects control flow, nested calls, unknown values, and division by zero rather than speculating.
-- ir_inline.zig: bounded cloning of small pure straight-line functions into single-block callers, with SSA and local-slot remapping; control flow, Phi nodes, nested calls, effects, and recursive targets are excluded. Callees are limited to 16 IR instructions and caller growth is capped at max(8, twice the original caller size).
+- ir_inline.zig: bounded cloning of small pure callees with a linear CFG into single-block callers; only unconditional branches to the next block are flattened. Conditional control flow, Phi nodes, nested calls, effects, and recursive targets are excluded. Callees are limited to 16 IR instructions and caller growth is capped at max(8, twice the original caller size).
 - ir_dce.zig: removes dead pure instructions and eligible unused pure calls, preserves stores and observable/unknown/possibly-diverging calls, compacts operands, and renumbers SSA values.
 - compile.zig: end-to-end source pipeline from front-end analysis through module-wide effect analysis, interprocedural constant evaluation, bounded inlining, repeated local folding, effect-aware dead-code elimination, CFG simplification, and C99 source generation. Unsupported lowering fails rather than being silently accepted.
 - main.zig: command-line AIL-to-C source compiler.
 - tools/build_native.py: builds the CLI with Zig 0.14.1, generates C99, and invokes a system C compiler to produce a native executable.
-- c_backend.zig: emits C99 source from verified primitive typed IR, including CFG labels, locals, returns, builtin print, and primitive operations; user-defined calls remain unsupported.
-- The built-in `print` call is lowered to a side-effecting IR call with a reserved builtin function ID; user-defined function calls are not lowered yet.
+- c_backend.zig: emits C99 source from verified primitive typed IR, including CFG labels, locals, returns, builtin print, primitive operations, and module-wide typed user-defined calls.
+- Built-in `print` is lowered to a side-effecting IR call with a reserved builtin function ID. User-defined calls are lowered with module function indices and validated primitive signatures; forward references and recursion are supported.
 
 VALIDATION
 From a directory containing the extracted COMPILER folder, run each module test with Zig 0.14.1:
@@ -50,6 +50,7 @@ zig test COMPILER/ir_opt.zig
 zig test COMPILER/ir_lower.zig
 zig test COMPILER/ir_verify.zig
 zig test COMPILER/ir_dce.zig
+zig test COMPILER/ir_inline.zig
 zig test COMPILER/ir_cfg_opt.zig
 zig test COMPILER/compile.zig
 zig test COMPILER/c_backend.zig
@@ -64,10 +65,7 @@ NATIVE_BUILD
 LIMITS
 - The compiler supports only a restricted experimental language subset.
 - User-defined function calls are supported for primitive signatures, forward references, and recursion; interprocedural constant evaluation is limited to eligible straight-line pure functions. Phi nodes are supported only in the current two-predecessor form. Aggregates, generics, modules/imports, ownership/borrowing, concurrency, and standard libraries are not implemented end to end.
-- The optimizer is an initial deterministic pass set, not a production optimizer. Interprocedural evaluation and inlining are deliberately limited to small, straight-line, pure primitive functions; this is not general inlining or specialization.
+- The optimizer is an initial deterministic pass set, not a production optimizer. Interprocedural evaluation is limited to eligible straight-line pure primitive functions; inlining is limited to small pure callees with linear unconditional CFG chains and single-block callers. This is not general inlining or specialization.
 - The backend emits C99; the host C compiler performs native code generation and linking. There is no direct machine-code backend or validated ARM cross-compiler/device path.
 - No production runtime, complete error model, or complete return-path analysis exists.
 - Syntax in a draft does not imply compiler support.
-
-
-User-defined calls are supported end to end for primitive parameter and return types. The module backend emits forward declarations and validates call signatures. Non-void functions should declare their return type explicitly. Run `python tools/build_native.py examples/function_calls.ail -o /tmp/ail-function-calls` to test calls, forward references, and recursion.
