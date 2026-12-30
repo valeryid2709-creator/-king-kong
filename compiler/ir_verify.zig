@@ -153,7 +153,7 @@ pub fn verifyControlFlow(function: ir.Function, allocator: std.mem.Allocator) !?
         };
         if (terminator_value) |value| {
             const definition = definitionOf(function, value) orelse return .non_dominating_value;
-            if (definition.block != block_id and !dominators[block_id * count + definition.block])
+            if (definition.block != block_id and ((dominators[block_id * words + definition.block / 64] >> @intCast(definition.block % 64)) & 1) == 0)
                 return .non_dominating_value;
         }
     }
@@ -247,3 +247,26 @@ test "rejects a phi with a non-predecessor input" {
     try std.testing.expectEqual(ControlFlowError.invalid_phi, (try verifyControlFlow(function, std.testing.allocator)).?);
 }
 
+
+
+test "packed dominators handle control-flow graphs wider than one machine word" {
+    const block_count = 130;
+    var builder = try ir.Builder.init(std.testing.allocator, 2, 1, block_count);
+    defer builder.deinit();
+    _ = try builder.addBlock();
+    const shared = (try builder.emit(.constant, .number, &.{}, .{ .number = 42 }, .{ .start = 0, .end = 2 })).?;
+    var previous: ir.BlockId = 0;
+    for (1..block_count) |index| {
+        const current = try builder.addBlock();
+        try builder.terminate(.{ .branch = current });
+        previous = current;
+        if (index == block_count - 1) {
+            _ = try builder.emit(.discard, .void, &.{shared}, .none, .{ .start = 3, .end = 8 });
+            try builder.terminate(.{ .ret = null });
+        }
+    }
+    _ = previous;
+    var function = try builder.finish(.{ .start = 0, .end = 0 }, .void);
+    defer function.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(?ControlFlowError, null), try verifyControlFlow(function, std.testing.allocator));
+}
