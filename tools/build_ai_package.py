@@ -97,7 +97,7 @@ ROLE = {
     "COMPILER/ir_inline.zig": ("compiler_source", 5, ["COMPILER/ir.zig", "COMPILER/ir_effects.zig"]),
     "COMPILER/ir_local.zig": ("compiler_source", 5, ["COMPILER/ir.zig", "COMPILER/ir_verify.zig"]),
     "COMPILER/ir_gvn.zig": ("compiler_source", 5, ["COMPILER/ir.zig", "COMPILER/ir_verify.zig"]),
-    "COMPILER/ir_sccp.zig": ("compiler_source", 4, ["COMPILER/ir.zig"]),
+    "COMPILER/ir_sccp.zig": ("compiler_source", 4, ["COMPILER/ir.zig", "COMPILER/ir_verify.zig"]),
     "COMPILER/compile.zig": ("compiler_source", 5, ["COMPILER/frontend.zig", "COMPILER/ir_lower.zig", "COMPILER/ir_opt.zig", "COMPILER/ir_cfg_opt.zig", "COMPILER/ir_dce.zig", "COMPILER/ir_effects.zig", "COMPILER/ir_interproc.zig", "COMPILER/ir_inline.zig", "COMPILER/ir_local.zig", "COMPILER/ir_gvn.zig", "COMPILER/ir_sccp.zig", "COMPILER/c_backend.zig", "COMPILER/ir.zig"]),
     "COMPILER/ir_cfg_opt.zig": ("compiler_source", 6, ["COMPILER/ir.zig", "COMPILER/ir_verify.zig"]),
     "COMPILER/main.zig": ("compiler_cli", 4, ["COMPILER/compile.zig"]),
