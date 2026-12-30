@@ -269,6 +269,15 @@ test "compiles a multi-function source file through verified typed IR" {
     }
 }
 
+test "rejects a typed function with a reachable fallthrough in the compile pipeline" {
+    const source = "fn value(flag: boolean) -> number { if flag { return 1 } }";
+    var result = try compileSource(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(Status.semantic_error, result.status);
+    try std.testing.expectEqual(@as(?usize, 0), result.failed_function);
+    try std.testing.expectEqual(@as(usize, 0), result.functions.len);
+}
+
 test "does not report success when an expression is not yet lowerable" {
     const source = "fn main(flag: boolean) { if flag {} else if false {} }";
     var result = try compileSource(std.testing.allocator, source);
