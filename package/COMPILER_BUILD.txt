@@ -55,6 +55,7 @@ zig test COMPILER/ir_dce.zig
 zig test COMPILER/ir_inline.zig
 zig test COMPILER/ir_local.zig
 zig test COMPILER/ir_gvn.zig
+zig test COMPILER/ir_sccp.zig
 zig test COMPILER/ir_cfg_opt.zig
 zig test COMPILER/compile.zig
 zig test COMPILER/c_backend.zig
@@ -69,7 +70,7 @@ NATIVE_BUILD
 LIMITS
 - The compiler supports only a restricted experimental language subset.
 - User-defined function calls are supported for primitive signatures, forward references, and recursion; interprocedural constant evaluation is limited to eligible straight-line pure functions. Phi nodes are supported only in the current two-predecessor form. Aggregates, generics, modules/imports, ownership/borrowing, concurrency, and standard libraries are not implemented end to end.
-- The optimizer is an initial deterministic pass set, not a production optimizer. Interprocedural evaluation is limited to eligible straight-line pure primitive functions; inlining is limited to small pure callees with linear unconditional CFG chains and single-block callers. This is not general inlining or specialization.
+- The optimizer is an initial deterministic pass set, not a production optimizer. SCCP propagates scalar constants across executable CFG edges and supported two-input Phi nodes, materializes proven number/boolean constants, and triggers conservative CFG pruning. Interprocedural evaluation is limited to eligible straight-line pure primitive functions; inlining is limited to small pure callees with linear unconditional CFG chains and single-block callers. This is not general inlining or specialization.
 - The backend emits C99; the host C compiler performs native code generation and linking. There is no direct machine-code backend or validated ARM cross-compiler/device path.
 - No production runtime, complete error model, or complete return-path analysis exists.
 - Syntax in a draft does not imply compiler support.
