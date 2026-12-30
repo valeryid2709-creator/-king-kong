@@ -31,7 +31,7 @@
 - [x] Duplicate top-level function name validation
 - [x] Function existence and argument-count validation
 - [x] Function argument type validation for supported primitive calls (literal/operator/call-result and resolved local-variable checks)
-- [ ] Complete return/control-flow validation (annotated return-expression mismatches (including local variables) and missing return values are now checked; path completeness remains pending)
+- [ ] Complete return/control-flow validation (annotated return-expression mismatches, missing return values, and reachable fallthrough on typed functions are checked; broader path-sensitive flow analysis remains pending)
 - [ ] Ownership and borrow checker
 - [x] Negative tests for duplicate names, unknown functions, and wrong argument counts
 - [ ] Broader negative tests across the integrated pipeline
