@@ -6,7 +6,7 @@ const expression = @import("expression.zig");
 pub const SymbolKind = enum { variable, constant, parameter };
 pub const FunctionSignature = struct { name_start: usize, name_end: usize, return_type_start: ?usize, return_type_end: ?usize };
 pub const ValueType = enum { number, string, boolean, unknown };
-pub const ErrorKind = enum { duplicate_declaration, unknown_identifier, assignment_to_constant, use_before_declaration, type_mismatch, unsupported_type };
+pub const ErrorKind = enum { duplicate_declaration, unknown_identifier, assignment_to_constant, use_before_declaration, type_mismatch, unsupported_type, missing_return };
 
 pub const Symbol = struct {
     name_start: usize,
