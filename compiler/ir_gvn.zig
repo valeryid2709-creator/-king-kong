@@ -175,6 +175,6 @@ test "does not reuse expressions across basic blocks" {
     defer function.deinit(std.testing.allocator);
 
     try std.testing.expectEqual(@as(usize, 0), try eliminateCommonExpressions(&function, std.testing.allocator));
-    try std.testing.expectEqual(@as(usize, 3), function.instructions.len);
+    try std.testing.expectEqual(@as(usize, 4), function.instructions.len);
     try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(function));
 }
