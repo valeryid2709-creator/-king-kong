@@ -35,6 +35,7 @@ pub const Compilation = struct {
     forwarded_local_loads: usize = 0,
     common_expressions: usize = 0,
     sccp_constants: usize = 0,
+    sccp_rewritten_constants: usize = 0,
     sccp_executable_blocks: usize = 0,
     removed_instructions: usize = 0,
     removed_blocks: usize = 0,
@@ -156,6 +157,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
     var forwarded_local_loads: usize = 0;
     var common_expressions: usize = 0;
     var sccp_constants: usize = 0;
+    var sccp_rewritten_constants: usize = 0;
     var sccp_executable_blocks: usize = 0;
     var removed_blocks: usize = 0;
     for (analyzed.module.functions, 0..) |declaration, function_index| {
@@ -224,6 +226,8 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         for (analysis.executable_blocks) |is_executable| if (is_executable) {
             sccp_executable_blocks += 1;
         };
+        sccp_rewritten_constants += try ir_sccp.rewriteConstants(function, analysis, allocator);
+        removed_blocks += try ir_cfg_opt.simplifyControlFlow(function, allocator);
     }
     for (lowered_functions.items) |*function| {
         removed_instructions += try ir_dce.eliminateDeadCodeWithEffects(function, allocator, removable_functions);
@@ -243,6 +247,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         .forwarded_local_loads = forwarded_local_loads,
         .common_expressions = common_expressions,
         .sccp_constants = sccp_constants,
+        .sccp_rewritten_constants = sccp_rewritten_constants,
         .sccp_executable_blocks = sccp_executable_blocks,
         .removed_instructions = removed_instructions,
         .removed_blocks = removed_blocks,
