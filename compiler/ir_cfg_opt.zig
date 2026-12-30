@@ -293,7 +293,7 @@ test "constant branch pruning collapses a phi to its surviving incoming value" {
     const right = try builder.addBlock();
     const right_value = (try builder.emit(.constant, .number, &.{}, .{ .number = 22 }, .{ .start = 8, .end = 10 })).?;
     try builder.terminate(.{ .branch = 3 });
-    const merge = try builder.addBlock();
+    _ = try builder.addBlock();
     const merged = (try builder.emit(.phi, .number, &.{ left_value, right_value }, .{ .phi = .{ .first_block = left, .second_block = right } }, .{ .start = 5, .end = 10 })).?;
     try builder.terminate(.{ .ret = merged });
     builder.blocks[entry].terminator = .{ .conditional = .{ .condition = condition, .then_block = left, .else_block = right } };
