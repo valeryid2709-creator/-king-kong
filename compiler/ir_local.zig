@@ -22,7 +22,7 @@ pub fn forwardLocalLoads(function: *ir.Function, allocator: std.mem.Allocator) !
     defer allocator.free(value_map);
     @memset(value_map, null);
 
-    var capacity = function.instructions.len;
+    const capacity = function.instructions.len;
     const new_instructions = try allocator.alloc(ir.Instruction, capacity);
     errdefer allocator.free(new_instructions);
     const new_operands = try allocator.alloc(ir.ValueId, function.operands.len);
