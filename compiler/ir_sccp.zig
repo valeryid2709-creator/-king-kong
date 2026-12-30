@@ -235,14 +235,17 @@ pub fn rewriteConstants(function: *ir.Function, analysis: Analysis, allocator: s
         instructions[index] = instruction;
     }
     if (rewritten == 0) { allocator.free(instructions); allocator.free(operands); return 0; }
+    var candidate = function.*;
+    candidate.instructions = instructions;
+    candidate.operands = operands[0..operand_count];
+    if (ir.verify(candidate) != null) return error.InvalidIrAfterSccpRewrite;
+    if (try verifier.verifyControlFlow(candidate, allocator) != null) return error.InvalidIrAfterSccpRewrite;
     const old_instructions = function.instructions;
     const old_operands = function.operands;
     function.instructions = instructions;
     function.operands = operands[0..operand_count];
     allocator.free(old_instructions);
     allocator.free(old_operands);
-    if (ir.verify(function.*) != null) return error.InvalidIrAfterSccpRewrite;
-    if (try verifier.verifyControlFlow(function.*, allocator) != null) return error.InvalidIrAfterSccpRewrite;
     return rewritten;
 }
 test "rewrites a constant Phi and prunes the unselected predecessor" {
