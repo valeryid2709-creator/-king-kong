@@ -72,37 +72,38 @@ pub fn verifyControlFlow(function: ir.Function, allocator: std.mem.Allocator) !?
         if (!seen) return .unreachable_block;
     }
 
-    const matrix_len = std.math.mul(usize, count, count) catch return error.IrTooLarge;
-    const dominators = try allocator.alloc(bool, matrix_len);
+    // Packed dominator sets reduce storage from count*count bytes to
+    // count*ceil(count/64) words for large generated control-flow graphs.
+    const words = (count + 63) / 64;
+    const matrix_len = std.math.mul(usize, count, words) catch return error.IrTooLarge;
+    const dominators = try allocator.alloc(u64, matrix_len);
     defer allocator.free(dominators);
-    @memset(dominators, true);
-
-    // The entry block is dominated only by itself.
-    for (0..count) |candidate| dominators[candidate] = candidate == 0;
+    const next_dominators = try allocator.alloc(u64, matrix_len);
+    defer allocator.free(next_dominators);
+    @memset(dominators, std.math.maxInt(u64));
+    @memset(dominators[0..words], 0);
+    dominators[0] = 1;
 
     var changed = true;
     while (changed) {
-        changed = false;
+        @memcpy(next_dominators, dominators);
         for (1..count) |block_id| {
-            for (0..count) |candidate| {
-                var dominated_by_all_predecessors = true;
-                var has_predecessor = false;
-                for (function.blocks, 0..) |predecessor, predecessor_id| {
-                    if (!hasEdge(predecessor.terminator, block_id)) continue;
-                    has_predecessor = true;
-                    if (!dominators[predecessor_id * count + candidate]) {
-                        dominated_by_all_predecessors = false;
-                        break;
-                    }
-                }
-                const next = candidate == block_id or (has_predecessor and dominated_by_all_predecessors);
-                const offset = block_id * count + candidate;
-                if (dominators[offset] != next) {
-                    dominators[offset] = next;
-                    changed = true;
-                }
+            const row = next_dominators[block_id * words ..][0..words];
+            @memset(row, std.math.maxInt(u64));
+            var has_predecessor = false;
+            for (function.blocks, 0..) |predecessor, predecessor_id| {
+                if (!hasEdge(predecessor.terminator, block_id)) continue;
+                has_predecessor = true;
+                const predecessor_row = dominators[predecessor_id * words ..][0..words];
+                for (row, predecessor_row) |*current, incoming| current.* &= incoming;
             }
+            if (!has_predecessor) @memset(row, 0);
+            row[block_id / 64] |= @as(u64, 1) << @intCast(block_id % 64);
+            const remainder = count % 64;
+            if (remainder != 0) row[words - 1] &= (@as(u64, 1) << @intCast(remainder)) - 1;
         }
+        changed = !std.mem.eql(u64, dominators, next_dominators);
+        @memcpy(dominators, next_dominators);
     }
 
     for (function.blocks, 0..) |block, block_id| {
@@ -130,7 +131,7 @@ pub fn verifyControlFlow(function: ir.Function, allocator: std.mem.Allocator) !?
                     const definition = definitionOf(function, value) orelse return .non_dominating_value;
                     const predecessor_id = incoming_blocks[operand_index];
                     if (definition.block != predecessor_id and
-                        !dominators[predecessor_id * count + definition.block])
+                        ((dominators[predecessor_id * words + definition.block / 64] >> @intCast(definition.block % 64)) & 1) == 0)
                         return .non_dominating_value;
                 }
             } else {
@@ -139,7 +140,7 @@ pub fn verifyControlFlow(function: ir.Function, allocator: std.mem.Allocator) !?
                     const definition = definitionOf(function, value) orelse return .non_dominating_value;
                     if (definition.block == block_id) {
                         if (definition.instruction >= instruction_index) return .non_dominating_value;
-                    } else if (!dominators[block_id * count + definition.block]) {
+                    } else if (((dominators[block_id * words + definition.block / 64] >> @intCast(definition.block % 64)) & 1) == 0) {
                         return .non_dominating_value;
                     }
                 }
