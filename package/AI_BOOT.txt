@@ -52,3 +52,9 @@ INLINING
 - Small pure single-block functions may be inlined into single-block callers.
 - The pass remaps SSA values and local slots and refuses CFG, Phi, nested-call, recursive, effectful, or oversized callees.
 - Inlining is a conservative optimization, not a promise that every call disappears.
+
+SCCP_OPTIMIZATION
+- The compiler runs sparse conditional constant propagation after local load forwarding and GVN.
+- It tracks executable CFG edges and merges only executable two-input Phi inputs.
+- Proven numeric/boolean values are materialized as constants; constant Phi results can unlock CFG pruning.
+- Unsupported values remain overdefined; generalized Phi construction is not implemented.
