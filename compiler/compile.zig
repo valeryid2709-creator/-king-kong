@@ -10,6 +10,7 @@ const ir_effects = @import("ir_effects.zig");
 const ir_interproc = @import("ir_interproc.zig");
 const ir_inline = @import("ir_inline.zig");
 const ir_local = @import("ir_local.zig");
+const ir_gvn = @import("ir_gvn.zig");
 const c_backend = @import("c_backend.zig");
 
 pub const Status = enum {
@@ -31,6 +32,7 @@ pub const Compilation = struct {
     interprocedural_constants: usize = 0,
     inlined_calls: usize = 0,
     forwarded_local_loads: usize = 0,
+    common_expressions: usize = 0,
     removed_instructions: usize = 0,
     removed_blocks: usize = 0,
 
@@ -149,6 +151,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
     var folded_constants: usize = 0;
     var removed_instructions: usize = 0;
     var forwarded_local_loads: usize = 0;
+    var common_expressions: usize = 0;
     var removed_blocks: usize = 0;
     for (analyzed.module.functions, 0..) |declaration, function_index| {
         const body = analyzed.bodies[function_index];
@@ -205,6 +208,9 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         forwarded_local_loads += try ir_local.forwardLocalLoads(function, allocator);
     }
     for (lowered_functions.items) |*function| {
+        common_expressions += try ir_gvn.eliminateCommonExpressions(function, allocator);
+    }
+    for (lowered_functions.items) |*function| {
         removed_instructions += try ir_dce.eliminateDeadCodeWithEffects(function, allocator, removable_functions);
     }
 
@@ -220,6 +226,7 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         .interprocedural_constants = interprocedural_constants,
         .inlined_calls = inlined_calls,
         .forwarded_local_loads = forwarded_local_loads,
+        .common_expressions = common_expressions,
         .removed_instructions = removed_instructions,
         .removed_blocks = removed_blocks,
     };
@@ -413,6 +420,15 @@ test "inlines small pure functions with runtime arguments in the compile pipelin
     try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(result.functions[1]));
 }
 
+
+test "eliminates repeated expressions in the end-to-end compile pipeline" {
+    const source = "fn main(input: number) -> number { return (input + 2) * (input + 2) }";
+    var result = try compileSource(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(Status.success, result.status);
+    try std.testing.expectEqual(@as(usize, 1), result.common_expressions);
+    try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(result.functions[0]));
+}
 
 test "forwards local loads in the end-to-end compile pipeline" {
     const source = "fn main() -> number { let value = 17\n return value }";
