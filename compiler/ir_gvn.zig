@@ -54,6 +54,8 @@ pub fn eliminateCommonExpressions(function: *ir.Function, allocator: std.mem.All
     const new_operands = try allocator.alloc(ir.ValueId, function.operands.len);
     errdefer allocator.free(new_operands);
     const new_blocks = try allocator.dupe(ir.BasicBlock, function.blocks);
+    const mapped_operands = try allocator.alloc(ir.ValueId, function.operands.len);
+    defer allocator.free(mapped_operands);
     errdefer allocator.free(new_blocks);
 
     var table = std.AutoHashMap(Key, ir.ValueId).init(allocator);
@@ -73,16 +75,15 @@ pub fn eliminateCommonExpressions(function: *ir.Function, allocator: std.mem.All
         var index = original.first_instruction;
         while (index < end) : (index += 1) {
             const old = function.instructions[index];
-            var mapped_operands: [2]ir.ValueId = .{ 0, 0 };
-            if (old.operand_count > mapped_operands.len) return error.UnsupportedOperandCount;
+            const instruction_operands = mapped_operands[0..old.operand_count];
             for (0..old.operand_count) |operand_index| {
-                mapped_operands[operand_index] = try remap(value_map, function.operands[old.operand_start + operand_index]);
+                instruction_operands[operand_index] = try remap(value_map, function.operands[old.operand_start + operand_index]);
             }
 
             if (eligible(old.opcode) and old.result != null and
                 (old.operand_count == 1 or old.operand_count == 2))
             {
-                const key = makeKey(old, mapped_operands[0..old.operand_count]);
+                const key = makeKey(old, instruction_operands);
                 if (table.get(key)) |existing| {
                     value_map[old.result.?] = existing;
                     eliminated += 1;
@@ -94,7 +95,7 @@ pub fn eliminateCommonExpressions(function: *ir.Function, allocator: std.mem.All
 
             var instruction = old;
             instruction.operand_start = operand_count;
-            for (mapped_operands[0..old.operand_count]) |operand| {
+            for (instruction_operands) |operand| {
                 new_operands[operand_count] = operand;
                 operand_count += 1;
             }
