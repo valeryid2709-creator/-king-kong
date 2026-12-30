@@ -170,13 +170,16 @@ pub fn analyze(function: ir.Function, allocator: std.mem.Allocator) !Analysis {
                 },
                 .conditional => |branch| {
                     const condition = constantFor(values, branch.condition);
-                    const targets = if (condition == .boolean)
-                        (if (condition.boolean) [_]usize{branch.then_block} else [_]usize{branch.else_block})
-                    else if (condition == .unknown)
-                        [_]usize{}
-                    else
-                        [_]usize{ branch.then_block, branch.else_block };
-                    for (targets) |target| {
+                    var targets: [2]usize = undefined;
+                    var target_count: usize = 0;
+                    if (condition == .boolean) {
+                        targets[0] = if (condition.boolean) branch.then_block else branch.else_block;
+                        target_count = 1;
+                    } else if (condition != .unknown) {
+                        targets = .{ branch.then_block, branch.else_block };
+                        target_count = 2;
+                    }
+                    for (targets[0..target_count]) |target| {
                         if (markEdge(edges, count, block_id, target)) changed = true;
                         if (!blocks[target]) {
                             blocks[target] = true;
