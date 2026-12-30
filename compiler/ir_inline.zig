@@ -327,8 +327,7 @@ test "inlines a pure callee split across a linear two-block CFG" {
     const exit = try callee_builder.addBlock();
     try callee_builder.terminate(.{ .ret = doubled });
     callee_builder.blocks[entry].terminator = .{ .branch = exit };
-    var callee = try callee_builder.finish(.{ .start = 0, .end = 4 }, .number);
-    defer callee.deinit(std.testing.allocator);
+    const callee = try callee_builder.finish(.{ .start = 0, .end = 4 }, .number);
 
     var caller_builder = try ir.Builder.init(std.testing.allocator, 4, 2, 1);
     defer caller_builder.deinit();
@@ -343,4 +342,6 @@ test "inlines a pure callee split across a linear two-block CFG" {
     try std.testing.expectEqual(@as(usize, 1), try inlineSmallFunctions(&module, &removable, std.testing.allocator));
     try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(module[1]));
     for (module[1].instructions) |instruction| try std.testing.expect(instruction.opcode != .call);
+    module[0].deinit(std.testing.allocator);
+    module[1].deinit(std.testing.allocator);
 }
