@@ -11,6 +11,7 @@ const ir_interproc = @import("ir_interproc.zig");
 const ir_inline = @import("ir_inline.zig");
 const ir_local = @import("ir_local.zig");
 const ir_gvn = @import("ir_gvn.zig");
+const ir_sccp = @import("ir_sccp.zig");
 const c_backend = @import("c_backend.zig");
 
 pub const Status = enum {
@@ -33,6 +34,8 @@ pub const Compilation = struct {
     inlined_calls: usize = 0,
     forwarded_local_loads: usize = 0,
     common_expressions: usize = 0,
+    sccp_constants: usize = 0,
+    sccp_executable_blocks: usize = 0,
     removed_instructions: usize = 0,
     removed_blocks: usize = 0,
 
@@ -152,6 +155,8 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
     var removed_instructions: usize = 0;
     var forwarded_local_loads: usize = 0;
     var common_expressions: usize = 0;
+    var sccp_constants: usize = 0;
+    var sccp_executable_blocks: usize = 0;
     var removed_blocks: usize = 0;
     for (analyzed.module.functions, 0..) |declaration, function_index| {
         const body = analyzed.bodies[function_index];
@@ -211,6 +216,16 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         common_expressions += try ir_gvn.eliminateCommonExpressions(function, allocator);
     }
     for (lowered_functions.items) |*function| {
+        var analysis = try ir_sccp.analyze(function.*, allocator);
+        defer analysis.deinit();
+        for (analysis.values) |value| if (value == .number or value == .boolean) {
+            sccp_constants += 1;
+        };
+        for (analysis.executable_blocks) |is_executable| if (is_executable) {
+            sccp_executable_blocks += 1;
+        };
+    }
+    for (lowered_functions.items) |*function| {
         removed_instructions += try ir_dce.eliminateDeadCodeWithEffects(function, allocator, removable_functions);
     }
 
@@ -227,6 +242,8 @@ pub fn compileSource(allocator: std.mem.Allocator, source: []const u8) !Compilat
         .inlined_calls = inlined_calls,
         .forwarded_local_loads = forwarded_local_loads,
         .common_expressions = common_expressions,
+        .sccp_constants = sccp_constants,
+        .sccp_executable_blocks = sccp_executable_blocks,
         .removed_instructions = removed_instructions,
         .removed_blocks = removed_blocks,
     };
