@@ -1,5 +1,7 @@
 # AIL — AI-first programming language
 
+Project identity: **KernovaDev**.
+
 AIL is an experimental universal programming language whose primary author is an AI model.
 
 **Current doctrine:** AI generation reliability, deterministic semantics, compiler validation, context efficiency, and runtime performance take priority. Human readability is deferred. There is one shared source syntax.
