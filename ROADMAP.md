@@ -65,7 +65,7 @@
 - [ ] Generalized multi-predecessor phi construction and source-level SSA variable merging
 - [ ] Ownership/effect metadata in IR
 - [x] Typed IR local constant folding for numeric and boolean expressions
-- [x] Compile pipeline automatically runs constant folding, constant-branch CFG pruning, and SSA dead-code elimination
+- [x] Compile pipeline automatically runs constant folding, constant-branch CFG pruning (including unreachable-predecessor removal and single-input Phi collapse), and SSA dead-code elimination
 - [x] SSA-aware dead-code elimination with side-effect preservation and value renumbering
 - [x] Interprocedural call-graph effect summaries and conservative dead pure-call elimination
 - [x] Safe interprocedural constant evaluation for straight-line pure primitive functions with constant arguments
