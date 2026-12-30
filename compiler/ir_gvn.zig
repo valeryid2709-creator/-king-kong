@@ -92,7 +92,8 @@ pub fn eliminateCommonExpressions(function: *ir.Function, allocator: std.mem.All
             if (constant_key) |key| {
                 if (table.get(key)) |existing| {
                     value_map[old.result.?] = existing;
-                    eliminated += 1;
+                    // Constant canonicalization is an enabling rewrite; keep
+                    // the metric focused on eliminated computed expressions.
                     continue;
                 }
                 try table.put(key, next_value);
@@ -174,6 +175,24 @@ test "eliminates repeated expressions in one basic block" {
     try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(function));
     const multiply = function.instructions[3];
     try std.testing.expectEqual(function.operands[multiply.operand_start], function.operands[multiply.operand_start + 1]);
+}
+
+test "canonicalizes identical numeric constants before expression matching" {
+    var builder = try ir.Builder.init(std.testing.allocator, 8, 8, 1);
+    defer builder.deinit();
+    _ = try builder.addBlock();
+    const a = (try builder.emit(.constant, .number, &.{}, .{ .number = 7 }, .{ .start = 0, .end = 1 })).?;
+    const b = (try builder.emit(.constant, .number, &.{}, .{ .number = 7 }, .{ .start = 2, .end = 3 })).?;
+    const first = (try builder.emit(.add, .number, &.{ a, a }, .none, .{ .start = 0, .end = 1 })).?;
+    const second = (try builder.emit(.add, .number, &.{ b, b }, .none, .{ .start = 2, .end = 3 })).?;
+    try builder.terminate(.{ .ret = second });
+    _ = first;
+    var function = try builder.finish(.{ .start = 0, .end = 3 }, .number);
+    defer function.deinit(std.testing.allocator);
+
+    try std.testing.expectEqual(@as(usize, 1), try eliminateCommonExpressions(&function, std.testing.allocator));
+    try std.testing.expectEqual(@as(usize, 2), function.instructions.len);
+    try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(function));
 }
 
 test "does not reuse expressions across basic blocks" {
