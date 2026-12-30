@@ -17,8 +17,7 @@ The current compiler pipeline is:
 6. Fold literal numeric and boolean expressions.
 7. Simplify branches whose conditions are known boolean constants and remove unreachable CFG blocks.
 8. Analyze interprocedural effects, evaluate eligible constant pure calls, inline bounded small pure calls, rerun local folding, and remove dead pure computations while retaining observable effects.
-9. Run SCCP over executable CFG edges and merge Phi constants from executable predecessors; currently analysis-only, with rewrite integration still pending.\n10. Emit C99 for the supported primitive IR subset.
-11. Build a host-native executable with Zig for the AIL compiler and a system C99 compiler for generated code.
+9. Run SCCP over executable CFG edges, merge Phi constants from executable predecessors, rewrite proven scalar constants, and prune newly unreachable CFG blocks.\n10. Emit C99 for the supported primitive IR subset.\n11. Build a host-native executable with Zig for the AIL compiler and a system C99 compiler for generated code.
 
 ## IR model
 
@@ -43,19 +42,19 @@ The IR verifier checks:
 - valid branch targets and boolean branch conditions;
 - return value type consistency.
 
-The control-flow verifier performs entry reachability and iterative dominator analysis. Ordinary values must be defined in their use block or a dominating block. Each phi operand is checked against its own incoming predecessor: its definition must be in that predecessor or dominate it. The current phi form supports exactly two distinct predecessor edges; blocks with more incoming edges need a future generalized phi representation.
+The control-flow verifier performs entry reachability and iterative dominator analysis. Ordinary values must be defined in their use block or a dominating block. Each phi operand is checked against its own incoming predecessor: its definition must be in that predecessor or dominate it. The current phi form supports exactly two distinct predecessor edges; blocks with more incoming edges need a future generalized phi representation. CFG pruning preserves surviving two-input Phis and collapses them when only one incoming edge remains.
 
 ## Optimization passes
 
 - Constant folding for numeric arithmetic, comparisons, equality, and boolean operators.
 - Constant branch simplification and unreachable basic-block pruning.
 - SSA-aware dead-code elimination with value renumbering, including phi operand dependency propagation.
-- Phi-aware C99 edge lowering. CFG branch-pruning is conservatively skipped for functions containing phis until single-input phi collapse is implemented.
+- Phi-aware C99 edge lowering and CFG branch pruning that removes unreachable predecessors, collapses single-input Phi nodes, and remaps surviving block/value IDs.
 - Interprocedural call-graph effect summaries with transitive `print` propagation.
 - Dead-call elimination for unused, effect-free, non-recursive, loop-free functions; potentially diverging or unknown calls are retained.
 - Interprocedural constant evaluation replaces calls with constants only when every argument is known and the callee is proven removable and consists of a single straight-line block of supported primitive operations and local loads/stores.
 - The evaluator does not mutate shared callees, does not speculate across control flow or nested calls, and leaves division by zero and unknown values untouched.
-- Sparse conditional constant propagation (SCCP) analysis computes a scalar constant lattice across executable CFG edges, merges two-input Phi values only from executable predecessors, and tracks reachable blocks; this is currently an analysis-only pass and does not yet rewrite IR.
+- Sparse conditional constant propagation (SCCP) computes a scalar constant lattice across executable CFG edges, merges two-input Phi values only from executable predecessors, materializes proven numeric/boolean constants, and invokes CFG pruning to remove newly unreachable blocks.
 - Basic-block common-subexpression elimination reuses identical pure arithmetic, comparison, and boolean expressions within one block, canonicalizes commutative operands, and resets its value table at CFG boundaries; Phi-bearing functions are skipped.
 - Basic-block local load forwarding replaces a local_load with the most recent preceding local_store value in the same block; facts are reset at every block boundary and after calls, and Phi-bearing functions are conservatively skipped.
 - Bounded inlining clones small, pure callees with a linear CFG into single-block callers. It flattens only unconditional block-to-next-block chains, remaps SSA values and local slots, and rejects conditional control flow, nested calls, Phi nodes, recursive/effectful targets, and bodies above 16 IR instructions. Total added instructions per caller are capped at max(8, twice the caller's original instruction count).
