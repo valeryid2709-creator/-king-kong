@@ -72,3 +72,8 @@ FUNCTION_CALLS
 INLINING
 - The optimizer can inline small pure single-block functions into single-block callers.
 - It remaps SSA values and local slots, and leaves recursive/effectful/CFG/nested-call targets intact. Callees are capped at 16 IR instructions, with bounded caller growth.
+
+SCCP
+- The optimizer propagates numeric/boolean constants across executable CFG edges, including supported two-input Phi nodes.
+- Proven constants are written back into IR and can enable dead-branch pruning.
+- This is not generalized SSA construction or a complete optimizer.
