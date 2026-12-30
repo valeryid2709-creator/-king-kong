@@ -1,6 +1,7 @@
 const std = @import("std");
 const ir = @import("ir.zig");
 const verifier = @import("ir_verify.zig");
+const cfg_opt = @import("ir_cfg_opt.zig");
 
 /// SCCP lattice: unknown means not evaluated yet; overdefined means the
 /// value cannot be represented as one compile-time scalar constant.
@@ -197,6 +198,83 @@ pub fn analyze(function: ir.Function, allocator: std.mem.Allocator) !Analysis {
     };
 }
 
+/// Materializes SCCP-proven scalar constants without changing SSA value IDs.
+/// Constant Phi nodes become ordinary constants and can unlock CFG pruning.
+pub fn rewriteConstants(function: *ir.Function, analysis: Analysis, allocator: std.mem.Allocator) !usize {
+    if (analysis.values.len != function.value_count or analysis.block_count != function.blocks.len) return error.AnalysisDoesNotMatchFunction;
+    if (ir.verify(function.*) != null) return error.InvalidIr;
+    const instructions = try allocator.alloc(ir.Instruction, function.instructions.len);
+    errdefer allocator.free(instructions);
+    const operands = try allocator.alloc(ir.ValueId, function.operands.len);
+    errdefer allocator.free(operands);
+    var operand_count: usize = 0;
+    var rewritten: usize = 0;
+    for (function.instructions, 0..) |old, index| {
+        var instruction = old;
+        instruction.operand_start = operand_count;
+        var replacement: ?ir.Payload = null;
+        if (old.result) |result| {
+            if (old.opcode != .constant and result < analysis.values.len) {
+                switch (analysis.values[result]) {
+                    .number => |value| { if (old.result_type == .number) replacement = .{ .number = value }; },
+                    .boolean => |value| { if (old.result_type == .boolean) replacement = .{ .boolean = value }; },
+                    else => {},
+                }
+            }
+        }
+        if (replacement) |payload| {
+            instruction.opcode = .constant;
+            instruction.payload = payload;
+            instruction.operand_count = 0;
+            rewritten += 1;
+        } else {
+            const end = old.operand_start + old.operand_count;
+            @memcpy(operands[operand_count .. operand_count + old.operand_count], function.operands[old.operand_start..end]);
+            operand_count += old.operand_count;
+        }
+        instructions[index] = instruction;
+    }
+    if (rewritten == 0) { allocator.free(instructions); allocator.free(operands); return 0; }
+    const old_instructions = function.instructions;
+    const old_operands = function.operands;
+    function.instructions = instructions;
+    function.operands = operands[0..operand_count];
+    allocator.free(old_instructions);
+    allocator.free(old_operands);
+    if (ir.verify(function.*) != null) return error.InvalidIrAfterSccpRewrite;
+    if (try verifier.verifyControlFlow(function.*, allocator) != null) return error.InvalidIrAfterSccpRewrite;
+    return rewritten;
+}
+test "rewrites a constant Phi and prunes the unselected predecessor" {
+    var builder = try ir.Builder.init(std.testing.allocator, 8, 4, 4);
+    defer builder.deinit();
+    const entry = try builder.addBlock();
+    const condition = (try builder.emit(.constant, .boolean, &.{}, .{ .boolean = true }, .{ .start = 0, .end = 4 })).?;
+    const left_block = try builder.addBlock();
+    const left = (try builder.emit(.constant, .number, &.{}, .{ .number = 7 }, .{ .start = 5, .end = 6 })).?;
+    const right_block = try builder.addBlock();
+    const right = (try builder.emit(.constant, .number, &.{}, .{ .number = 99 }, .{ .start = 7, .end = 9 })).?;
+    const merge = try builder.addBlock();
+    const phi = (try builder.emit(.phi, .number, &.{ left, right }, .{ .phi = .{ .first_block = left_block, .second_block = right_block } }, .{ .start = 5, .end = 9 })).?;
+    try builder.terminate(.{ .ret = phi });
+    builder.blocks[entry].terminator = .{ .conditional = .{ .condition = condition, .then_block = left_block, .else_block = right_block } };
+    builder.blocks[left_block].terminator = .{ .branch = merge };
+    builder.blocks[right_block].terminator = .{ .branch = merge };
+    var function = try builder.finish(.{ .start = 0, .end = 2 }, .number);
+    defer function.deinit(std.testing.allocator);
+    var result = try analyze(function, std.testing.allocator);
+    defer result.deinit();
+    try std.testing.expectEqual(@as(usize, 1), try rewriteConstants(&function, result, std.testing.allocator));
+    try std.testing.expectEqual(@as(usize, 1), try cfg_opt.simplifyControlFlow(&function, std.testing.allocator));
+    try std.testing.expectEqual(@as(usize, 3), function.blocks.len);
+    try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(function));
+    var found_seven = false;
+    for (function.instructions) |instruction| {
+        try std.testing.expect(instruction.opcode != .phi);
+        if (instruction.opcode == .constant and instruction.result_type == .number and instruction.payload.number == 7) found_seven = true;
+    }
+    try std.testing.expect(found_seven);
+}
 test "propagates constants through a branch and marks only the selected edge" {
     var builder = try ir.Builder.init(std.testing.allocator, 5, 2, 3);
     defer builder.deinit();
