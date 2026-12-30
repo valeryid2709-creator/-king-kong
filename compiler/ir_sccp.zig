@@ -203,54 +203,68 @@ pub fn analyze(function: ir.Function, allocator: std.mem.Allocator) !Analysis {
 
 /// Materializes SCCP-proven scalar constants without changing SSA value IDs.
 /// Constant Phi nodes become ordinary constants and can unlock CFG pruning.
+fn provenConstant(instruction: ir.Instruction, analysis: Analysis) ?ir.Payload {
+    const result = instruction.result orelse return null;
+    if (instruction.opcode == .constant or result >= analysis.values.len) return null;
+    return switch (analysis.values[result]) {
+        .number => |value| if (instruction.result_type == .number) .{ .number = value } else null,
+        .boolean => |value| if (instruction.result_type == .boolean) .{ .boolean = value } else null,
+        else => null,
+    };
+}
+
+/// Materializes SCCP-proven scalar constants without changing SSA value IDs.
+/// Constant Phi nodes become ordinary constants and can unlock CFG pruning.
 pub fn rewriteConstants(function: *ir.Function, analysis: Analysis, allocator: std.mem.Allocator) !usize {
     if (analysis.values.len != function.value_count or analysis.block_count != function.blocks.len) return error.AnalysisDoesNotMatchFunction;
     if (ir.verify(function.*) != null) return error.InvalidIr;
+
+    var rewritten: usize = 0;
+    var operand_count: usize = 0;
+    for (function.instructions) |instruction| {
+        if (provenConstant(instruction, analysis) != null) {
+            rewritten += 1;
+        } else {
+            operand_count += instruction.operand_count;
+        }
+    }
+    if (rewritten == 0) return 0;
+
     const instructions = try allocator.alloc(ir.Instruction, function.instructions.len);
     errdefer allocator.free(instructions);
-    const operands = try allocator.alloc(ir.ValueId, function.operands.len);
+    const operands = try allocator.alloc(ir.ValueId, operand_count);
     errdefer allocator.free(operands);
-    var operand_count: usize = 0;
-    var rewritten: usize = 0;
+
+    var operand_cursor: usize = 0;
     for (function.instructions, 0..) |old, index| {
         var instruction = old;
-        instruction.operand_start = operand_count;
-        var replacement: ?ir.Payload = null;
-        if (old.result) |result| {
-            if (old.opcode != .constant and result < analysis.values.len) {
-                switch (analysis.values[result]) {
-                    .number => |value| { if (old.result_type == .number) replacement = .{ .number = value }; },
-                    .boolean => |value| { if (old.result_type == .boolean) replacement = .{ .boolean = value }; },
-                    else => {},
-                }
-            }
-        }
-        if (replacement) |payload| {
+        instruction.operand_start = operand_cursor;
+        if (provenConstant(old, analysis)) |payload| {
             instruction.opcode = .constant;
             instruction.payload = payload;
             instruction.operand_count = 0;
-            rewritten += 1;
         } else {
             const end = old.operand_start + old.operand_count;
-            @memcpy(operands[operand_count .. operand_count + old.operand_count], function.operands[old.operand_start..end]);
-            operand_count += old.operand_count;
+            @memcpy(operands[operand_cursor .. operand_cursor + old.operand_count], function.operands[old.operand_start..end]);
+            operand_cursor += old.operand_count;
         }
         instructions[index] = instruction;
     }
-    if (rewritten == 0) { allocator.free(instructions); allocator.free(operands); return 0; }
+
     var candidate = function.*;
     candidate.instructions = instructions;
-    candidate.operands = operands[0..operand_count];
+    candidate.operands = operands;
     if (ir.verify(candidate) != null) return error.InvalidIrAfterSccpRewrite;
     if (try verifier.verifyControlFlow(candidate, allocator) != null) return error.InvalidIrAfterSccpRewrite;
     const old_instructions = function.instructions;
     const old_operands = function.operands;
     function.instructions = instructions;
-    function.operands = operands[0..operand_count];
+    function.operands = operands;
     allocator.free(old_instructions);
     allocator.free(old_operands);
     return rewritten;
 }
+
 test "rewrites a constant Phi and prunes the unselected predecessor" {
     var builder = try ir.Builder.init(std.testing.allocator, 8, 4, 4);
     defer builder.deinit();
