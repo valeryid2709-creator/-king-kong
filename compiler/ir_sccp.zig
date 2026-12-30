@@ -151,18 +151,13 @@ pub fn analyze(function: ir.Function, allocator: std.mem.Allocator) !Analysis {
                 if (instruction.opcode == .phi) {
                     const incoming = instruction.payload.phi;
                     const incoming_blocks = [_]usize{ incoming.first_block, incoming.second_block };
+                    next = .unknown;
                     for (0..2) |operand_index| {
                         const predecessor = incoming_blocks[operand_index];
                         if (!edges[predecessor * count + block_id]) continue;
                         const operand = function.operands[instruction.operand_start + operand_index];
                         const candidate = constantFor(function, values, operand);
-                        if (candidate == .unknown) continue;
-                        if (next == .overdefined and operand_index == 0) next = .unknown;
-                        if (next == .unknown) {
-                            next = candidate;
-                        } else if (!Lattice.eql(next, candidate)) {
-                            next = .overdefined;
-                        }
+                        if (join(&next, candidate) and candidate == .overdefined) break;
                     }
                 } else {
                     var operands: [2]Lattice = .{ .unknown, .unknown };
