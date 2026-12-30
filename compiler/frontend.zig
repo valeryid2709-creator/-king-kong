@@ -133,6 +133,28 @@ pub fn analyze(allocator: std.mem.Allocator, source: []const u8) !Result {
                     .semantic_error_offset = error_offset,
                 };
             }
+            // An explicitly typed non-void function must return on every
+            // reachable path. Loops are intentionally not assumed to execute.
+            if (function.return_type_start != null and
+                !std.mem.eql(u8, source[function.return_type_start.?..function.return_type_end.?], "void") and
+                !statements.alwaysReturns(tree, tree.root.?))
+            {
+                const error_offset = lexed.tokens[function.body_token_end].start;
+                tree.deinit(allocator);
+                const owned = try bodies.toOwnedSlice();
+                return .{
+                    .lexed = lexed,
+                    .module = module,
+                    .bodies = owned,
+                    .body_error_function = null,
+                    .body_parse_error = null,
+                    .body_error_offset = 0,
+                    .semantic_error_function = function_index,
+                    .semantic_error = .missing_return,
+                    .semantic_error_offset = error_offset,
+                };
+            }
+
             const resolved_symbols = try allocator.dupe(symbols.Symbol, semantic.symbols);
             errdefer allocator.free(resolved_symbols);
             const scope_parents = try allocator.dupe(?usize, semantic.scope_parents);
@@ -224,6 +246,29 @@ test "integrates parameter-aware semantic analysis" {
     try std.testing.expectEqual(@as(usize, std.mem.indexOf(u8, bad, "missing").?), invalid.semantic_error_offset);
 }
 
+
+test "rejects a typed function that falls through after a partial branch" {
+    const source = "fn value(flag: boolean) -> number { if flag { return 1 } }";
+    var result = try analyze(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(@as(?usize, 0), result.semantic_error_function);
+    try std.testing.expectEqual(symbols.ErrorKind.missing_return, result.semantic_error.?);
+    try std.testing.expectEqual(@as(usize, source.len - 1), result.semantic_error_offset);
+}
+
+test "accepts a typed function when both if branches return" {
+    const source = "fn value(flag: boolean) -> number { if flag { return 1 } else { return 2 } }";
+    var result = try analyze(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expect(result.semantic_error == null);
+}
+
+test "does not assume a loop executes when checking returns" {
+    const source = "fn value() -> number { while false { return 1 } }";
+    var result = try analyze(std.testing.allocator, source);
+    defer result.deinit(std.testing.allocator);
+    try std.testing.expectEqual(symbols.ErrorKind.missing_return, result.semantic_error.?);
+}
 
 test "rejects calls to unknown top-level functions" {
     const source = "fn main() { launch() }";
