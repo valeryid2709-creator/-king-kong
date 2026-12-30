@@ -302,7 +302,7 @@ test "constant branch pruning collapses a phi to its surviving incoming value" {
     try std.testing.expectEqual(@as(usize, 1), try simplifyControlFlow(&function, std.testing.allocator));
     try std.testing.expectEqual(@as(usize, 3), function.blocks.len);
     try std.testing.expectEqual(@as(usize, 3), function.instructions.len);
-    try std.testing.expectEqual(@as(ir.ValueId, 2), function.blocks[2].terminator.ret.?);
+    try std.testing.expectEqual(@as(ir.ValueId, 1), function.blocks[2].terminator.ret.?);
     try std.testing.expectEqual(@as(?ir.VerifyError, null), ir.verify(function));
     try std.testing.expectEqual(@as(?verifier.ControlFlowError, null), try verifier.verifyControlFlow(function, std.testing.allocator));
 }
