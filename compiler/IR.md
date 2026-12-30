@@ -42,7 +42,7 @@ The IR verifier checks:
 - valid branch targets and boolean branch conditions;
 - return value type consistency.
 
-The control-flow verifier performs entry reachability and iterative dominator analysis. Ordinary values must be defined in their use block or a dominating block. Each phi operand is checked against its own incoming predecessor: its definition must be in that predecessor or dominate it. The current phi form supports exactly two distinct predecessor edges; blocks with more incoming edges need a future generalized phi representation. CFG pruning preserves surviving two-input Phis and collapses them when only one incoming edge remains.
+The control-flow verifier performs entry reachability and iterative dominator analysis using packed 64-bit bitsets rather than a byte-per-pair matrix. This reduces dominator storage by approximately 8x while preserving the classical fixed-point solution, including CFGs spanning multiple machine words. Ordinary values must be defined in their use block or a dominating block. Each phi operand is checked against its own incoming predecessor: its definition must be in that predecessor or dominate it. The current phi form supports exactly two distinct predecessor edges; blocks with more incoming edges need a future generalized phi representation. CFG pruning preserves surviving two-input Phis and collapses them when only one incoming edge remains.
 
 ## Optimization passes
 
