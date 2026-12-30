@@ -196,6 +196,33 @@ pub fn alwaysReturns(tree: Tree, root_id: usize) bool {
     return statementAlwaysReturns(tree, root_id);
 }
 
+test "return analysis requires both branches of a conditional" {
+    const source = "{ if ready { return 1 } else { work() } }";
+    const l = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(l.tokens);
+    var tree = try parse(std.testing.allocator, source, l.tokens);
+    defer tree.deinit(std.testing.allocator);
+    try std.testing.expect(!alwaysReturns(tree, tree.root.?));
+}
+
+test "return analysis accepts nested exhaustive conditionals" {
+    const source = "{ if a { if b { return 1 } else { return 2 } } else { return 3 } }";
+    const l = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(l.tokens);
+    var tree = try parse(std.testing.allocator, source, l.tokens);
+    defer tree.deinit(std.testing.allocator);
+    try std.testing.expect(alwaysReturns(tree, tree.root.?));
+}
+
+test "return analysis recognizes a later unconditional return" {
+    const source = "{ if ready { return 1 } return 2 }";
+    const l = try lexer.tokenize(std.testing.allocator, source);
+    defer std.testing.allocator.free(l.tokens);
+    var tree = try parse(std.testing.allocator, source, l.tokens);
+    defer tree.deinit(std.testing.allocator);
+    try std.testing.expect(alwaysReturns(tree, tree.root.?));
+}
+
 pub fn parse(allocator: std.mem.Allocator, source: []const u8, tokens: []const lexer.Token) !Tree {
     if (tokens.len == 0) return .{ .nodes = try allocator.alloc(Node, 0), .root = null, .parse_error = .expected_statement, .error_offset = 0 };
     var p = Parser{ .source = source, .tokens = tokens, .nodes = try allocator.alloc(Node, tokens.len) };
