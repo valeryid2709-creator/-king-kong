@@ -40,6 +40,7 @@ jobs:
           zig test compiler/ir_interproc.zig
           zig test compiler/ir_inline.zig
           zig test compiler/ir_local.zig
+          zig test compiler/ir_gvn.zig
           zig test compiler/ir_cfg_opt.zig
           zig test compiler/compile.zig
           zig test compiler/c_backend.zig
