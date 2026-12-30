@@ -53,25 +53,9 @@ fn join(current: *Lattice, incoming: Lattice) bool {
     return false;
 }
 
-fn constantFor(function: ir.Function, values: []const Lattice, value: ir.ValueId) Lattice {
+fn constantFor(values: []const Lattice, value: ir.ValueId) Lattice {
     if (value >= values.len) return .overdefined;
     return values[value];
-}
-
-fn meetOperands(function: ir.Function, values: []const Lattice, instruction: ir.Instruction) Lattice {
-    if (instruction.operand_count == 0) return .overdefined;
-    var result: Lattice = .unknown;
-    for (0..instruction.operand_count) |index| {
-        const value = constantFor(function, values, function.operands[instruction.operand_start + index]);
-        if (value == .overdefined) return .overdefined;
-        if (value == .unknown) continue;
-        if (result == .unknown) {
-            result = value;
-        } else if (!Lattice.eql(result, value)) {
-            return .overdefined;
-        }
-    }
-    return result;
 }
 
 fn evaluate(instruction: ir.Instruction, operands: []const Lattice) Lattice {
@@ -156,7 +140,7 @@ pub fn analyze(function: ir.Function, allocator: std.mem.Allocator) !Analysis {
                         const predecessor = incoming_blocks[operand_index];
                         if (!edges[predecessor * count + block_id]) continue;
                         const operand = function.operands[instruction.operand_start + operand_index];
-                        const candidate = constantFor(function, values, operand);
+                        const candidate = constantFor(values, operand);
                         if (join(&next, candidate) and candidate == .overdefined) break;
                     }
                 } else {
@@ -164,7 +148,6 @@ pub fn analyze(function: ir.Function, allocator: std.mem.Allocator) !Analysis {
                     const operand_count = @min(instruction.operand_count, 2);
                     for (0..operand_count) |operand_index| {
                         operands[operand_index] = constantFor(
-                            function,
                             values,
                             function.operands[instruction.operand_start + operand_index],
                         );
@@ -183,7 +166,7 @@ pub fn analyze(function: ir.Function, allocator: std.mem.Allocator) !Analysis {
                     }
                 },
                 .conditional => |branch| {
-                    const condition = constantFor(function, values, branch.condition);
+                    const condition = constantFor(values, branch.condition);
                     const targets = if (condition == .boolean)
                         (if (condition.boolean) [_]usize{branch.then_block} else [_]usize{branch.else_block})
                     else if (condition == .unknown)
