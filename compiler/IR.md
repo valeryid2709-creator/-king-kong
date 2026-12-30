@@ -17,8 +17,8 @@ The current compiler pipeline is:
 6. Fold literal numeric and boolean expressions.
 7. Simplify branches whose conditions are known boolean constants and remove unreachable CFG blocks.
 8. Analyze interprocedural effects, evaluate eligible constant pure calls, inline bounded small pure calls, rerun local folding, and remove dead pure computations while retaining observable effects.
-9. Emit C99 for the supported primitive IR subset.
-10. Build a host-native executable with Zig for the AIL compiler and a system C99 compiler for generated code.
+9. Run SCCP over executable CFG edges and merge Phi constants from executable predecessors; currently analysis-only, with rewrite integration still pending.\n10. Emit C99 for the supported primitive IR subset.
+11. Build a host-native executable with Zig for the AIL compiler and a system C99 compiler for generated code.
 
 ## IR model
 
@@ -61,7 +61,7 @@ The control-flow verifier performs entry reachability and iterative dominator an
 - Bounded inlining clones small, pure callees with a linear CFG into single-block callers. It flattens only unconditional block-to-next-block chains, remaps SSA values and local slots, and rejects conditional control flow, nested calls, Phi nodes, recursive/effectful targets, and bodies above 16 IR instructions. Total added instructions per caller are capped at max(8, twice the caller's original instruction count).
 - Division by zero is not folded.
 
-The compile pipeline computes module-wide call effects after lowering, uses the summaries to gate interprocedural constant evaluation and bounded inlining, reruns local constant folding, then runs effect-aware DCE. Calls are removable only when the callee and its entire call chain are effect-free and conservatively non-diverging; recursive functions, functions with CFG backedges, builtin print, and unknown targets are retained. The pipeline records folded constants, interprocedural constants, inlined calls, forwarded local loads, removed instructions, and removed blocks.
+The compile pipeline computes module-wide call effects after lowering, uses the summaries to gate interprocedural constant evaluation and bounded inlining, reruns local constant folding, then runs effect-aware DCE. Calls are removable only when the callee and its entire call chain are effect-free and conservatively non-diverging; recursive functions, functions with CFG backedges, builtin print, and unknown targets are retained. The pipeline records folded constants, interprocedural constants, inlined calls, forwarded local loads, SCCP scalar constants and executable blocks, removed instructions, and removed blocks.
 
 ## Native backend and limitations
 
