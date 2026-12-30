@@ -1,5 +1,6 @@
 const std = @import("std");
 const ir = @import("ir.zig");
+const verifier = @import("ir_verify.zig");
 
 /// SCCP lattice: unknown means not evaluated yet; overdefined means the
 /// value cannot be represented as one compile-time scalar constant.
@@ -106,6 +107,7 @@ fn markEdge(edges: []bool, count: usize, from: usize, to: usize) bool {
 /// SSA value. It is analysis-only: rewriting is deliberately a separate pass.
 pub fn analyze(function: ir.Function, allocator: std.mem.Allocator) !Analysis {
     if (ir.verify(function) != null) return error.InvalidIr;
+    if (try verifier.verifyControlFlow(function, allocator) != null) return error.InvalidControlFlow;
     const count = function.blocks.len;
     const edge_count = try std.math.mul(usize, count, count);
     const values = try allocator.alloc(Lattice, function.value_count);
