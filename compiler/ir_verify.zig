@@ -258,14 +258,13 @@ test "packed dominators handle control-flow graphs wider than one machine word" 
     var previous: ir.BlockId = 0;
     for (1..block_count) |index| {
         const current = try builder.addBlock();
-        try builder.terminate(.{ .branch = current });
+        builder.blocks[previous].terminator = .{ .branch = current };
         previous = current;
         if (index == block_count - 1) {
             _ = try builder.emit(.discard, .void, &.{shared}, .none, .{ .start = 3, .end = 8 });
             try builder.terminate(.{ .ret = null });
         }
     }
-    _ = previous;
     var function = try builder.finish(.{ .start = 0, .end = 0 }, .void);
     defer function.deinit(std.testing.allocator);
     try std.testing.expectEqual(@as(?ControlFlowError, null), try verifyControlFlow(function, std.testing.allocator));
