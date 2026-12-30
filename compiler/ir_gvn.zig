@@ -7,6 +7,7 @@ const Key = struct {
     result_type: ir.Type,
     first: ir.ValueId,
     second: ir.ValueId = 0,
+    constant_bits: u64 = 0,
 };
 
 fn remap(values: []const ?ir.ValueId, old: ir.ValueId) !ir.ValueId {
@@ -80,7 +81,22 @@ pub fn eliminateCommonExpressions(function: *ir.Function, allocator: std.mem.All
                 instruction_operands[operand_index] = try remap(value_map, function.operands[old.operand_start + operand_index]);
             }
 
-            if (eligible(old.opcode) and old.result != null and
+            const constant_key: ?Key = if (old.opcode == .constant and old.result != null and old.operand_count == 0)
+                switch (old.payload) {
+                    .number => |value| .{ .opcode = .constant, .result_type = old.result_type, .first = 0, .constant_bits = @bitCast(value) },
+                    .boolean => |value| .{ .opcode = .constant, .result_type = old.result_type, .first = 0, .constant_bits = @intFromBool(value) },
+                    else => null,
+                }
+            else
+                null;
+            if (constant_key) |key| {
+                if (table.get(key)) |existing| {
+                    value_map[old.result.?] = existing;
+                    eliminated += 1;
+                    continue;
+                }
+                try table.put(key, next_value);
+            } else if (eligible(old.opcode) and old.result != null and
                 (old.operand_count == 1 or old.operand_count == 2))
             {
                 const key = makeKey(old, instruction_operands);
